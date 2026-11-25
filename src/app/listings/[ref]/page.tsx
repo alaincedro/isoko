@@ -16,10 +16,10 @@ import { reportListing } from './actions';
 export const dynamic = 'force-dynamic';
 export default async function ListingPage({ params, searchParams }: { params: Promise<{ ref: string }>; searchParams: Promise<{ reported?: string }> }) {
   const { ref } = await params; const sp = await searchParams;
-  const l = await db.query.listings.findFirst({ where: eq(schema.listings.ref, ref), with: { photos: { orderBy: (p, { asc }) => [asc(p.position)] } } });
+  const l = await db.query.listings.findFirst({ where: eq(schema.listings.ref, ref), with: { photos: { orderBy: (p, { asc }) => [asc(p.position)] }, owner: { columns: { suspended: true } } } });
   if (!l) notFound();
   const user = await getUser();
-  const isLive = l.status === 'LIVE' && (!l.expiresAt || l.expiresAt > new Date());
+  const isLive = l.status === 'LIVE' && (!l.expiresAt || l.expiresAt > new Date()) && !l.owner.suspended;
   const canSee = isLive || (user && (user.id === l.ownerId || user.role === 'STAFF'));
   if (!canSee) notFound();
   if (isLive && user?.id !== l.ownerId) await db.update(schema.listings).set({ views: sql`${schema.listings.views} + 1` }).where(eq(schema.listings.id, l.id));

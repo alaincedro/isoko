@@ -4,8 +4,13 @@ import { Box, Chip, PageHead, Table, Tile, Tiles } from '@/components/AdminUi';
 import { POLICY } from '@/lib/config';
 import { rwf, timeAgo } from '@/lib/util';
 import { confirmPayment, refundPayment } from '../actions';
+import { requireStaff } from '@/lib/session';
+import { rolesFor } from '@/lib/adminNav';
+import { ConfirmButton } from '@/components/AdminClient';
+
 
 export default async function Revenue() {
+  await requireStaff(rolesFor('/admin/revenue'));
   const P = schema.payments;
   const pays = await db.query.payments.findMany({ with: { user: true, listing: true }, orderBy: desc(P.createdAt), limit: 100 });
   const ms = new Date(); ms.setDate(1); ms.setHours(0, 0, 0, 0);
@@ -19,8 +24,8 @@ export default async function Revenue() {
     <PageHead title="Revenue & payments" sub="Promotions, business plans and agent rewards" />
     <Tiles><Tile label="Revenue this month" value={rwf(paidMonth.reduce((a, p) => a + p.amount, 0))} icon="wallet" /><Tile label="Premium sold (month)" value={paidMonth.filter((p) => p.kind === 'PREMIUM').length} icon="zap" /><Tile label="Business plans (month)" value={paidMonth.filter((p) => p.kind === 'BUSINESS').length} icon="shop" /><Tile label="Pending payments" value={pays.filter((p) => p.status === 'PENDING').length} icon="clock" /></Tiles>
     <Box title="Payments"><Table min={820} heads={['When', 'Item', 'Customer', 'Method', 'Amount', 'Status', 'Action']}>{pays.length === 0 && <tr><td colSpan={7} className="td text-mute">No payments yet.</td></tr>}
-      {pays.map((p) => <tr key={p.id}><td className="td">{timeAgo(p.createdAt)}</td><td className="td">{p.kind === 'PREMIUM' ? `Premium · ${p.listing?.ref} · ${p.days}d` : 'Business plan'}</td><td className="td">{p.user.name || '@' + p.user.username}</td><td className="td">{p.method.replace('_', ' ')}</td><td className="td">{rwf(p.amount)}</td><td className="td"><Chip t={p.status} k={tone[p.status]} /></td>
-        <td className="td">{p.status === 'PENDING' && <form action={confirmPayment}><input type="hidden" name="id" value={p.id} /><button className={btn}>Confirm paid</button></form>}{p.status === 'PAID' && <form action={refundPayment}><input type="hidden" name="id" value={p.id} /><button className={btn}>Refund</button></form>}</td></tr>)}</Table></Box>
+      {pays.map((p) => <tr key={p.id}><td className="td">{timeAgo(p.createdAt)}</td><td className="td">{p.kind === 'PREMIUM' ? `Premium · ${p.listing?.ref ?? 'deleted listing'} · ${p.days}d` : 'Business plan'}</td><td className="td">{p.user.name || '@' + p.user.username}</td><td className="td">{p.method.replace('_', ' ')}</td><td className="td">{rwf(p.amount)}</td><td className="td"><Chip t={p.status} k={tone[p.status]} /></td>
+        <td className="td">{p.status === 'PENDING' && <form action={confirmPayment}><input type="hidden" name="id" value={p.id} /><button className={btn}>Confirm paid</button></form>}{p.status === 'PAID' && <form action={refundPayment}><input type="hidden" name="id" value={p.id} /><ConfirmButton message={`Refund ${rwf(p.amount)} to ${p.user.name || '@' + p.user.username}? Any promotion on the listing ends now.`} className={btn}>Refund</ConfirmButton></form>}</td></tr>)}</Table></Box>
     <div className="h-6" />
     <Box title="Agent rewards" right={<span className="text-[13px] text-mute">RWF {POLICY.agentRewardPerMatch.toLocaleString('en-US')} per matched request, paid monthly</span>}><Table heads={['Agent', 'Code', 'Requests', 'Matched', 'Reward owed']}>
       {agentRows.length === 0 && <tr><td colSpan={5} className="td text-mute">No approved agents.</td></tr>}

@@ -1,0 +1,56 @@
+'use client';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Icon } from './Icon';
+import { DONE_MSG } from '@/lib/adminNav';
+
+type NavItem = { href: string; label: string; icon: string; badge?: number };
+
+export function AdminNav({ items }: { items: NavItem[] }) {
+  const path = usePathname();
+  return (
+    <nav aria-label="Admin" className="flex md:flex-col gap-1 overflow-x-auto -mx-1 px-1 md:mx-0 md:px-0">
+      {items.map((n) => {
+        const active = n.href === '/admin' ? path === '/admin' : path.startsWith(n.href);
+        return (
+          <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined}
+            className={`flex shrink-0 items-center gap-3 px-3.5 py-3 rounded-xl text-[15px] min-h-[44px] no-underline whitespace-nowrap md:whitespace-normal ${active ? 'bg-wash font-semibold text-ink' : 'font-medium hover:bg-wash'}`}>
+            <Icon name={n.icon} size={20} sw={active ? 2.2 : 1.8} className={active ? 'text-ink' : 'text-mute'} />{n.label}
+            {!!n.badge && <span className="ml-auto bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${n.badge} waiting`}>{n.badge}</span>}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+// Submit button that asks before doing something hard to undo.
+// Disabled until hydrated, so an early click can never skip the question.
+export function ConfirmButton({ message, className, children }: { message: string; className?: string; children: React.ReactNode }) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  return <button type="submit" disabled={!ready} className={className} onClick={(e) => { if (!window.confirm(message)) e.preventDefault(); }}>{children}</button>;
+}
+
+// Shows a short success toast after an action redirects with ?done=<key>, then removes the param.
+export function Flash() {
+  const sp = useSearchParams(); const router = useRouter(); const path = usePathname();
+  const key = sp.get('done');
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    setMsg(DONE_MSG[key] ?? 'Done.');
+    const rest = new URLSearchParams(sp.toString()); rest.delete('done');
+    router.replace(path + (rest.size ? `?${rest}` : ''), { scroll: false });
+    const t = setTimeout(() => setMsg(null), 4000);
+    return () => clearTimeout(t);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!msg) return null;
+  return (
+    <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 bg-ink text-white rounded-xl pl-4 pr-2 py-2 shadow-lg text-sm font-medium max-w-[calc(100vw-32px)]">
+      <Icon name="check" size={18} stroke="#fff" sw={2.2} />{msg}
+      <button onClick={() => setMsg(null)} className="ml-1 min-h-[36px] min-w-[36px] rounded-lg hover:bg-white/10" aria-label="Dismiss">✕</button>
+    </div>
+  );
+}

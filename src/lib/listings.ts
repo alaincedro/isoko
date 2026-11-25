@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, isNull, like, lte, or, type SQL } from 'drizzle-orm';
+import { and, eq, gt, gte, isNull, like, lte, notInArray, or, type SQL } from 'drizzle-orm';
 import { db, schema } from './db';
 import { parseJson } from './util';
 import type { Listing, Photo } from '@/db/schema';
@@ -9,7 +9,8 @@ export const PAGE_SIZE = 12;
 export type ListingWithPhotos = Listing & { photos: Photo[] };
 export const isPromoted = (l: { promotedUntil: Date | null }) => !!l.promotedUntil && l.promotedUntil > new Date();
 export const activeTag = (l: { promotedUntil: Date | null; tag: string | null }) => (isPromoted(l) ? l.tag : null);
-export const liveCond = () => and(eq(L.status, 'LIVE'), or(isNull(L.expiresAt), gt(L.expiresAt, new Date())))!;
+// Live = published, not expired, and the owner is not suspended.
+export const liveCond = () => and(eq(L.status, 'LIVE'), or(isNull(L.expiresAt), gt(L.expiresAt, new Date())), notInArray(L.ownerId, db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.suspended, true))))!;
 
 export async function searchListings(sp: SearchParams) {
   const conds: (SQL | undefined)[] = [liveCond()];

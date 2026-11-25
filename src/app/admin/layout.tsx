@@ -1,23 +1,38 @@
+import { Suspense } from 'react';
 import Link from 'next/link';
-import { eq } from 'drizzle-orm';
+import { count, eq } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
 import { requireStaff } from '@/lib/session';
 import { Logo } from '@/components/Chrome';
-import { Icon } from '@/components/Icon';
+import { AdminNav, Flash } from '@/components/AdminClient';
+import { ADMIN_NAV, canOpen } from '@/lib/adminNav';
+import { logoutAction } from '@/app/login/actions';
 
 export const dynamic = 'force-dynamic';
-const NAV = [['/admin', 'Overview', 'grid'], ['/admin/verification', 'Verification queue', 'shield'], ['/admin/requests', 'Requests', 'chat'], ['/admin/listings', 'Listings & reports', 'list'], ['/admin/people', 'Users, agents & businesses', 'users'], ['/admin/revenue', 'Revenue & payments', 'wallet'], ['/admin/settings', 'Settings', 'sliders']];
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const u = await requireStaff();
-  const pending = (await db.select().from(schema.listings).where(eq(schema.listings.status, 'PENDING_VISIT'))).length;
+  const [{ n: pending }] = await db.select({ n: count() }).from(schema.listings).where(eq(schema.listings.status, 'PENDING_VISIT'));
+  const items = ADMIN_NAV.filter((n) => canOpen(u.staffRole, n.roles)).map((n) => ({ href: n.href, label: n.label, icon: n.icon, badge: n.href === '/admin/verification' ? pending : undefined }));
+  const initials = (u.name || u.username).split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   return (
-    <div className="flex flex-wrap bg-wash min-h-screen">
-      <aside className="flex-[0_0_264px] bg-white border-r border-[#EBEBEB] px-4 py-5 flex flex-col gap-6">
-        <div className="px-1.5 flex items-center justify-between"><Logo size={22} /><span className="text-[11px] font-semibold bg-ink text-white rounded-md px-1.5 py-0.5">STAFF</span></div>
-        <nav className="flex flex-col gap-1">{NAV.map(([h, l, i]) => (<Link key={h} href={h} className="flex items-center gap-3 px-3.5 py-3 rounded-xl text-[15px] font-medium min-h-[44px] no-underline hover:bg-wash"><Icon name={i} size={20} sw={1.8} className="text-mute" />{l}{l === 'Verification queue' && pending > 0 && <span className="ml-auto bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5">{pending}</span>}</Link>))}</nav>
-        <div className="mt-auto border-t border-[#EBEBEB] pt-4 flex items-center gap-3"><div className="w-10 h-10 rounded-full bg-[#717171]" /><div><div className="text-sm font-semibold">{u.name || 'Staff'}</div><div className="text-xs text-mute">{u.staffRole}</div></div></div>
+    <div className="md:flex bg-wash min-h-screen">
+      <aside className="md:w-[264px] md:shrink-0 md:sticky md:top-0 md:h-screen bg-white border-b md:border-b-0 md:border-r border-[#EBEBEB] px-4 py-4 md:py-5 flex flex-col gap-4 md:gap-6">
+        <div className="px-1.5 flex items-center justify-between gap-3"><Logo size={22} /><span className="mr-auto md:mr-0 text-[11px] font-semibold bg-ink text-white rounded-md px-1.5 py-0.5">STAFF</span>
+          <form action={logoutAction} className="md:hidden"><button className="text-sm font-semibold underline min-h-[44px] px-1">Log out</button></form></div>
+        <AdminNav items={items} />
+        <div className="hidden md:flex mt-auto border-t border-[#EBEBEB] pt-4 flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-ink text-white grid place-items-center text-sm font-semibold" aria-hidden>{initials}</div>
+            <div className="min-w-0"><div className="text-sm font-semibold truncate">{u.name || 'Staff'}</div><div className="text-xs text-mute truncate">@{u.username} · {u.staffRole}</div></div>
+          </div>
+          <div className="flex gap-2 text-sm">
+            <Link href="/" className="flex-1 text-center border border-line rounded-[10px] py-2 font-semibold no-underline hover:bg-wash">View site</Link>
+            <form action={logoutAction} className="flex-1"><button className="w-full border border-line rounded-[10px] py-2 font-semibold hover:bg-wash">Log out</button></form>
+          </div>
+        </div>
       </aside>
-      <section className="flex-[999_1_640px] min-w-0 px-5 md:px-10 py-7 pb-14">{children}</section>
+      <section className="flex-1 min-w-0 px-4 md:px-10 py-6 md:py-7 pb-14">{children}</section>
+      <Suspense><Flash /></Suspense>
     </div>
   );
 }

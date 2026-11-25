@@ -2,9 +2,14 @@ import { eq } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
 import { Box, Chip, PageHead, Table } from '@/components/AdminUi';
 import { CATEGORIES, DISTRICTS, POLICY, PRICING, STAFF_ROLES } from '@/lib/config';
-import { addStaff } from '../actions';
+import { addStaff, removeStaff } from '../actions';
+import { requireStaff } from '@/lib/session';
+import { rolesFor } from '@/lib/adminNav';
+import { ConfirmButton } from '@/components/AdminClient';
 
-export default async function Settings({ searchParams }: { searchParams: Promise<{ added?: string; error?: string }> }) {
+
+export default async function Settings({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const me = await requireStaff(rolesFor('/admin/settings'));
   const sp = await searchParams;
   const staff = await db.select().from(schema.users).where(eq(schema.users.role, 'STAFF'));
   const can: Record<string, string> = { ADMIN: 'Everything', VERIFIER: 'Verification, listings and reports', CALLCENTRE: 'Requests and callbacks', FINANCE: 'Payments, refunds and agent rewards' };
@@ -15,8 +20,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       <Box title="Rules"><div className="p-6 text-[15px] leading-loose">{[['Max active listings (no Business plan)', POLICY.maxLivePerUser], ['Verification visit target', `${POLICY.visitSlaHours} h`], ['Request callback target', `${POLICY.requestCallbackHours} h`], ['Agent reward per matched request', `RWF ${POLICY.agentRewardPerMatch.toLocaleString('en-US')}`], ['Promotion refund window', `${POLICY.refundWindowHours} h`]].map(([k, v]) => <div key={k as string} className="flex justify-between gap-4"><span>{k}</span><b>{v}</b></div>)}</div></Box>
       <Box title="Categories"><div className="p-6 flex flex-wrap gap-2">{CATEGORIES.map((c) => <span key={c.key} className="border border-line rounded-full px-3.5 py-2 text-sm font-semibold">{c.label}{c.needsVisit ? ' · visit' : ''}</span>)}</div></Box>
       <Box title={`Districts (${DISTRICTS.length})`}><div className="p-6 flex flex-wrap gap-2">{DISTRICTS.map((d) => <span key={d} className="border border-line rounded-full px-3 py-1.5 text-sm">{d}</span>)}</div></Box>
-      <Box title="Staff"><Table min={420} heads={['Name', 'Username', 'Role']}>{staff.map((s) => <tr key={s.id}><td className="td font-semibold">{s.name}</td><td className="td">@{s.username}</td><td className="td"><Chip t={s.staffRole || ''} k="brand" /> <span className="text-xs text-mute ml-1">{can[s.staffRole || '']}</span></td></tr>)}</Table>
-        <form action={addStaff} className="p-6 border-t border-line flex flex-col gap-3">{sp.added && <div role="status" className="text-sm text-[#0B5D33]">Staff member saved.</div>}{sp.error && <div role="alert" className="text-sm text-[#8C1D18]">{sp.error === 'password' ? 'New staff accounts need a temporary password of at least 8 characters.' : 'Enter a valid username and role.'}</div>}
+      <Box title="Staff"><Table min={520} heads={['Name', 'Username', 'Role', '']}>{staff.map((s) => <tr key={s.id}><td className="td font-semibold">{s.name}</td><td className="td">@{s.username}</td><td className="td"><Chip t={s.staffRole || ''} k="brand" /> <span className="text-xs text-mute ml-1">{can[s.staffRole || '']}</span></td><td className="td">{s.id === me.id ? <span className="text-xs text-mute">You</span> : <form action={removeStaff}><input type="hidden" name="id" value={s.id} /><ConfirmButton message={`Remove staff access for @${s.username}? Their account stays, as a normal user.`} className="text-[13px] font-semibold underline min-h-[36px]">Remove</ConfirmButton></form>}</td></tr>)}</Table>
+        <form action={addStaff} className="p-6 border-t border-line flex flex-col gap-3">{sp.error && <div role="alert" className="text-sm text-[#8C1D18]">{sp.error === 'password' ? 'New staff accounts need a temporary password of at least 8 characters.' : 'Enter a valid username and role.'}</div>}
           <div className="text-sm font-semibold">Add or change a staff member</div><div className="grid grid-cols-2 gap-3"><input name="name" placeholder="Name" className="field !min-h-[44px] !py-2" aria-label="Name" /><input name="username" placeholder="Username" autoCapitalize="none" autoComplete="off" className="field !min-h-[44px] !py-2" aria-label="Username" /><input name="password" type="password" placeholder="Temporary password (new accounts)" autoComplete="new-password" className="field !min-h-[44px] !py-2" aria-label="Temporary password" /><select name="staffRole" className="field !min-h-[44px] !py-2" aria-label="Role">{STAFF_ROLES.map((r) => <option key={r}>{r}</option>)}</select></div><button className="btn btn-dark self-start !min-h-[44px]">Save staff member</button></form></Box>
     </div></>);
 }

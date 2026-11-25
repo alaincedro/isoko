@@ -1,4 +1,4 @@
-import { writeFile } from 'fs/promises';
+import { mkdir, writeFile } from 'fs/promises';
 import path from 'path';
 import { randomUUID } from 'crypto';
 import { getUser } from '@/lib/session';
@@ -15,6 +15,8 @@ export async function POST(req: Request) {
   if (!ext) return Response.json({ error: 'Use a JPG, PNG or WebP image.' }, { status: 400 });
   if (file.size > POLICY.photoMaxBytes) return Response.json({ error: 'Photo is larger than 5 MB.' }, { status: 400 });
   const name = `${randomUUID()}.${ext}`;
-  await writeFile(path.join(process.cwd(), 'uploads', name), Buffer.from(await file.arrayBuffer()));
+  const dir = path.join(process.cwd(), 'uploads');
+  await mkdir(dir, { recursive: true }); // folder may not exist on a fresh checkout
+  await writeFile(path.join(dir, name), Buffer.from(await file.arrayBuffer()));
   return Response.json({ url: `/api/img/${name}` });
 }
