@@ -1,0 +1,12 @@
+import { Icon } from './Icon';
+export const PageHead = ({ title, sub, right }: { title: string; sub?: string; right?: React.ReactNode }) => (
+  <div className="flex flex-wrap items-center justify-between gap-4 mb-6"><div><h1 className="text-[28px] font-bold tracking-tight">{title}</h1>{sub && <div className="text-[15px] text-mute mt-1">{sub}</div>}</div>{right}</div>);
+export const Box = ({ title, right, children }: { title?: string; right?: React.ReactNode; children: React.ReactNode }) => (
+  <div className="bg-white border border-line rounded-2xl overflow-hidden">{title && <div className="flex justify-between items-center gap-3 px-6 py-5 border-b border-[#EBEBEB]"><div className="text-lg font-semibold">{title}</div>{right}</div>}{children}</div>);
+export const Tile = ({ label, value, note, icon }: { label: string; value: string | number; note?: string; icon: string }) => (
+  <div className="bg-white border border-line rounded-2xl p-5"><div className="flex justify-between items-center text-sm text-mute font-medium">{label}<Icon name={icon} size={20} /></div><div className="text-[30px] font-bold tracking-tight mt-2.5">{typeof value === 'number' ? value.toLocaleString('en-US') : value}</div>{note && <div className="text-[13px] text-mute mt-1">{note}</div>}</div>);
+export const Tiles = ({ children }: { children: React.ReactNode }) => <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4 mb-6">{children}</div>;
+export const Table = ({ heads, children, min = 640 }: { heads: string[]; children: React.ReactNode; min?: number }) => (
+  <div className="overflow-x-auto"><table className="w-full border-collapse" style={{ minWidth: min }}><thead><tr>{heads.map((h) => <th key={h} className="th">{h}</th>)}</tr></thead><tbody>{children}</tbody></table></div>);
+export const Chip = ({ t, k = 'off' }: { t: string; k?: string }) => <span className={`chip chip-${k}`}>{t}</span>;
+export const SmallBtn = ({ children, dark }: { children: React.ReactNode; dark?: boolean }) => <button className={'rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px] border ' + (dark ? 'bg-ink text-white border-ink' : 'border-line bg-white')}>{children}</button>;

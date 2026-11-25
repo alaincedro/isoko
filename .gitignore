@@ -1,0 +1,8 @@
+node_modules
+.next
+.env
+dev.db*
+public/uploads/*
+!public/uploads/.gitkeep
+uploads/*
+!uploads/.gitkeep

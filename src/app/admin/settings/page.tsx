@@ -1,0 +1,22 @@
+import { eq } from 'drizzle-orm';
+import { db, schema } from '@/lib/db';
+import { Box, Chip, PageHead, Table } from '@/components/AdminUi';
+import { CATEGORIES, DISTRICTS, POLICY, PRICING, STAFF_ROLES } from '@/lib/config';
+import { addStaff } from '../actions';
+
+export default async function Settings({ searchParams }: { searchParams: Promise<{ added?: string; error?: string }> }) {
+  const sp = await searchParams;
+  const staff = await db.select().from(schema.users).where(eq(schema.users.role, 'STAFF'));
+  const can: Record<string, string> = { ADMIN: 'Everything', VERIFIER: 'Verification, listings and reports', CALLCENTRE: 'Requests and callbacks', FINANCE: 'Payments, refunds and agent rewards' };
+  return (<>
+    <PageHead title="Settings" sub="Prices, rules and staff. Prices and rules live in src/lib/config.ts." />
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(420px,1fr))] gap-6 items-start">
+      <Box title="Plans and prices"><div className="p-6 text-[15px] leading-loose">{PRICING.premium.map((p) => <div key={p.days} className="flex justify-between"><span>Premium Express · {p.days} days</span><b>RWF {p.amount.toLocaleString('en-US')}</b></div>)}<div className="flex justify-between"><span>Business plan · 1 year</span><b>RWF {PRICING.businessYear.toLocaleString('en-US')}</b></div><div className="flex justify-between"><span>Standard listing</span><b>Free · {POLICY.listingLiveDays} days</b></div></div></Box>
+      <Box title="Rules"><div className="p-6 text-[15px] leading-loose">{[['Max active listings (no Business plan)', POLICY.maxLivePerUser], ['Verification visit target', `${POLICY.visitSlaHours} h`], ['Request callback target', `${POLICY.requestCallbackHours} h`], ['Agent reward per matched request', `RWF ${POLICY.agentRewardPerMatch.toLocaleString('en-US')}`], ['Promotion refund window', `${POLICY.refundWindowHours} h`]].map(([k, v]) => <div key={k as string} className="flex justify-between gap-4"><span>{k}</span><b>{v}</b></div>)}</div></Box>
+      <Box title="Categories"><div className="p-6 flex flex-wrap gap-2">{CATEGORIES.map((c) => <span key={c.key} className="border border-line rounded-full px-3.5 py-2 text-sm font-semibold">{c.label}{c.needsVisit ? ' · visit' : ''}</span>)}</div></Box>
+      <Box title={`Districts (${DISTRICTS.length})`}><div className="p-6 flex flex-wrap gap-2">{DISTRICTS.map((d) => <span key={d} className="border border-line rounded-full px-3 py-1.5 text-sm">{d}</span>)}</div></Box>
+      <Box title="Staff"><Table min={420} heads={['Name', 'Phone', 'Role']}>{staff.map((s) => <tr key={s.id}><td className="td font-semibold">{s.name}</td><td className="td">{s.phone}</td><td className="td"><Chip t={s.staffRole || ''} k="brand" /> <span className="text-xs text-mute ml-1">{can[s.staffRole || '']}</span></td></tr>)}</Table>
+        <form action={addStaff} className="p-6 border-t border-line flex flex-col gap-3">{sp.added && <div role="status" className="text-sm text-[#0B5D33]">Staff member saved.</div>}{sp.error && <div role="alert" className="text-sm text-[#8C1D18]">Enter a valid phone and role.</div>}
+          <div className="text-sm font-semibold">Add or change a staff member</div><div className="grid grid-cols-3 gap-3"><input name="name" placeholder="Name" className="field !min-h-[44px] !py-2" aria-label="Name" /><input name="phone" placeholder="078…" className="field !min-h-[44px] !py-2" aria-label="Phone" /><select name="staffRole" className="field !min-h-[44px] !py-2" aria-label="Role">{STAFF_ROLES.map((r) => <option key={r}>{r}</option>)}</select></div><button className="btn btn-dark self-start !min-h-[44px]">Save staff member</button></form></Box>
+    </div></>);
+}

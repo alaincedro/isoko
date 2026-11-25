@@ -1,0 +1,146 @@
+'use client';
+import { useMemo, useState, useTransition } from 'react';
+import { CATEGORIES, DISTRICTS, POLICY, PRICING } from '@/lib/config';
+import { Icon } from '@/components/Icon';
+import { createListing, type PostInput } from './actions';
+
+const STEPS = ['Category', 'Details', 'Photos', 'Price & contact', 'Verification visit', 'Publish'];
+type A = Record<string, string>;
+
+export default function PostForm({ name, phone }: { name: string; phone: string }) {
+  const [step, setStep] = useState(1);
+  const [cat, setCat] = useState<(typeof CATEGORIES)[number]['key']>('home');
+  const [mode, setMode] = useState<'sale' | 'rent'>('rent');
+  const [f, setF] = useState({ title: '', description: '', district: 'Gasabo', sector: '', bedrooms: '', bathrooms: '', sizeSqm: '', price: '', priceUnit: 'month', onRequest: false, contactName: name, contactPhone: phone, meetAt: '', visitDate: '', visitSlot: POLICY.visitSlots[0], premium: false, agree: false });
+  const [attrs, setAttrs] = useState<A>({});
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [err, setErr] = useState(''); const [upErr, setUpErr] = useState('');
+  const [busy, start] = useTransition(); const [uploading, setUploading] = useState(false);
+  const c = CATEGORIES.find((x) => x.key === cat)!;
+  const set = (k: string, v: string | boolean) => setF((s) => ({ ...s, [k]: v }));
+  const days = useMemo(() => { const out: { v: string; l: string }[] = []; const d = new Date(); d.setDate(d.getDate() + 1); while (out.length < 6) { if (d.getDay() !== 0) out.push({ v: d.toISOString().slice(0, 10), l: d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) }); d.setDate(d.getDate() + 1); } return out; }, []);
+  const visitStep = c.needsVisit ? 5 : 0;
+  const steps = STEPS.filter((_, i) => i + 1 !== 5 || c.needsVisit);
+  const idx = (n: number) => (c.needsVisit ? n : n > 5 ? n - 1 : n);
+  const total = steps.length;
+  const pick = (k: typeof cat) => { setCat(k); const cc = CATEGORIES.find((x) => x.key === k)!; if (!cc.modes.includes(mode)) setMode(cc.modes[0]); setAttrs({}); };
+
+  async function upload(files: FileList | null) {
+    if (!files) return; setUpErr(''); setUploading(true);
+    for (const file of Array.from(files)) {
+      if (photos.length >= POLICY.maxPhotos) break;
+      const fd = new FormData(); fd.append('file', file);
+      const r = await fetch('/api/upload', { method: 'POST', body: fd }); const j = await r.json();
+      if (!r.ok) { setUpErr(j.error || 'Upload failed.'); break; }
+      setPhotos((p) => [...p, j.url]);
+    }
+    setUploading(false);
+  }
+  function next() {
+    setErr('');
+    if (step === 2 && f.title.trim().length < 5) return setErr('Give your listing a title of at least 5 characters.');
+    if (step === 4) { if (!f.onRequest && !f.price) return setErr('Enter a price, or tick “Price on request”.'); if (!f.contactName.trim() || !f.contactPhone.trim()) return setErr('Enter your name and phone.'); }
+    if (step === visitStep && (!f.visitDate)) return setErr('Choose a day for the visit.');
+    setStep(step + 1 > 6 ? 6 : step + 1 === 5 && !c.needsVisit ? 6 : step + 1);
+  }
+  const back = () => { setErr(''); setStep(step - 1 === 5 && !c.needsVisit ? 4 : Math.max(1, step - 1)); };
+  function publish() {
+    if (!f.agree) return setErr('Please confirm you own this or are authorised to list it.');
+    const input: PostInput = { category: cat, mode, title: f.title, description: f.description, district: f.district, sector: f.sector, price: f.price ? Number(f.price.replace(/\D/g, '')) : null, priceUnit: f.priceUnit as 'once', priceOnRequest: f.onRequest, bedrooms: f.bedrooms ? Number(f.bedrooms) : null, bathrooms: f.bathrooms ? Number(f.bathrooms) : null, sizeSqm: f.sizeSqm ? Number(f.sizeSqm.replace(/\D/g, '')) : null, attrs: Object.fromEntries(Object.entries(attrs).filter(([, v]) => v)), contactName: f.contactName, contactPhone: f.contactPhone, photos, visitDate: f.visitDate, visitSlot: f.visitSlot, meetAt: f.meetAt, wantsPremium: f.premium };
+    start(async () => { const r = await createListing(input); if (r?.error) setErr(r.error); });
+  }
+  const pill = (on: boolean) => 'flex-1 min-h-[52px] rounded-xl text-base font-semibold border ' + (on ? 'border-2 border-ink bg-wash' : 'border-[#B0B0B0] bg-white');
+  const box = (on: boolean) => 'text-left rounded-2xl p-5 min-h-[44px] w-full border ' + (on ? 'border-2 border-ink bg-wash' : 'border-line bg-white');
+  const L = ({ id, children }: { id: string; children: string }) => <label htmlFor={id} className="lbl">{children}</label>;
+  const cur = idx(step);
+
+  return (
+    <div className="max-w-[1180px] mx-auto px-5 md:px-10 pt-8 pb-16">
+      <ol className="flex flex-wrap gap-2 mb-8">{steps.map((l, i) => { const n = i + 1; const on = cur === n; const done = cur > n; return (
+        <li key={l} className={'flex items-center gap-2.5 rounded-full pl-2 pr-4 py-2 text-sm font-semibold ' + (on ? 'bg-ink text-white' : 'bg-wash text-[#484848]')}>
+          <span className={'w-7 h-7 rounded-full flex items-center justify-center text-[13px] ' + (on ? 'bg-white text-ink' : done ? 'bg-ink text-white' : 'bg-[#DDDDDD] text-ink')}>{done ? '✓' : n}</span>{l}</li>); })}</ol>
+      <div className="flex flex-wrap gap-14 items-start">
+        <section className="flex-[1_1_560px] min-w-0 flex flex-col gap-6">
+          {step === 1 && (<>
+            <h1 className="text-[32px] font-bold tracking-tight">What are you listing?</h1>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">{CATEGORIES.map((x) => (
+              <button key={x.key} onClick={() => pick(x.key)} aria-pressed={cat === x.key} className={box(cat === x.key)}><Icon name={x.icon} size={28} sw={1.5} /><div className="mt-3 text-base font-semibold">{x.label}</div><div className="text-[13px] text-mute mt-0.5">{x.modes.length === 2 ? 'Rent or sell' : 'Sell'}</div></button>))}</div>
+            {c.modes.length === 2 && <div><div className="lbl">Is it for…</div><div className="flex gap-3"><button onClick={() => { setMode('sale'); set('priceUnit', 'once'); }} className={pill(mode === 'sale')}>Sale</button><button onClick={() => { setMode('rent'); set('priceUnit', 'month'); }} className={pill(mode === 'rent')}>Rent</button></div></div>}
+          </>)}
+          {step === 2 && (<>
+            <h1 className="text-[32px] font-bold tracking-tight">Tell us about it</h1>
+            <div><L id="tt">Title</L><input id="tt" className="field" value={f.title} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Modern 3-bedroom house" maxLength={100} /></div>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+              <div><L id="dd">District</L><select id="dd" className="field" value={f.district} onChange={(e) => set('district', e.target.value)}>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}</select></div>
+              <div><L id="sc">Sector (optional)</L><input id="sc" className="field" value={f.sector} onChange={(e) => set('sector', e.target.value)} /></div>
+            </div>
+            {cat === 'home' && <div className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-4">
+              <div><L id="bd">Bedrooms</L><select id="bd" className="field" value={f.bedrooms} onChange={(e) => set('bedrooms', e.target.value)}><option value="">–</option>{[1, 2, 3, 4, 5, 6].map((n) => <option key={n}>{n}</option>)}</select></div>
+              <div><L id="ba">Bathrooms</L><select id="ba" className="field" value={f.bathrooms} onChange={(e) => set('bathrooms', e.target.value)}><option value="">–</option>{[1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}</select></div>
+              <div><L id="sz">Size (m²)</L><input id="sz" inputMode="numeric" className="field" value={f.sizeSqm} onChange={(e) => set('sizeSqm', e.target.value)} /></div></div>}
+            {cat === 'land' && <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+              <div><L id="sz">Size (m²)</L><input id="sz" inputMode="numeric" className="field" value={f.sizeSqm} onChange={(e) => set('sizeSqm', e.target.value)} /></div>
+              <div><L id="td">Title deed ready?</L><select id="td" className="field" value={attrs.titleDeed || ''} onChange={(e) => setAttrs({ ...attrs, titleDeed: e.target.value })}><option value="">Not sure</option><option value="yes">Yes</option></select></div></div>}
+            {cat === 'vehicle' && <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">{[['make', 'Make and model'], ['year', 'Year'], ['transmission', 'Transmission'], ['mileage', 'Mileage']].map(([k, l]) => <div key={k}><L id={k}>{l}</L><input id={k} className="field" value={attrs[k] || ''} onChange={(e) => setAttrs({ ...attrs, [k]: e.target.value })} /></div>)}</div>}
+            {(cat === 'electronics' || cat === 'furniture') && <div><L id="cd">Condition</L><select id="cd" className="field" value={attrs.condition || ''} onChange={(e) => setAttrs({ ...attrs, condition: e.target.value })}><option value="">Choose</option><option>New</option><option>Like new</option><option>Good</option><option>Fair</option></select></div>}
+            <div><L id="ds">Description</L><textarea id="ds" rows={5} className="field" value={f.description} onChange={(e) => set('description', e.target.value)} placeholder="What makes it special? Mention nearby schools, roads, extras." /><div className="text-xs text-mute mt-1.5">Don’t put phone numbers in the description. Buyers contact you through the buttons on your listing.</div></div>
+          </>)}
+          {step === 3 && (<>
+            <h1 className="text-[32px] font-bold tracking-tight">Add photos</h1>
+            <div className="text-[15px] text-mute leading-relaxed -mt-3">Upload at least 3 if you can (up to {POLICY.maxPhotos}, 5 MB each). Our team will also photograph your listing during the verification visit.</div>
+            <label className="border border-dashed border-[#B0B0B0] rounded-2xl p-10 text-center flex flex-col items-center gap-3 bg-wash cursor-pointer">
+              <Icon name="upload" size={36} className="text-mute" sw={1.5} /><span className="text-base font-semibold">{uploading ? 'Uploading…' : 'Tap to choose photos'}</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => upload(e.target.files)} /></label>
+            {upErr && <div role="alert" className="text-sm text-[#8C1D18] bg-[#FDE7E9] rounded-lg px-3 py-2">{upErr}</div>}
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">{photos.map((u, i) => (
+              <div key={u} className="relative aspect-[4/3] rounded-xl overflow-hidden">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={u} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
+                <button onClick={() => setPhotos(photos.filter((x) => x !== u))} aria-label="Remove photo" className="absolute right-1.5 top-1.5 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center"><Icon name="x" size={16} sw={2.4} /></button></div>))}</div>
+          </>)}
+          {step === 4 && (<>
+            <h1 className="text-[32px] font-bold tracking-tight">Price and contact</h1>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+              <div><L id="pr">Price (RWF)</L><input id="pr" inputMode="numeric" className="field" value={f.price} disabled={f.onRequest} onChange={(e) => set('price', e.target.value)} placeholder="e.g. 650000" /></div>
+              {mode === 'rent' && <div><L id="pu">Rate</L><select id="pu" className="field" value={f.priceUnit} onChange={(e) => set('priceUnit', e.target.value)}><option value="month">per month</option><option value="day">per day</option></select></div>}
+            </div>
+            <label className="flex gap-3 items-center text-[15px]"><input type="checkbox" className="w-[22px] h-[22px]" checked={f.onRequest} onChange={(e) => set('onRequest', e.target.checked)} /> Price on request (don’t show the price)</label>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+              <div><L id="cn">Name shown to buyers</L><input id="cn" className="field" value={f.contactName} onChange={(e) => set('contactName', e.target.value)} /></div>
+              <div><L id="cp">Phone / WhatsApp</L><input id="cp" type="tel" className="field" value={f.contactPhone} onChange={(e) => set('contactPhone', e.target.value)} placeholder="078 …" /></div></div>
+            <div className="bg-wash rounded-xl p-4 text-sm leading-relaxed text-[#484848] flex gap-3"><Icon name="info" size={20} />Your number is shown only through the Call and WhatsApp buttons, never in the page text.</div>
+          </>)}
+          {step === 5 && c.needsVisit && (<>
+            <h1 className="text-[32px] font-bold tracking-tight">Book your free verification visit</h1>
+            <div className="text-[15px] text-mute leading-relaxed -mt-3">Our team visits, confirms the details and takes professional photos. We aim to visit within {POLICY.visitSlaHours} hours of your booking.</div>
+            <div><div className="lbl">Day</div><div className="flex flex-wrap gap-2">{days.map((d) => <button key={d.v} onClick={() => set('visitDate', d.v)} aria-pressed={f.visitDate === d.v} className={'rounded-xl px-4 py-3 text-[15px] font-semibold min-h-[48px] border ' + (f.visitDate === d.v ? 'border-2 border-ink bg-wash' : 'border-line')}>{d.l}</button>)}</div></div>
+            <div><div className="lbl">Time</div><div className="flex flex-wrap gap-2">{POLICY.visitSlots.map((s) => <button key={s} onClick={() => set('visitSlot', s)} aria-pressed={f.visitSlot === s} className={'rounded-xl px-4 py-3 text-[15px] font-semibold min-h-[48px] border ' + (f.visitSlot === s ? 'border-2 border-ink bg-wash' : 'border-line')}>{s}</button>)}</div></div>
+            <div><L id="ad">Where should we meet you?</L><input id="ad" className="field" value={f.meetAt} onChange={(e) => set('meetAt', e.target.value)} placeholder="Street, sector, landmark" /></div>
+            <div className="bg-wash rounded-xl p-4 text-sm leading-loose text-[#484848]"><b className="font-semibold">Have ready:</b> proof of ownership or authorisation, your national ID, and keys to the property.</div>
+          </>)}
+          {step === 6 && (<>
+            <h1 className="text-[32px] font-bold tracking-tight">Choose how to publish</h1>
+            <div className="flex flex-col gap-4">
+              <button onClick={() => set('premium', false)} aria-pressed={!f.premium} className={box(!f.premium)}><div className="flex justify-between gap-4"><div><div className="text-lg font-semibold">Standard</div><div className="text-sm text-mute mt-1">Listed after verification. Stays live for {POLICY.listingLiveDays} days, free to renew.</div></div><div className="text-lg font-semibold">Free</div></div></button>
+              <button onClick={() => set('premium', true)} aria-pressed={f.premium} className={box(f.premium)}><div className="flex justify-between gap-4"><div><div className="text-lg font-semibold flex items-center gap-2"><Icon name="zap" size={20} stroke="#D9103F" sw={2} />Premium Express</div><div className="text-sm text-mute mt-1">Top of results, Urgent or Quick deal tag, fast-track visit. Pay on the next screen.</div></div><div className="text-lg font-semibold whitespace-nowrap">from RWF {PRICING.premium[0].amount.toLocaleString('en-US')}</div></div></button>
+            </div>
+            <label className="flex gap-3 items-start text-sm leading-relaxed text-[#484848]"><input type="checkbox" className="w-[22px] h-[22px] shrink-0" checked={f.agree} onChange={(e) => set('agree', e.target.checked)} /> I confirm I own this or am authorised to list it, and I accept the <a href="/help#terms" className="underline">Terms</a>.</label>
+          </>)}
+          {err && <div role="alert" className="text-sm text-[#8C1D18] bg-[#FDE7E9] rounded-lg px-3 py-2">{err}</div>}
+          <div className="flex justify-between items-center border-t border-line pt-5 mt-2">
+            <button onClick={back} disabled={step === 1} className="underline text-base font-semibold min-h-[48px] px-2 disabled:opacity-30">Back</button>
+            {cur < total ? <button onClick={next} className="btn btn-dark !px-8 !min-h-[52px] text-base">Continue</button> : <button onClick={publish} disabled={busy} className="btn btn-primary !px-8 !min-h-[52px] text-base">{busy ? 'Submitting…' : f.premium ? 'Submit and promote' : 'Submit listing'}</button>}
+          </div>
+        </section>
+        <aside className="flex-[0_1_360px] min-w-[300px] flex flex-col gap-3">
+          <div className="text-sm font-semibold text-mute">Preview</div>
+          <article className="border border-line rounded-2xl p-4 flex flex-col gap-3 shadow-card">
+            <div className="aspect-[4/3] rounded-xl bg-[#F1ECE6] flex items-center justify-center relative overflow-hidden">{photos[0] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photos[0]} alt="" className="w-full h-full object-cover" /> : <Icon name={c.icon} size={64} sw={1} className="opacity-35" />}
+              <span className="absolute left-2.5 top-2.5 bg-white rounded-full px-2.5 py-1 text-xs font-semibold">{f.premium ? 'Premium' : 'Verified after visit'}</span></div>
+            <div><div className="flex justify-between"><span className="text-[15px] font-semibold">{f.district}{f.sector ? `, ${f.sector}` : ''}</span><span className="text-[13px] text-mute">{mode === 'rent' ? 'For rent' : 'For sale'}</span></div>
+              <div className="text-[15px] text-mute">{f.title || c.label}</div><div className="mt-1 text-[15px]"><b className="font-semibold">{f.onRequest ? 'Price on request' : f.price ? 'RWF ' + Number(f.price.replace(/\D/g, '') || 0).toLocaleString('en-US') : 'RWF [price]'}</b> {mode === 'rent' ? (f.priceUnit === 'day' ? '/ day' : '/ month') : ''}</div></div>
+          </article>
+          <div className="text-[13px] text-mute leading-relaxed">This is how your listing will look in search results.</div>
+        </aside>
+      </div>
+    </div>
+  );
+}
