@@ -7,6 +7,8 @@ import FavoriteButton from './FavoriteButton';
 import type { Listing, Photo } from '@/db/schema';
 
 const TINTS: Record<string, string> = { home: '#F1ECE6', land: '#E9F0E6', vehicle: '#E4ECF3', electronics: '#ECEDEF', furniture: '#F2E9E4' };
+/** Card-sized variant for our own uploads; older or external photos fall back to the original. */
+export const thumbUrl = (u: string) => (u.startsWith('/api/img/') ? u + '?s=sm' : u);
 export const tintFor = (c: string) => TINTS[c] ?? '#F1ECE6';
 const TAGS: Record<string, string> = { URGENT: 'Urgent', QUICK: 'Quick deal' };
 
@@ -14,7 +16,7 @@ export function Photo({ l, className = '', size = 64 }: { l: Listing & { photos:
   const p = l.photos[0];
   return p ? (
     // eslint-disable-next-line @next/next/no-img-element
-    <img src={p.url} alt={l.title} className={'object-cover w-full h-full ' + className} />
+    <img src={thumbUrl(p.url)} alt={l.title} loading="lazy" decoding="async" className={'object-cover w-full h-full ' + className} />
   ) : (
     <div className={'w-full h-full flex items-center justify-center ' + className} style={{ background: tintFor(l.category) }}><Icon name={catIcon(l.category)} size={size} sw={1} className="opacity-35" /></div>
   );

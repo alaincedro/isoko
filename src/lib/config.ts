@@ -33,7 +33,10 @@ export const POLICY = {
   listingLiveDays: 60,          // standard listing stays live this long, free renew from the dashboard
   maxLivePerUser: 5,            // standard users; business plan = unlimited
   maxPhotos: 12,
-  photoMaxBytes: 5 * 1024 * 1024,
+  photoMaxBytes: 25 * 1024 * 1024, // raw upload cap; every photo is re-encoded smaller on the server
+  photoMaxEdge: 2048,               // longest side of the stored photo (px)
+  photoThumbEdge: 720,              // longest side of the card thumbnail (px)
+  photoQuality: 82,                 // WebP quality for stored photos
   visitSlaHours: 72,            // verification visit target
   requestCallbackHours: 24,     // staff must call requests back within this
   agentRewardPerMatch: 2000,    // RWF per request that reaches MATCHED, paid monthly by Mobile Money

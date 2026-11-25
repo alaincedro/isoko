@@ -3,6 +3,7 @@ import { useMemo, useState, useTransition } from 'react';
 import { CATEGORIES, DISTRICTS, POLICY, PRICING } from '@/lib/config';
 import { Icon } from '@/components/Icon';
 import { createListing, type PostInput } from './actions';
+import { compressImage } from '@/lib/compress-image';
 
 const STEPS = ['Category', 'Details', 'Photos', 'Price & contact', 'Verification visit', 'Publish'];
 type A = Record<string, string>;
@@ -29,7 +30,7 @@ export default function PostForm({ name, phone }: { name: string; phone: string 
     if (!files) return; setUpErr(''); setUploading(true);
     for (const file of Array.from(files)) {
       if (photos.length >= POLICY.maxPhotos) break;
-      const fd = new FormData(); fd.append('file', file);
+      const fd = new FormData(); const small = await compressImage(file); fd.append('file', small, small.name);
       const r = await fetch('/api/upload', { method: 'POST', body: fd }); const j = await r.json();
       if (!r.ok) { setUpErr(j.error || 'Upload failed.'); break; }
       setPhotos((p) => [...p, j.url]);
@@ -87,10 +88,10 @@ export default function PostForm({ name, phone }: { name: string; phone: string 
           </>)}
           {step === 3 && (<>
             <h1 className="text-[32px] font-bold tracking-tight">Add photos</h1>
-            <div className="text-[15px] text-mute leading-relaxed -mt-3">Upload at least 3 if you can (up to {POLICY.maxPhotos}, 5 MB each). Our team will also photograph your listing during the verification visit.</div>
+            <div className="text-[15px] text-mute leading-relaxed -mt-3">Upload at least 3 if you can (up to {POLICY.maxPhotos}). Large phone photos are fine: we resize them for fast loading and keep them sharp. Our team will also photograph your listing during the verification visit.</div>
             <label className="border border-dashed border-[#B0B0B0] rounded-2xl p-10 text-center flex flex-col items-center gap-3 bg-wash cursor-pointer">
-              <Icon name="upload" size={36} className="text-mute" sw={1.5} /><span className="text-base font-semibold">{uploading ? 'Uploading…' : 'Tap to choose photos'}</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" onChange={(e) => upload(e.target.files)} /></label>
+              <Icon name="upload" size={36} className="text-mute" sw={1.5} /><span className="text-base font-semibold">{uploading ? 'Optimising and uploading…' : 'Tap to choose photos'}</span>
+              <input type="file" accept="image/*,.heic,.heif" multiple className="sr-only" onChange={(e) => upload(e.target.files)} /></label>
             {upErr && <div role="alert" className="text-sm text-[#8C1D18] bg-[#FDE7E9] rounded-lg px-3 py-2">{upErr}</div>}
             <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">{photos.map((u, i) => (
               <div key={u} className="relative aspect-[4/3] rounded-xl overflow-hidden">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={u} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
