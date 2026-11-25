@@ -20,7 +20,7 @@ Production check: `npm run build && npm start`.
 | Owner / buyer | 0788000011 |
 | Approved agent | 0788000020 |
 
-OTP is limited to a few codes per phone per hour; clear the `otp_codes` table if you hit it while testing.
+Log in with a username and password. Seeded accounts (admin, verifier, callcentre, finance, aline, jeanclaude, …) all use the dev password `isoko-dev-2026`. Five wrong passwords lock an account for 15 minutes.
 
 ## Try these flows
 1. Log in as 0788000011, **Post an ad**, book a visit.

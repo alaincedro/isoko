@@ -9,7 +9,7 @@ import { adminRemoveListing, adminRestoreListing, resolveReport } from '../actio
 export default async function AdminListings({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
   const sp = await searchParams;
   const all = await db.query.listings.findMany({ with: { owner: true }, orderBy: desc(schema.listings.createdAt), limit: 200 });
-  const rows = all.filter((l) => (!sp.status || l.status === sp.status) && (!sp.q || (l.title + l.ref + l.owner.phone).toLowerCase().includes(sp.q.toLowerCase())));
+  const rows = all.filter((l) => (!sp.status || l.status === sp.status) && (!sp.q || (l.title + l.ref + l.owner.username + (l.owner.phone ?? '')).toLowerCase().includes(sp.q.toLowerCase())));
   const reports = await db.query.reports.findMany({ where: eq(schema.reports.status, 'OPEN'), with: { listing: true }, orderBy: desc(schema.reports.createdAt) });
   return (<>
     <PageHead title="Listings & reports" sub="Search, unpublish and moderate" />

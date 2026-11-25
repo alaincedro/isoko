@@ -14,7 +14,7 @@ import { closeListing, removeListing, renewListing, updateProfile } from './acti
 export const dynamic = 'force-dynamic';
 const TABS = [['listings', 'My listings', 'list'], ['requests', 'My requests', 'chat'], ['favorites', 'Favorites', 'heart'], ['business', 'My business', 'shop'], ['settings', 'Profile & settings', 'user']];
 
-export default async function Account({ searchParams }: { searchParams: Promise<{ tab?: string; posted?: string; paid?: string; payment?: string; saved?: string }> }) {
+export default async function Account({ searchParams }: { searchParams: Promise<{ tab?: string; posted?: string; paid?: string; payment?: string; saved?: string; error?: string }> }) {
   const sp = await searchParams;
   const u = await requireUser('/account');
   const tab = TABS.some((t) => t[0] === sp.tab) ? sp.tab! : 'listings';
@@ -67,13 +67,15 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             {!biz ? <div className="card p-12 text-center"><p className="text-mute mb-5">You have not listed a business yet.</p><Link href="/businesses/new" className="btn btn-primary">List your business</Link></div> : (
               <div className="card p-6 max-w-[640px] flex flex-col gap-4"><div className="flex justify-between gap-3"><div><div className="text-xl font-semibold">{biz.name}</div><div className="text-sm text-mute">{biz.sector} · {biz.district}</div></div><span className={'chip h-fit ' + (biz.plan === 'pro' ? 'chip-live' : 'chip-off')}>{biz.plan === 'pro' ? 'Pro plan' : 'Free plan'}</span></div>
                 {biz.plan !== 'pro' && <form action={buyBusinessPlan} className="border-t border-line pt-4 flex flex-col gap-4"><div className="text-[15px] leading-relaxed">Pro plan: verified badge, priority placement and unlimited listings. <b>{rwf(PRICING.businessYear)} per year.</b></div>
-                  <div className="grid grid-cols-2 gap-3"><select name="method" className="field" aria-label="Payment method">{PRICING.methods.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select><input name="phone" defaultValue={u.phone} className="field" aria-label="Mobile Money number" /></div><button className="btn btn-primary self-start">Pay {rwf(PRICING.businessYear)}</button></form>}</div>)}</>)}
+                  <div className="grid grid-cols-2 gap-3"><select name="method" className="field" aria-label="Payment method">{PRICING.methods.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select><input name="phone" defaultValue={u.phone ?? ''} className="field" aria-label="Mobile Money number" /></div><button className="btn btn-primary self-start">Pay {rwf(PRICING.businessYear)}</button></form>}</div>)}</>)}
 
           {tab === 'settings' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">Profile and settings</h1>
             {sp.saved && <div role="status" className="mb-4 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm">Saved.</div>}
+            {sp.error && <div role="alert" className="mb-4 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">{sp.error === 'phone-taken' ? 'That phone number is already on another account.' : 'Enter a valid Rwandan mobile number, e.g. 078 123 4567.'}</div>}
             <form action={updateProfile} className="card p-8 flex flex-col gap-5 max-w-[560px]">
               <div><label className="lbl" htmlFor="n">Full name</label><input id="n" name="name" defaultValue={u.name || ''} className="field" /></div>
-              <div><label className="lbl">Phone</label><div className="field bg-wash text-mute">{u.phone}</div></div>
+              <div><label className="lbl">Username</label><div className="field bg-wash text-mute">@{u.username}</div></div>
+              <div><label className="lbl" htmlFor="ph">Phone</label><input id="ph" name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={u.phone ?? ''} placeholder="078 123 4567" className="field" /><div className="text-xs text-mute mt-1.5">Optional. We fill it in for you when you post an ad or pay. Never shown on your listings.</div></div>
               <div><label className="lbl" htmlFor="e">Email</label><input id="e" name="email" type="email" defaultValue={u.email || ''} className="field" /></div>
               <div><label className="lbl" htmlFor="l">Language</label><select id="l" name="lang" defaultValue={u.lang} className="field"><option value="en">English</option><option value="rw">Kinyarwanda</option></select></div>
               <button className="btn btn-dark self-start">Save changes</button></form></>)}

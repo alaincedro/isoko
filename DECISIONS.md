@@ -13,7 +13,7 @@ All open product, stack and policy questions were decided up front so the build 
 ## Stack
 - Next.js 15 (App Router, Server Actions), React 19, TypeScript, Tailwind.
 - **Drizzle + libSQL (SQLite file)** instead of Prisma, because Prisma's engine download is blocked in the build sandbox. Production: Turso (same driver) or Postgres via Drizzle.
-- Phone-OTP login, JWT cookie session (`jose`). Dev code is always `123456`.
+- Username + password login (scrypt hashes, 5 tries then a 15-minute lock), JWT cookie session (`jose`). Phone is optional on the account and only pre-fills ads and payments; it is never shown publicly.
 - Provider interfaces: SMS (`src/lib/sms.ts`, console) and payments (`src/lib/payments.ts`: mock / manual / MoMo stub).
 - Photos on local disk (`uploads/`); move to S3/R2 for production.
 

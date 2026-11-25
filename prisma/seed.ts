@@ -2,19 +2,22 @@ import { createClient } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
 import { eq } from 'drizzle-orm';
 import * as s from '../src/db/schema';
+import { hashPassword } from '../src/lib/password';
+const DEV_PASSWORD = 'isoko-dev-2026';
 const db = drizzle(createClient({ url: process.env.DATABASE_URL || 'file:./dev.db' }), { schema: s });
 const day = 86400000;
 const first = async <T,>(p: Promise<T[]>) => (await p)[0];
 
 async function main() {
-  for (const t of [s.requestEvents, s.reports, s.payments, s.visits, s.favorites, s.photos, s.listings, s.requests, s.agents, s.businesses, s.otpCodes, s.users]) await db.delete(t);
-  const staffDefs = [['+250780000001', 'Admin', 'ADMIN'], ['+250780000002', 'Verifier', 'VERIFIER'], ['+250780000003', 'Call centre', 'CALLCENTRE'], ['+250780000004', 'Finance', 'FINANCE']];
-  for (const [phone, name, staffRole] of staffDefs) await db.insert(s.users).values({ phone, name, role: 'STAFF', staffRole });
-  const mk = async (phone: string, name: string, role = 'USER') => first(db.insert(s.users).values({ phone, name, role }).returning());
-  const aline = await mk('+250788000011', 'Aline Uwase'), eric = await mk('+250788000012', 'Eric Mugisha'), divine = await mk('+250788000013', 'Divine Kamanzi'), patrick = await mk('+250788000014', 'Patrick Habimana'), claire = await mk('+250788000015', 'Claire Nyirahabimana');
-  const agentUser = await mk('+250788000020', 'Jean Claude Niyonzima', 'AGENT');
+  for (const t of [s.requestEvents, s.reports, s.payments, s.visits, s.favorites, s.photos, s.listings, s.requests, s.agents, s.businesses, s.users]) await db.delete(t);
+  const passwordHash = await hashPassword(DEV_PASSWORD); // every seeded account shares this dev password
+  const staffDefs = [['admin', '+250780000001', 'Admin', 'ADMIN'], ['verifier', '+250780000002', 'Verifier', 'VERIFIER'], ['callcentre', '+250780000003', 'Call centre', 'CALLCENTRE'], ['finance', '+250780000004', 'Finance', 'FINANCE']];
+  for (const [username, phone, name, staffRole] of staffDefs) await db.insert(s.users).values({ username, passwordHash, phone, name, role: 'STAFF', staffRole });
+  const mk = async (username: string, phone: string, name: string, role = 'USER') => first(db.insert(s.users).values({ username, passwordHash, phone, name, role }).returning());
+  const aline = await mk('aline', '+250788000011', 'Aline Uwase'), eric = await mk('eric', '+250788000012', 'Eric Mugisha'), divine = await mk('divine', '+250788000013', 'Divine Kamanzi'), patrick = await mk('patrick', '+250788000014', 'Patrick Habimana'), claire = await mk('claire', '+250788000015', 'Claire Nyirahabimana');
+  const agentUser = await mk('jeanclaude', '+250788000020', 'Jean Claude Niyonzima', 'AGENT');
   await db.insert(s.agents).values({ userId: agentUser.id, code: 'AG-JC01', district: 'Gasabo', status: 'APPROVED' });
-  const pendingAgent = await mk('+250788000021', 'Sandrine Mukamana');
+  const pendingAgent = await mk('sandrine', '+250788000021', 'Sandrine Mukamana');
   await db.insert(s.agents).values({ userId: pendingAgent.id, code: 'AG-SM02', district: 'Kicukiro', status: 'PENDING' });
   type L = { ref: string; owner: string; category: string; mode: string; title: string; description: string; district: string; sector?: string; price: number | null; priceUnit?: string; bedrooms?: number; bathrooms?: number; sizeSqm?: number; attrs?: object; status?: string; verified?: boolean; premium?: { tag: string; days: number }; views?: number; calls?: number; whatsapps?: number; ago?: number };
   const owners: Record<string, string> = { aline: aline.id, eric: eric.id, divine: divine.id, patrick: patrick.id, claire: claire.id };
@@ -66,6 +69,6 @@ async function main() {
   }
   const f = await first(db.select().from(s.listings).where(eq(s.listings.ref, 'F-0129')));
   if (f) await db.insert(s.reports).values({ listingId: f.id, reason: 'Looks like a duplicate listing' });
-  console.log('Seeded. Staff logins (dev code 123456): admin +250780000001, verifier ...02, call centre ...03, finance ...04. Demo user +250788000011, agent +250788000020.');
+  console.log(`Seeded. Every account's password is "${DEV_PASSWORD}". Staff: admin, verifier, callcentre, finance. Demo user: aline. Agent: jeanclaude.`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

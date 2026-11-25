@@ -6,16 +6,14 @@ const ts = (name: string) => integer(name, { mode: 'timestamp_ms' });
 const created = () => ts('created_at').notNull().$defaultFn(() => new Date());
 
 export const users = sqliteTable('users', {
-  id: pk(), phone: text('phone').notNull().unique(), name: text('name'), email: text('email'),
+  id: pk(), username: text('username').notNull().unique(), passwordHash: text('password_hash').notNull(),
+  phone: text('phone').unique(), name: text('name'), email: text('email'),
+  failedLogins: integer('failed_logins').notNull().default(0), lockedUntil: ts('locked_until'),
   lang: text('lang').notNull().default('en'),
   role: text('role').notNull().default('USER'), // USER | AGENT | STAFF
   staffRole: text('staff_role'), // ADMIN | VERIFIER | CALLCENTRE | FINANCE
   suspended: integer('suspended', { mode: 'boolean' }).notNull().default(false), createdAt: created(),
 });
-export const otpCodes = sqliteTable('otp_codes', {
-  id: pk(), phone: text('phone').notNull(), codeHash: text('code_hash').notNull(), expiresAt: ts('expires_at').notNull(),
-  attempts: integer('attempts').notNull().default(0), usedAt: ts('used_at'), createdAt: created(),
-}, (t) => [index('otp_phone').on(t.phone)]);
 
 export const listings = sqliteTable('listings', {
   id: pk(), ref: text('ref').notNull().unique(), ownerId: text('owner_id').notNull().references(() => users.id),

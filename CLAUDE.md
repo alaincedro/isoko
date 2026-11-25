@@ -2,7 +2,7 @@
 
 Rwanda buy/sell/rent marketplace. Next.js 15 App Router + Server Actions, Drizzle + libSQL (SQLite), Tailwind. Read README.md and DECISIONS.md first.
 
-- Run: `npm install && npm run setup && npm run dev` (http://localhost:3000). Dev OTP code is always 123456.
+- Run: `npm install && npm run setup && npm run dev` (http://localhost:3000). Seeded accounts all use the password `isoko-dev-2026` (e.g. username `admin`).
 - Check before finishing any change: `npx tsc --noEmit` and `npx next build`.
 - Tunable numbers (prices, SLAs, districts, categories) live in `src/lib/config.ts`.
 - DB schema: `src/db/schema.ts`; push with `npm run db:push`; reseed with `npm run setup`.

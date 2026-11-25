@@ -1,7 +1,7 @@
 # Next steps (in order)
 
 1. **Run it locally** and click through: post an ad, approve it in /admin/verification, promote it, submit a request.
-2. **Real SMS login.** Implement a gateway (e.g. Africa's Talking) in `src/lib/sms.ts`; set `SMS_PROVIDER`.
+2. **Password reset.** Login is username + password; there is no self-service reset yet (users contact support). Add reset by SMS or email once a gateway is in `src/lib/sms.ts`.
 3. **Real Mobile Money.** Implement MTN MoMo / Airtel Money collection + webhook in `src/lib/payments.ts`; confirm payments from the webhook, not the redirect.
 4. **Production database.** Switch `DATABASE_URL` to Turso (libSQL URL + auth token); run `npm run db:push`.
 5. **Photo storage.** Move `/api/upload` and `/api/img` from local disk to S3/R2 with resizing.

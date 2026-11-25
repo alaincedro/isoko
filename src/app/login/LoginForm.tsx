@@ -1,52 +1,67 @@
 'use client';
 import { useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { sendCode, verifyCode } from './actions';
+import { logIn, signUp } from './actions';
+
+type Mode = 'login' | 'signup';
 
 export default function LoginForm({ next }: { next: string }) {
-  const [step, setStep] = useState<'phone' | 'code'>('phone');
-  const [phone, setPhone] = useState('');
-  const [code, setCode] = useState('');
+  const [mode, setMode] = useState<Mode>('login');
   const [name, setName] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [show, setShow] = useState(false);
   const [err, setErr] = useState('');
-  const [hint, setHint] = useState('');
   const [pending, start] = useTransition();
   const router = useRouter();
 
-  const send = () => start(async () => {
-    setErr(''); const r = await sendCode(phone);
-    if (!r.ok) return setErr(r.error || 'Something went wrong.');
-    setHint(r.dev || ''); setStep('code');
-  });
-  const verify = () => start(async () => {
-    setErr(''); const r = await verifyCode(phone, code, name);
-    if (!r.ok) return setErr(r.error || 'Something went wrong.');
-    router.push(next); router.refresh();
-  });
+  const switchTo = (m: Mode) => { setMode(m); setErr(''); setPassword(''); };
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    start(async () => {
+      setErr('');
+      const r = mode === 'login' ? await logIn(username, password) : await signUp({ name, username, password });
+      if (!r.ok) return setErr(r.error || 'Something went wrong.');
+      router.push(next); router.refresh();
+    });
+  };
+
+  const tab = (m: Mode, label: string) => (
+    <button type="button" role="tab" aria-selected={mode === m} onClick={() => switchTo(m)}
+      className={`flex-1 min-h-[44px] rounded-lg text-sm font-semibold transition ${mode === m ? 'bg-white shadow-sm text-ink' : 'text-mute'}`}>{label}</button>
+  );
 
   return (
-    <div className="flex flex-col gap-5">
-      {step === 'phone' ? (
-        <>
-          <div className="border border-[#B0B0B0] rounded-xl overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-[#B0B0B0] text-sm"><span className="block text-xs text-mute">Country</span>Rwanda (+250)</div>
-            <div className="px-4 py-2.5"><label htmlFor="ph" className="block text-xs text-mute">Phone number</label>
-              <input id="ph" type="tel" inputMode="tel" autoComplete="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="78X XXX XXX" className="w-full text-base py-1 outline-none" /></div>
-          </div>
-          <div className="text-xs text-mute leading-relaxed">We will text you a 6-digit code. Standard SMS rates may apply.</div>
-          <button onClick={send} disabled={pending} className="btn btn-primary w-full">{pending ? 'Sending…' : 'Continue'}</button>
-        </>
-      ) : (
-        <>
-          <div className="text-[15px] text-[#484848]">Enter the code we sent to {phone}.</div>
-          {hint && <div className="text-xs bg-wash rounded-lg px-3 py-2 text-mute">{hint}</div>}
-          <div><label htmlFor="code" className="lbl">6-digit code</label><input id="code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} className="field tracking-[0.5em] text-center text-xl" /></div>
-          <div><label htmlFor="nm" className="lbl">Your name (new accounts)</label><input id="nm" className="field" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></div>
-          <button onClick={verify} disabled={pending} className="btn btn-primary w-full">{pending ? 'Checking…' : 'Verify and continue'}</button>
-          <button onClick={() => { setStep('phone'); setCode(''); }} className="underline text-sm font-semibold min-h-[44px]">Use a different number</button>
-        </>
-      )}
+    <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
+      <div role="tablist" aria-label="Log in or sign up" className="flex gap-1 p-1 bg-wash rounded-xl">{tab('login', 'Log in')}{tab('signup', 'Sign up')}</div>
+
+      <div className="border border-[#B0B0B0] rounded-xl overflow-hidden focus-within:border-ink">
+        {mode === 'signup' && (
+          <div className="px-4 py-2.5 border-b border-[#B0B0B0]"><label htmlFor="nm" className="block text-xs text-mute">Full name</label>
+            <input id="nm" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="w-full text-base py-1 outline-none" /></div>
+        )}
+        <div className="px-4 py-2.5 border-b border-[#B0B0B0]"><label htmlFor="un" className="block text-xs text-mute">Username</label>
+          <input id="un" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="w-full text-base py-1 outline-none" /></div>
+        <div className="px-4 py-2.5 flex items-end gap-2">
+          <div className="flex-1"><label htmlFor="pw" className="block text-xs text-mute">Password</label>
+            <input id="pw" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} className="w-full text-base py-1 outline-none" /></div>
+          <button type="button" onClick={() => setShow(!show)} aria-pressed={show} className="text-sm font-semibold underline min-h-[44px] px-1">{show ? 'Hide' : 'Show'}</button>
+        </div>
+      </div>
+
+      {mode === 'signup' && <div className="text-xs text-mute leading-relaxed">Username: 3 to 20 letters, numbers, dots or underscores. Password: at least 8 characters.</div>}
       {err && <div role="alert" className="text-sm text-[#8C1D18] bg-[#FDE7E9] rounded-lg px-3 py-2">{err}</div>}
-    </div>
+
+      <button type="submit" disabled={pending} className="btn btn-primary w-full">
+        {pending ? (mode === 'login' ? 'Logging in…' : 'Creating account…') : (mode === 'login' ? 'Log in' : 'Create account')}
+      </button>
+
+      <div className="text-sm text-center text-mute">
+        {mode === 'login'
+          ? <>Forgot your password? <Link href="/help" className="font-semibold text-ink underline">Contact support</Link></>
+          : <>Already have an account? <button type="button" onClick={() => switchTo('login')} className="font-semibold text-ink underline">Log in</button></>}
+      </div>
+    </form>
   );
 }

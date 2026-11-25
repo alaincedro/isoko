@@ -38,7 +38,7 @@ export const POLICY = {
   requestCallbackHours: 24,     // staff must call requests back within this
   agentRewardPerMatch: 2000,    // RWF per request that reaches MATCHED, paid monthly by Mobile Money
   refundWindowHours: 24,        // premium refundable within 24h, or if staff remove/reject the listing
-  otpTtlMinutes: 10, otpMaxAttempts: 5, otpMaxPerHour: 5,
+  loginMaxAttempts: 5, loginLockMinutes: 15,
   visitSlots: ['09:00-11:00', '11:00-13:00', '14:00-16:00', '16:00-18:00'],
 };
 

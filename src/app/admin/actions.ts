@@ -6,7 +6,7 @@ import { db, schema } from '@/lib/db';
 import { requireStaff } from '@/lib/session';
 import { POLICY, REQUEST_STATUS, STAFF_ROLES } from '@/lib/config';
 import { markPaid } from '@/lib/payments';
-import { normPhone } from '@/lib/util';
+import { hashPassword, normUsername, PASSWORD_MIN } from '@/lib/password';
 
 const id = (fd: FormData, k = 'id') => String(fd.get(k) || '');
 const done = (path: string) => { revalidatePath(path); revalidatePath('/admin'); };
@@ -123,10 +123,14 @@ export async function refundPayment(fd: FormData) {
 // ---- settings
 export async function addStaff(fd: FormData) {
   await requireStaff([]);
-  const phone = normPhone(String(fd.get('phone') || '')); const role = String(fd.get('staffRole'));
-  if (!phone || !(STAFF_ROLES as readonly string[]).includes(role)) redirect('/admin/settings?error=1');
-  const [ex] = await db.select().from(schema.users).where(eq(schema.users.phone, phone)).limit(1);
+  const username = normUsername(String(fd.get('username') || '')); const role = String(fd.get('staffRole'));
+  if (!username || !(STAFF_ROLES as readonly string[]).includes(role)) redirect('/admin/settings?error=1');
+  const [ex] = await db.select().from(schema.users).where(eq(schema.users.username, username)).limit(1);
   if (ex) await db.update(schema.users).set({ role: 'STAFF', staffRole: role, name: ex.name ?? (String(fd.get('name') || '') || null) }).where(eq(schema.users.id, ex.id));
-  else await db.insert(schema.users).values({ phone, name: String(fd.get('name') || '') || null, role: 'STAFF', staffRole: role });
+  else {
+    const password = String(fd.get('password') || '');
+    if (password.length < PASSWORD_MIN) redirect('/admin/settings?error=password');
+    await db.insert(schema.users).values({ username, passwordHash: await hashPassword(password), name: String(fd.get('name') || '') || null, role: 'STAFF', staffRole: role });
+  }
   done('/admin/settings'); redirect('/admin/settings?added=1');
 }

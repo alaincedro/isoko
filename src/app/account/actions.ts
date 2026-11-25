@@ -15,7 +15,10 @@ async function own(ref: string) {
 }
 export async function updateProfile(fd: FormData) {
   const u = await requireUser('/account?tab=settings');
-  await db.update(schema.users).set({ name: String(fd.get('name') || '').trim().slice(0, 80) || null, email: String(fd.get('email') || '').trim().slice(0, 120) || null, lang: fd.get('lang') === 'rw' ? 'rw' : 'en' }).where(eq(schema.users.id, u.id));
+  const phoneRaw = String(fd.get('phone') || '').trim(); const phone = phoneRaw ? normPhone(phoneRaw) : null;
+  if (phoneRaw && !phone) redirect('/account?tab=settings&error=phone');
+  if (phone && phone !== u.phone) { const [t] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.phone, phone)).limit(1); if (t) redirect('/account?tab=settings&error=phone-taken'); }
+  await db.update(schema.users).set({ phone, name: String(fd.get('name') || '').trim().slice(0, 80) || null, email: String(fd.get('email') || '').trim().slice(0, 120) || null, lang: fd.get('lang') === 'rw' ? 'rw' : 'en' }).where(eq(schema.users.id, u.id));
   revalidatePath('/account'); redirect('/account?tab=settings&saved=1');
 }
 export async function closeListing(fd: FormData) { const { l } = await own(String(fd.get('ref'))); await db.update(schema.listings).set({ status: 'CLOSED', updatedAt: new Date() }).where(eq(schema.listings.id, l.id)); revalidatePath('/account'); redirect('/account'); }
