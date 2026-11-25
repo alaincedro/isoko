@@ -1,9 +1,9 @@
 'use client';
 import { useActionState } from 'react';
 import { createRequest } from './actions';
-import { CATEGORIES, DISTRICTS } from '@/lib/config';
+import { DISTRICTS } from '@/lib/config';
 
-export default function RequestForm({ name, phone, agent }: { name: string; phone: string; agent: string }) {
+export default function RequestForm({ name, phone, agent, cats }: { name: string; phone: string; agent: string; cats: { slug: string; name: string }[] }) {
   const [state, action, pending] = useActionState(createRequest, undefined);
   return (
     <form action={action} className="flex flex-col gap-6">
@@ -13,7 +13,7 @@ export default function RequestForm({ name, phone, agent }: { name: string; phon
           <label key={v} className="flex-1"><input type="radio" name="mode" value={v} defaultChecked={i === 0} className="peer sr-only" />
             <span className="flex items-center justify-center min-h-[52px] rounded-xl border border-[#B0B0B0] font-semibold cursor-pointer peer-checked:border-2 peer-checked:border-ink peer-checked:bg-wash peer-focus-visible:outline peer-focus-visible:outline-2">{l}</span></label>))}</div></fieldset>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-        <div><label className="lbl" htmlFor="cat">What</label><select id="cat" name="category" className="field">{CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></div>
+        <div><label className="lbl" htmlFor="cat">What</label><select id="cat" name="category" className="field">{cats.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}</select></div>
         <div><label className="lbl" htmlFor="dist">Where</label><select id="dist" name="district" className="field"><option value="">Anywhere</option>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}</select></div>
       </div>
       <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">

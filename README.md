@@ -32,4 +32,13 @@ Log in with a username and password. Seeded accounts (admin, verifier, callcentr
 ## Going live
 Set in `.env`: `DATABASE_URL` (Turso/libSQL URL), a strong `SESSION_SECRET`, `SMS_PROVIDER`, `PAYMENTS_PROVIDER`, `WHATSAPP_NUMBER`, `SITE_URL`. Implement the real SMS and MoMo calls in `src/lib/sms.ts` and `src/lib/payments.ts`. See DECISIONS.md.
 
+### Switching on Isoko Protect when the payment licence is granted
+Everything is built and runs today on the mock gateway (`PAYMENTS_PROVIDER="mock"`, `PROTECT_MODE="live"` in dev). In production it shows as **Coming soon** until you:
+1. Add the licensed gateway to `GATEWAYS` in `src/lib/payments.ts`: four functions, `collect`, `payout`, `refund`, `parseWebhook`. Nothing else in the app changes.
+2. Set `PAYMENTS_PROVIDER` to that gateway's key, and `PAYMENTS_WEBHOOK_SECRET` to the secret it signs callbacks with.
+3. Give the gateway the callback URL `https://<your-domain>/api/payments/webhook`. References it sends back: a payment id, `payout:<dealId>` or `refund:<dealId>`.
+4. Schedule `POST /api/cron/protect` every 15 minutes with `Authorization: Bearer $CRON_SECRET` (refunds unaccepted payments, releases completed ones).
+5. Check `PROTECT` in `src/lib/config.ts` (fee, min/max amount against the gateway's limits, 24 h accept window, 48 h release window).
+6. Have the Protect terms written (compliance work is deferred), then set `PROTECT_MODE="live"`.
+
 Open this folder in Claude Code to keep building.

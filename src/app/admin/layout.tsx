@@ -12,7 +12,12 @@ export const dynamic = 'force-dynamic';
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const u = await requireStaff();
   const [{ n: pending }] = await db.select({ n: count() }).from(schema.listings).where(eq(schema.listings.status, 'PENDING_VISIT'));
-  const items = ADMIN_NAV.filter((n) => canOpen(u.staffRole, n.roles)).map((n) => ({ href: n.href, label: n.label, icon: n.icon, badge: n.href === '/admin/verification' ? pending : undefined }));
+  const [{ n: bizPending }] = await db.select({ n: count() }).from(schema.businesses).where(eq(schema.businesses.status, 'PENDING'));
+  const [{ n: editsPending }] = await db.select({ n: count() }).from(schema.listingEdits).where(eq(schema.listingEdits.status, 'PENDING'));
+  const [{ n: dealDisputes }] = await db.select({ n: count() }).from(schema.deals).where(eq(schema.deals.status, 'DISPUTED'));
+  const [{ n: stayDisputes }] = await db.select({ n: count() }).from(schema.bookings).where(eq(schema.bookings.status, 'DISPUTED'));
+  const disputes = dealDisputes + stayDisputes;
+  const items = ADMIN_NAV.filter((n) => canOpen(u.staffRole, n.roles)).map((n) => ({ href: n.href, label: n.label, icon: n.icon, group: n.group, badge: n.href === '/admin/verification' ? pending : n.href === '/admin/businesses' ? bizPending : n.href === '/admin/edits' ? editsPending : n.href === '/admin/protect' ? disputes : undefined }));
   const initials = (u.name || u.username).split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   return (
     <div className="md:flex bg-wash min-h-screen">

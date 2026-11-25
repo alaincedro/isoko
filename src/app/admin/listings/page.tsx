@@ -2,7 +2,8 @@ import Link from 'next/link';
 import { desc, eq } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
 import { Box, Chip, PageHead, Table } from '@/components/AdminUi';
-import { LISTING_STATUS, catLabel } from '@/lib/config';
+import { LISTING_STATUS } from '@/lib/config';
+import { catLabel, loadCatalog } from '@/lib/catalog';
 import { timeAgo } from '@/lib/util';
 import { adminRemoveListing, adminRestoreListing, resolveReport } from '../actions';
 import { ConfirmButton } from '@/components/AdminClient';
@@ -11,6 +12,7 @@ import { rolesFor } from '@/lib/adminNav';
 
 
 export default async function AdminListings({ searchParams }: { searchParams: Promise<{ status?: string; q?: string }> }) {
+  await loadCatalog();
   await requireStaff(rolesFor('/admin/listings'));
   const sp = await searchParams;
   const here = '/admin/listings' + (sp.status || sp.q ? '?' + new URLSearchParams(Object.entries({ status: sp.status, q: sp.q }).filter(([, v]) => v) as [string, string][]).toString() : '');

@@ -27,6 +27,11 @@ const P: Record<string, string> = {
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z',
   shop: 'M3 9l1.5-5h15L21 9 M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 M5 12v8h14v-8',
   building: 'M4 21V4a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v17 M15 9h4a1 1 0 0 1 1 1v11 M3 21h18 M8 7h3 M8 11h3 M8 15h3',
+  swap: 'M7 4 3 8l4 4 M3 8h14 M17 20l4-4-4-4 M21 16H7',
+  bed: 'M3 19V6 M3 15h18v4 M21 15v-3a3 3 0 0 0-3-3h-7v6 M7 9.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5z',
+  calendar: 'M4 6h16v15H4z M4 10h16 M8 3v4 M16 3v4',
+  suitcase: 'M4 8h16v12H4z M9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3 M9 8v12 M15 8v12',
+  key: 'M14 4a6 6 0 1 1-4.7 9.7L3 20v1h3v-2h2v-2h2l1.3-1.3A6 6 0 0 1 14 4z M16 8h.01',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 11v5 M12 8h.01',
   chevR: 'M9 6l6 6-6 6', chevL: 'M15 6l-6 6 6 6', chevD: 'M6 9l6 6 6-6', x: 'M6 6l12 12 M18 6 6 18',
   mail: 'M3 5h18v14H3z M3 6l9 7 9-7', globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c3 3 3 15 0 18 M12 3c-3 3-3 15 0 18',
@@ -38,4 +43,3 @@ export function Icon({ name, size = 20, className = '', fill = 'none', stroke = 
     </svg>
   );
 }
-export const catIcon = (cat: string) => ({ home: 'home', land: 'land', vehicle: 'car', electronics: 'tech', furniture: 'sofa' } as Record<string, string>)[cat] ?? 'home';

@@ -21,3 +21,17 @@ body { @apply font-sans text-ink bg-white antialiased; }
   .th { @apply text-left text-xs font-semibold text-mute px-4 py-3 border-b border-line whitespace-nowrap; }
   .td { @apply px-4 py-3.5 border-b border-[#EBEBEB] text-sm align-middle; }
 }
+
+/* Stay-only fields (guests, minimum stay, cancellation policy): visible only while the form describes a stay,
+   i.e. rented per night or per day. Listing edit form; the product form adds its own category rule inline. */
+.stay-only { display: none; }
+form:has(select[name="priceUnit"] option[value="night"]:checked) .stay-only.stay-listing,
+form:has(select[name="priceUnit"] option[value="day"]:checked) .stay-only.stay-listing { display: block; }
+form:has(input[name="mode"][value="sale"]:checked) .stay-only.stay-listing { display: none !important; }
+
+/* Star rating input (radio buttons; works without JS). Inputs come 5 → 1 in the DOM and the row is reversed. */
+.stars { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; }
+.stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.stars label { cursor: pointer; color: #DDDDDD; padding: 4px; line-height: 0; transition: color .1s; }
+.stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color: #222222; }
+.stars input:focus-visible + label { outline: 2px solid #222; outline-offset: 1px; border-radius: 6px; }

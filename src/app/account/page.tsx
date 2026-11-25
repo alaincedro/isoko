@@ -1,39 +1,83 @@
 import Link from 'next/link';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
 import { Shell } from '@/components/Chrome';
-import { Icon, catIcon } from '@/components/Icon';
+import { Icon } from '@/components/Icon';
+import { catIcon, loadCatalog } from '@/lib/catalog';
 import { ListingCard, tintFor } from '@/components/ListingCard';
 import { requireUser } from '@/lib/session';
 import { LISTING_STATUS, PRICING, REQUEST_LABEL, REQUEST_STATUS } from '@/lib/config';
 import { rwf, unitLabel } from '@/lib/util';
 import { logoutAction } from '../login/actions';
-import { buyBusinessPlan } from '../promote/actions';
+import { BusinessTab } from './BusinessTab';
+import { Countdown } from '@/components/Countdown';
+import { isNightlyStay } from "@/lib/stays";
+import { BOOKING_STATUS, sweepBookings } from '@/lib/bookings';
+import { reviewOpen } from '@/lib/reviews';
+import { ReviewCard } from '@/components/ReviewCard';
+import { Star } from '@/components/Stars';
+import { STAY_BOOKING } from '@/lib/config';
+import { PaymentsTab } from './PaymentsTab';
 import { closeListing, removeListing, renewListing, updateProfile } from './actions';
 
 export const dynamic = 'force-dynamic';
-const TABS = [['listings', 'My listings', 'list'], ['requests', 'My requests', 'chat'], ['favorites', 'Favorites', 'heart'], ['business', 'My business', 'shop'], ['settings', 'Profile & settings', 'user']];
+/** Airbnb-style account modes: what you do as a buyer or guest, and what you do as an owner, host or seller. */
+const MODES = {
+  using: { label: 'Using Isoko', tabs: [['trips', 'Trips', 'suitcase'], ['payments', 'Protected payments', 'shield'], ['favorites', 'Favourites', 'heart'], ['requests', 'My requests', 'chat']] },
+  hosting: { label: 'Hosting & selling', tabs: [['reservations', 'Reservations', 'calendar'], ['listings', 'My listings', 'list'], ['edits', 'Edits in review', 'clock'], ['business', 'Business & store', 'shop'], ['products', 'Products', 'grid'], ['reviews', 'Reviews', 'chat']] },
+} as const;
+type Mode = keyof typeof MODES;
+const SHARED = [['settings', 'Profile & settings', 'user']] as const;
+const modeOf = (tab: string): Mode | undefined => (Object.keys(MODES) as Mode[]).find((m) => MODES[m].tabs.some((t) => t[0] === tab));
 
-export default async function Account({ searchParams }: { searchParams: Promise<{ tab?: string; posted?: string; paid?: string; payment?: string; saved?: string; error?: string }> }) {
+export default async function Account({ searchParams }: { searchParams: Promise<{ tab?: string; mode?: string; posted?: string; paid?: string; payment?: string; saved?: string; error?: string; applied?: string; edit?: string }> }) {
+  await loadCatalog();
   const sp = await searchParams;
   const u = await requireUser('/account');
-  const tab = TABS.some((t) => t[0] === sp.tab) ? sp.tab! : 'listings';
-  const note = sp.posted ? `Listing ${sp.posted} submitted. Our team will verify it${''} and publish it.` : sp.paid ? `Payment received. ${sp.paid} is now promoted.` : sp.payment === 'pending' ? 'Payment started. We will activate your promotion once it is confirmed.' : sp.saved && sp.tab !== 'settings' ? 'Changes saved.' : '';
-  const my = await db.query.listings.findMany({ where: eq(schema.listings.ownerId, u.id), with: { photos: { limit: 1 } }, orderBy: desc(schema.listings.createdAt) });
+  const note = sp.edit ? `Changes to ${sp.edit} sent. Our team will check them; buyers see the current version until then.` : sp.applied ? 'Application received. We will check your documents and let you know, usually within 48 hours.' : sp.posted ? `Listing ${sp.posted} submitted. Our team will verify it${''} and publish it.` : sp.paid ? `Payment received. ${sp.paid} is now promoted.` : sp.payment === 'pending' ? 'Payment started. We will activate your promotion once it is confirmed.' : sp.saved && sp.tab !== 'settings' ? 'Changes saved.' : '';
+  const my = await db.query.listings.findMany({ where: eq(schema.listings.ownerId, u.id), with: { photos: { limit: 1 }, edits: { orderBy: (e, { desc }) => [desc(e.createdAt)], limit: 1 } }, orderBy: desc(schema.listings.createdAt) });
+  // Tab: ?tab= wins; else ?mode= opens that mode's first tab; else hosting for people who list, using for everyone else.
+  const known = modeOf(sp.tab ?? '') || sp.tab === 'settings';
+  const hintMode: Mode | undefined = sp.mode === 'hosting' || sp.mode === 'using' ? sp.mode : sp.posted || sp.paid || sp.payment || sp.edit ? 'hosting' : undefined;
+  const tab: string = known ? sp.tab! : sp.applied ? 'business' : sp.posted || sp.paid || sp.payment || sp.edit ? 'listings' : MODES[hintMode ?? (my.length ? 'hosting' : 'using')].tabs[0][0];
+  const mode: Mode = modeOf(tab) ?? (sp.mode === 'hosting' ? 'hosting' : 'using');
+  const edits = my.filter((l) => l.edits[0] && l.edits[0].status !== 'APPROVED');
+  await sweepBookings();
+  const Bk = schema.bookings;
+  const trips = await db.select().from(Bk).where(and(eq(Bk.guestId, u.id), ne(Bk.status, 'FAILED'))).orderBy(desc(Bk.checkin)); // always: also tells us which trips await a review
+  const hostBookings = await db.select().from(Bk).where(and(eq(Bk.hostId, u.id), inArray(Bk.status, ['REQUESTED', 'CONFIRMED', 'DISPUTED', 'COMPLETED', 'CANCELLED', 'DECLINED', 'EXPIRED']))).orderBy(desc(Bk.createdAt)).limit(100);
+  const requests = hostBookings.filter((b) => b.status === 'REQUESTED').length;
+  const titles = await stayTitles([...trips, ...(tab === 'reservations' ? hostBookings : [])]);
+  // Stays waiting for my review (window open, not written yet).
+  const listed = [...trips, ...hostBookings].filter((b) => reviewOpen(b));
+  const written = listed.length ? await db.select({ b: schema.reviews.bookingId }).from(schema.reviews).where(and(inArray(schema.reviews.bookingId, listed.map((b) => b.id)), eq(schema.reviews.authorId, u.id))) : [];
+  const toReview = new Set(listed.filter((b) => !written.some((w) => w.b === b.id)).map((b) => b.id));
+  const aboutMe = tab === 'reviews' ? await db.query.reviews.findMany({ where: and(eq(schema.reviews.subjectId, u.id), eq(schema.reviews.by, 'guest'), eq(schema.reviews.status, 'PUBLISHED')), with: { author: { columns: { name: true, username: true } } }, orderBy: desc(schema.reviews.publishedAt) }) : [];
+  const reviewTitles = tab === 'reviews' ? await stayTitles(aboutMe.map((r) => ({ itemKind: r.itemKind, itemId: r.itemId }) as BookingRow)) : new Map<string, string>();
+  const myRating = tab === 'reviews' && aboutMe.length ? aboutMe.reduce((a, r) => a + r.rating, 0) / aboutMe.length : null;
   const reqs = tab === 'requests' ? await db.query.requests.findMany({ where: eq(schema.requests.userId, u.id), with: { events: true }, orderBy: desc(schema.requests.createdAt) }) : [];
   const favs = tab === 'favorites' ? await db.query.favorites.findMany({ where: eq(schema.favorites.userId, u.id), with: { listing: { with: { photos: { limit: 1 } } } } }) : [];
-  const [biz] = tab === 'business' ? await db.select().from(schema.businesses).where(eq(schema.businesses.ownerId, u.id)).limit(1) : [];
   const sum = (k: 'views' | 'calls' | 'whatsapps') => my.reduce((a, l) => a + l[k], 0);
   return (
     <Shell>
       <div className="flex flex-wrap max-w-[1280px] mx-auto">
-        <aside className="flex-[0_0_260px] px-6 py-8 flex flex-col gap-1">
-          <div className="text-xs font-semibold text-mute mb-2 ml-3.5">MY ACCOUNT</div>
-          {TABS.map(([k, l, i]) => (<Link key={k} href={`/account?tab=${k}`} className={'flex items-center gap-3 rounded-xl px-3.5 py-3 text-[15px] min-h-[44px] no-underline ' + (tab === k ? 'bg-wash font-semibold' : 'font-medium')}><Icon name={i} size={20} sw={1.8} />{l}</Link>))}
-          <form action={logoutAction} className="mt-4"><button className="px-3.5 py-3 text-sm font-semibold underline min-h-[44px]">Log out</button></form>
+        <aside className="flex-[1_1_100%] md:flex-[0_0_280px] min-w-0 px-4 md:px-6 pt-6 md:py-8 flex flex-col gap-1">
+          {/* Mode switch */}
+          <div role="tablist" aria-label="Account mode" className="grid grid-cols-2 bg-wash rounded-full p-1 mb-3">
+            {(Object.keys(MODES) as Mode[]).map((m) => (
+              <Link key={m} role="tab" aria-selected={mode === m} href={`/account?mode=${m}&tab=${MODES[m].tabs[0][0]}`}
+                className={'rounded-full min-h-[40px] px-3 flex items-center justify-center text-sm font-semibold no-underline text-center ' + (mode === m ? 'bg-white shadow-[0_1px_4px_rgba(0,0,0,.12)] text-ink' : 'text-mute hover:text-ink')}>{MODES[m].label}</Link>))}
+          </div>
+          <nav aria-label={MODES[mode].label} className="flex md:flex-col gap-1 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0">
+            {[...MODES[mode].tabs, ...SHARED].map(([k, l, i]) => (<Link key={k} href={`/account?mode=${mode}&tab=${k}`} aria-current={tab === k ? 'page' : undefined}
+              className={'flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-3 text-[15px] min-h-[44px] no-underline whitespace-nowrap ' + (tab === k ? 'bg-wash font-semibold' : 'font-medium hover:bg-wash') + (k === 'settings' ? ' md:mt-3 md:border-t md:border-line md:rounded-t-none md:pt-4' : '')}>
+              <Icon name={i} size={20} sw={1.8} />{l}{k === 'reservations' && requests > 0 && <span className="ml-auto bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${requests} waiting`}>{requests}</span>}{k === 'edits' && edits.some((l) => l.edits[0].status === 'PENDING') && <span className="ml-auto bg-ink text-white rounded-full text-xs font-semibold px-2 py-0.5">{edits.filter((l) => l.edits[0].status === 'PENDING').length}</span>}</Link>))}
+          </nav>
+          <form action={logoutAction} className="hidden md:block mt-2"><button className="px-3.5 py-3 text-sm font-semibold underline min-h-[44px]">Log out</button></form>
         </aside>
-        <main className="flex-[999_1_640px] min-w-0 px-5 md:px-10 py-8">
+        <main className="flex-[999_1_640px] min-w-0 px-4 md:px-10 py-6 md:py-8">
           <div className="text-sm text-mute">Welcome back{u.name ? `, ${u.name}` : ''}</div>
+          {sp.error === 'timer' && <div role="alert" className="mt-3 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">This listing&apos;s online period comes from the package you paid for and is set by Isoko. To extend it, buy another package or contact Isoko.</div>}
           {note && <div role="status" className="mt-3 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm">{note}</div>}
 
           {tab === 'listings' && (<>
@@ -44,11 +88,12 @@ export default async function Account({ searchParams }: { searchParams: Promise<
               <div className="card overflow-x-auto"><table className="w-full min-w-[720px] border-collapse"><thead><tr>{['Listing', 'Status', 'Views', 'Calls', 'WhatsApp', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead><tbody>{my.map((l) => { const s = LISTING_STATUS[l.status]; const promoted = l.promotedUntil && l.promotedUntil > new Date(); return (
                 <tr key={l.id}><td className="td"><div className="flex gap-3 items-center"><div className="w-12 h-12 rounded-[10px] shrink-0 flex items-center justify-center overflow-hidden" style={{ background: tintFor(l.category) }}>{l.photos[0] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={l.photos[0].url} alt="" className="w-full h-full object-cover" /> : <Icon name={catIcon(l.category)} size={22} sw={1.2} className="opacity-40" />}</div>
                   <div><Link href={`/listings/${l.ref}`} className="font-semibold no-underline hover:underline">{l.title}</Link><div className="text-xs text-mute">Ref {l.ref} · {l.district} · {rwf(l.price)} {unitLabel(l.priceUnit)}</div>{l.needsInfoNote && <div className="text-xs text-[#8C1D18] mt-1">{l.needsInfoNote}</div>}</div></div></td>
-                  <td className="td"><span className={`chip chip-${s.tone}`}>{s.label}</span>{promoted && <span className="chip chip-brand ml-1.5">Promoted</span>}</td><td className="td">{l.views}</td><td className="td">{l.calls}</td><td className="td">{l.whatsapps}</td>
+                  <td className="td"><span className={`chip chip-${s.tone}`}>{s.label}</span>{promoted && <span className="chip chip-brand ml-1.5">Promoted</span>}{(l.onlineFrom || l.onlineUntil) && <Countdown from={l.onlineFrom?.toISOString()} until={l.onlineUntil?.toISOString()} className="mt-1.5" />}{l.edits[0]?.status === 'PENDING' && <span className="chip chip-pending block w-fit mt-1.5">Changes in review</span>}{l.edits[0]?.status === 'REJECTED' && <Link href={`/account/listings/${l.ref}`} className="chip chip-info block w-fit mt-1.5 no-underline">Changes not approved</Link>}</td><td className="td">{l.views}</td><td className="td">{l.calls}</td><td className="td">{l.whatsapps}</td>
                   <td className="td"><div className="flex gap-2 flex-wrap items-center">
                     <Link href={`/account/listings/${l.ref}`} className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[36px] flex items-center">Edit</Link>
+                    {isNightlyStay(l.category, l.priceUnit) && l.status !== 'REMOVED' && <Link href={`/account/calendar/listing/${l.ref}`} className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[36px] flex items-center gap-1.5"><Icon name="calendar" size={14} />Calendar</Link>}
                     {['LIVE', 'PENDING_VISIT'].includes(l.status) && <Link href={`/promote/${l.ref}`} className="border border-ink rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[36px] flex items-center">Promote</Link>}
-                    {l.status === 'EXPIRED' && <form action={renewListing}><input type="hidden" name="ref" value={l.ref} /><button className="border border-ink rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px]">Renew</button></form>}
+                    {l.status === 'EXPIRED' && !l.onlineUntil && <form action={renewListing}><input type="hidden" name="ref" value={l.ref} /><button className="border border-ink rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px]">Renew</button></form>}
                     {l.status === 'LIVE' && <form action={closeListing}><input type="hidden" name="ref" value={l.ref} /><button className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px]">{l.mode === 'rent' ? 'Mark rented' : 'Mark sold'}</button></form>}
                   </div></td></tr>); })}</tbody></table></div>)}
           </>)}
@@ -63,11 +108,44 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           {tab === 'favorites' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">Favorites</h1>
             {favs.length === 0 ? <div className="card p-12 text-center text-mute">Tap the heart on a listing to save it here.</div> : <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-5 gap-y-7">{favs.map((f) => <ListingCard key={f.listingId} l={f.listing} fav />)}</div>}</>)}
 
-          {tab === 'business' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">My business</h1>
-            {!biz ? <div className="card p-12 text-center"><p className="text-mute mb-5">You have not listed a business yet.</p><Link href="/businesses/new" className="btn btn-primary">List your business</Link></div> : (
-              <div className="card p-6 max-w-[640px] flex flex-col gap-4"><div className="flex justify-between gap-3"><div><div className="text-xl font-semibold">{biz.name}</div><div className="text-sm text-mute">{biz.sector} · {biz.district}</div></div><span className={'chip h-fit ' + (biz.plan === 'pro' ? 'chip-live' : 'chip-off')}>{biz.plan === 'pro' ? 'Pro plan' : 'Free plan'}</span></div>
-                {biz.plan !== 'pro' && <form action={buyBusinessPlan} className="border-t border-line pt-4 flex flex-col gap-4"><div className="text-[15px] leading-relaxed">Pro plan: verified badge, priority placement and unlimited listings. <b>{rwf(PRICING.businessYear)} per year.</b></div>
-                  <div className="grid grid-cols-2 gap-3"><select name="method" className="field" aria-label="Payment method">{PRICING.methods.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select><input name="phone" defaultValue={u.phone ?? ''} className="field" aria-label="Mobile Money number" /></div><button className="btn btn-primary self-start">Pay {rwf(PRICING.businessYear)}</button></form>}</div>)}</>)}
+          {tab === 'trips' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">Trips</h1>
+            {trips.length === 0 ? <div className="card p-8 md:p-12 max-w-[760px]"><Icon name="suitcase" size={40} sw={1.4} />
+              <div className="text-xl font-semibold mt-4">No trips booked… yet</div>
+              <p className="text-[15px] text-mute mt-2 mb-6 leading-relaxed">Find a hotel room or a home by the night, pick your dates and book with Isoko Protect: your money is held until you check in.</p>
+              <Link href="/?space=stays" className="btn btn-dark">Find a stay</Link></div>
+              : <BookingList rows={trips} titles={titles} as="guest" toReview={toReview} />}</>)}
+
+          {tab === 'reservations' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-2">Reservations</h1>
+            <p className="text-[15px] text-mute mb-6 max-w-[620px]">Stays booked through Isoko. Accept requests within {STAY_BOOKING.hostAcceptHours} hours; you are paid {STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in.</p>
+            {hostBookings.length === 0 ? <div className="card p-12 text-center text-mute">No reservations yet. Set a nightly price on a home, or add rooms to your hotel, and they appear here.</div>
+              : <BookingList rows={hostBookings} titles={titles} as="host" toReview={toReview} />}</>)}
+
+          {tab === 'reviews' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-2">Reviews</h1>
+            <p className="text-[15px] text-mute mb-6 max-w-[620px]">What guests wrote about your stays. You can reply once to each review; your reply is public.</p>
+            {hostBookings.some((b) => toReview.has(b.id)) && <div className="card p-5 mb-6 flex flex-wrap items-center justify-between gap-3"><span className="text-[15px]"><b>{hostBookings.filter((b) => toReview.has(b.id)).length}</b> guest{hostBookings.filter((b) => toReview.has(b.id)).length === 1 ? '' : 's'} to review</span>
+              <Link href={`/bookings/${hostBookings.find((b) => toReview.has(b.id))!.id}/review`} className="btn btn-dark !min-h-[44px]">Write a review</Link></div>}
+            {aboutMe.length === 0 ? <div className="card p-12 text-center text-mute">No reviews yet. Guests can review after check-out.</div> : (<>
+              <div className="flex items-center gap-2 text-xl font-semibold mb-6"><Star size={18} />{myRating != null && (myRating.toFixed(2).endsWith('0') ? myRating.toFixed(1) : myRating.toFixed(2))} · {aboutMe.length} review{aboutMe.length === 1 ? '' : 's'}</div>
+              <div className="flex flex-col gap-6">{aboutMe.map((r) => (
+                <div key={r.id} className="card p-6"><div className="text-xs font-bold tracking-wide text-mute mb-3">{(reviewTitles.get(r.itemId) ?? 'Stay').toUpperCase()}</div>
+                  <ReviewCard r={r} author={r.author} replyAs={u.id} back="/account?mode=hosting&tab=reviews" />
+                  {r.privateNote && <div className="mt-3 rounded-xl bg-wash px-4 py-3 text-sm"><b>Private note to you:</b> {r.privateNote}</div>}</div>))}</div></>)}</>)}
+
+          {tab === 'edits' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-2">Edits in review</h1>
+            <p className="text-[15px] text-mute mb-6 max-w-[620px]">Changes to public listings wait for our team. Buyers keep seeing the approved version until then.</p>
+            {edits.length === 0 ? <div className="card p-12 text-center text-mute">No changes waiting. Edit a listing from <Link href="/account?tab=listings" className="underline">My listings</Link>.</div> : (
+              <div className="flex flex-col gap-3">{edits.map((l) => { const e = l.edits[0]; return (
+                <div key={l.id} className="card p-5 flex flex-wrap items-center gap-4">
+                  <div className="min-w-0 flex-1"><Link href={`/listings/${l.ref}`} className="font-semibold no-underline hover:underline">{l.title}</Link>
+                    <div className="text-xs text-mute">Ref {l.ref} · sent {e.createdAt.toLocaleDateString('en-GB')}</div>
+                    {e.status === 'REJECTED' && e.note && <div className="text-sm text-[#8C1D18] mt-1.5"><b>From our team:</b> {e.note}</div>}</div>
+                  <span className={'chip ' + (e.status === 'PENDING' ? 'chip-pending' : 'chip-info')}>{e.status === 'PENDING' ? 'In review' : 'Not approved'}</span>
+                  <Link href={`/account/listings/${l.ref}`} className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[40px] flex items-center">{e.status === 'PENDING' ? 'View' : 'Edit again'}</Link>
+                </div>); })}</div>)}</>)}
+
+          {tab === 'business' && <BusinessTab u={u} sp={sp} />}
+          {tab === 'products' && <BusinessTab u={u} sp={sp} view="products" />}
+          {tab === 'payments' && <PaymentsTab userId={u.id} />}
 
           {tab === 'settings' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">Profile and settings</h1>
             {sp.saved && <div role="status" className="mb-4 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm">Saved.</div>}
@@ -82,5 +160,36 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         </main>
       </div>
     </Shell>
+  );
+}
+
+type BookingRow = typeof schema.bookings.$inferSelect;
+/** Titles of the stays in these bookings (homes and hotel rooms). */
+async function stayTitles(rows: Pick<BookingRow, 'itemKind' | 'itemId'>[]) {
+  const ls = rows.filter((r) => r.itemKind === 'listing').map((r) => r.itemId), ps = rows.filter((r) => r.itemKind === 'product').map((r) => r.itemId);
+  const [a, b] = await Promise.all([
+    ls.length ? db.select({ id: schema.listings.id, t: schema.listings.title }).from(schema.listings).where(inArray(schema.listings.id, ls)) : [],
+    ps.length ? db.select({ id: schema.products.id, t: schema.products.title }).from(schema.products).where(inArray(schema.products.id, ps)) : [],
+  ]);
+  return new Map([...a, ...b].map((x) => [x.id, x.t]));
+}
+const shortDay = (iso: string) => new Date(iso + 'T00:00:00Z').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+/** Not over yet and still going ahead (a stay paid out after check-in is still "upcoming" until check-out). */
+const upcoming = (b: BookingRow, today: string) => b.checkout > today && !['CANCELLED', 'DECLINED', 'EXPIRED', 'FAILED'].includes(b.status);
+function BookingList({ rows, titles, as, toReview }: { rows: BookingRow[]; titles: Map<string, string>; as: 'guest' | 'host'; toReview: Set<string> }) {
+  const today = new Date().toISOString().slice(0, 10);
+  const groups: [string, BookingRow[]][] = as === 'guest'
+    ? [['Upcoming', rows.filter((b) => upcoming(b, today))], ['Past and cancelled', rows.filter((b) => !upcoming(b, today))]]
+    : [['Waiting for you', rows.filter((b) => b.status === 'REQUESTED')], ['Upcoming and current', rows.filter((b) => ['CONFIRMED', 'DISPUTED'].includes(b.status))], ['Past and cancelled', rows.filter((b) => !['REQUESTED', 'CONFIRMED', 'DISPUTED'].includes(b.status))]];
+  return (
+    <div className="flex flex-col gap-8">{groups.filter(([, list]) => list.length).map(([title, list]) => (
+      <section key={title}><h2 className="text-lg font-semibold mb-3">{title}</h2>
+        <div className="flex flex-col gap-3">{list.map((b) => { const st = BOOKING_STATUS[b.status]; return (
+          <Link key={b.id} href={`/bookings/${b.id}`} className="card p-5 flex flex-wrap items-center gap-4 no-underline hover:border-ink transition">
+            <div className="w-14 h-14 rounded-xl bg-wash grid place-items-center shrink-0"><div className="text-center leading-tight"><div className="text-[11px] font-semibold uppercase text-mute">{shortDay(b.checkin).split(' ')[1]}</div><div className="text-lg font-bold">{shortDay(b.checkin).split(' ')[0]}</div></div></div>
+            <div className="min-w-0 flex-1"><div className="font-semibold truncate">{titles.get(b.itemId) ?? 'Stay'}</div>
+              <div className="text-sm text-mute">{shortDay(b.checkin)} – {shortDay(b.checkout)} · {b.nights} night{b.nights === 1 ? '' : 's'} · {b.guests} guest{b.guests === 1 ? '' : 's'} · {b.ref}</div></div>
+            <div className="text-right"><div className="font-semibold">{rwf(as === 'host' ? b.payout : b.total)}</div>{toReview.has(b.id) ? <span className="chip chip-brand">Write a review</span> : <span className={`chip chip-${st.tone}`}>{as === 'guest' ? st.guest : st.label}</span>}</div>
+          </Link>); })}</div></section>))}</div>
   );
 }

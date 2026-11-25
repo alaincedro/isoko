@@ -7,25 +7,26 @@ import { ConfirmButton } from '@/components/AdminClient';
 import { requireStaff } from '@/lib/session';
 import { rolesFor } from '@/lib/adminNav';
 import { parseJson, rwf } from '@/lib/util';
-import { catLabel, CATEGORIES } from '@/lib/config';
+import { catBySlug, catLabel, loadCatalog } from '@/lib/catalog';
 import { approveListing, assignVisit, rejectListing, requestChanges, saveChecklist } from '../actions';
 
 const CHECKS: [string, string][] = [['ownership', 'Owner ID and proof of ownership seen'], ['address', 'Address and location confirmed'], ['photos', 'Photos taken by our team'], ['price', 'Price and terms confirmed with owner'], ['description', 'Description reviewed and cleaned up']];
 export default async function Verification({ searchParams }: { searchParams: Promise<{ ref?: string; saved?: string; error?: string }> }) {
+  await loadCatalog();
   await requireStaff(rolesFor('/admin/verification'));
   const sp = await searchParams;
   const rows = await db.query.listings.findMany({ where: inArray(schema.listings.status, ['PENDING_VISIT', 'NEEDS_INFO']), with: { owner: true, visits: true }, orderBy: (t, { asc }) => [asc(t.createdAt)] });
   const sel = rows.find((r) => r.ref === sp.ref) ?? rows[0];
   const visit = sel?.visits[0];
   const checks = parseJson<Record<string, boolean>>(visit?.checklist ?? '{}', {});
-  const needsVisit = sel ? CATEGORIES.find((c) => c.key === sel.category)?.needsVisit : false;
+  const needsVisit = sel ? catBySlug(sel.category)?.needsVisit : false;
   const toCheck = rows.filter((r) => r.status === 'PENDING_VISIT').length, waitingOwner = rows.length - toCheck;
   return (<>
     <PageHead title="Verification queue" sub="Every listing is checked before it goes live" />
     <div className="flex flex-wrap gap-6 items-start">
       <div className="flex-[1_1_560px] min-w-0"><Box title={`${toCheck} to check`} right={waitingOwner > 0 ? <span className="text-[13px] text-mute">{waitingOwner} waiting on owner</span> : undefined}><Table heads={['Ref', 'Listing', 'Owner', 'Visit', 'Status']}>
         {rows.length === 0 && <tr><td colSpan={5} className="td text-mute">Nothing waiting. 🎉</td></tr>}
-        {rows.map((r) => <tr key={r.id} className={r.id === sel?.id ? 'bg-wash' : ''}><td className="td"><Link href={`/admin/verification?ref=${r.ref}`} className="font-semibold underline whitespace-nowrap">{r.ref}</Link></td><td className="td">{r.title}<div className="text-xs text-mute">{r.district}</div></td><td className="td">{r.owner.name || '@' + r.owner.username}</td><td className="td">{r.visits[0]?.slot ?? (CATEGORIES.find((c) => c.key === r.category)?.needsVisit ? <span className="text-[#A00C2F]">Not booked</span> : 'Phone check')}</td><td className="td"><Chip t={r.status === 'NEEDS_INFO' ? 'Needs info' : r.visits[0]?.staffId ? 'Assigned' : 'New'} k={r.status === 'NEEDS_INFO' ? 'info' : r.visits[0]?.staffId ? 'blue' : 'pending'} /></td></tr>)}</Table></Box></div>
+        {rows.map((r) => <tr key={r.id} className={r.id === sel?.id ? 'bg-wash' : ''}><td className="td"><Link href={`/admin/verification?ref=${r.ref}`} className="font-semibold underline whitespace-nowrap">{r.ref}</Link></td><td className="td">{r.title}<div className="text-xs text-mute">{r.district}</div></td><td className="td">{r.owner.name || '@' + r.owner.username}</td><td className="td">{r.visits[0]?.slot ?? (catBySlug(r.category)?.needsVisit ? <span className="text-[#A00C2F]">Not booked</span> : 'Phone check')}</td><td className="td"><Chip t={r.status === 'NEEDS_INFO' ? 'Needs info' : r.visits[0]?.staffId ? 'Assigned' : 'New'} k={r.status === 'NEEDS_INFO' ? 'info' : r.visits[0]?.staffId ? 'blue' : 'pending'} /></td></tr>)}</Table></Box></div>
       {sel && <div className="flex-[0_1_420px] min-w-[320px]"><Box title={`${sel.ref} · ${sel.title}`}>
         <div className="p-6 flex flex-col gap-5">
           {sp.error === 'checklist' && <div role="alert" className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Complete every checklist item before approving.</div>}

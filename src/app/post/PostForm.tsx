@@ -1,6 +1,7 @@
 'use client';
 import { useMemo, useState, useTransition } from 'react';
-import { CATEGORIES, DISTRICTS, POLICY, PRICING } from '@/lib/config';
+import { CANCEL_POLICIES, DISTRICTS, MAX_GUESTS, NIGHTLY_LISTING_CATS, NIGHTLY_UNITS, POLICY, PRICING } from '@/lib/config';
+import type { ClientCat } from '@/lib/catalog';
 import { Icon } from '@/components/Icon';
 import { createListing, type PostInput } from './actions';
 import { compressImage } from '@/lib/compress-image';
@@ -8,23 +9,23 @@ import { compressImage } from '@/lib/compress-image';
 const STEPS = ['Category', 'Details', 'Photos', 'Price & contact', 'Verification visit', 'Publish'];
 type A = Record<string, string>;
 
-export default function PostForm({ name, phone }: { name: string; phone: string }) {
+export default function PostForm({ name, phone, cats }: { name: string; phone: string; cats: ClientCat[] }) {
   const [step, setStep] = useState(1);
-  const [cat, setCat] = useState<(typeof CATEGORIES)[number]['key']>('home');
+  const [cat, setCat] = useState<string>(cats[0]?.slug ?? 'home');
   const [mode, setMode] = useState<'sale' | 'rent'>('rent');
-  const [f, setF] = useState({ title: '', description: '', district: 'Gasabo', sector: '', bedrooms: '', bathrooms: '', sizeSqm: '', price: '', priceUnit: 'month', onRequest: false, contactName: name, contactPhone: phone, meetAt: '', visitDate: '', visitSlot: POLICY.visitSlots[0], premium: false, agree: false });
+  const [f, setF] = useState({ title: '', description: '', district: 'Gasabo', sector: '', bedrooms: '', bathrooms: '', sizeSqm: '', price: '', priceUnit: 'month', maxGuests: '', minNights: '1', cancelPolicy: 'moderate', onRequest: false, contactName: name, contactPhone: phone, meetAt: '', visitDate: '', visitSlot: POLICY.visitSlots[0], premium: false, agree: false });
   const [attrs, setAttrs] = useState<A>({});
   const [photos, setPhotos] = useState<string[]>([]);
   const [err, setErr] = useState(''); const [upErr, setUpErr] = useState('');
   const [busy, start] = useTransition(); const [uploading, setUploading] = useState(false);
-  const c = CATEGORIES.find((x) => x.key === cat)!;
+  const c = cats.find((x) => x.slug === cat) ?? cats[0];
   const set = (k: string, v: string | boolean) => setF((s) => ({ ...s, [k]: v }));
   const days = useMemo(() => { const out: { v: string; l: string }[] = []; const d = new Date(); d.setDate(d.getDate() + 1); while (out.length < 6) { if (d.getDay() !== 0) out.push({ v: d.toISOString().slice(0, 10), l: d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) }); d.setDate(d.getDate() + 1); } return out; }, []);
   const visitStep = c.needsVisit ? 5 : 0;
   const steps = STEPS.filter((_, i) => i + 1 !== 5 || c.needsVisit);
   const idx = (n: number) => (c.needsVisit ? n : n > 5 ? n - 1 : n);
   const total = steps.length;
-  const pick = (k: typeof cat) => { setCat(k); const cc = CATEGORIES.find((x) => x.key === k)!; if (!cc.modes.includes(mode)) setMode(cc.modes[0]); setAttrs({}); };
+  const pick = (k: string) => { setCat(k); const cc = cats.find((x) => x.slug === k)!; if (!cc.modes.includes(mode)) setMode(cc.modes[0]); setAttrs({}); set('priceUnit', 'month'); };
 
   async function upload(files: FileList | null) {
     if (!files) return; setUpErr(''); setUploading(true);
@@ -40,20 +41,22 @@ export default function PostForm({ name, phone }: { name: string; phone: string 
   function next() {
     setErr('');
     if (step === 2 && f.title.trim().length < 5) return setErr('Give your listing a title of at least 5 characters.');
-    if (step === 4) { if (!f.onRequest && !f.price) return setErr('Enter a price, or tick “Price on request”.'); if (!f.contactName.trim() || !f.contactPhone.trim()) return setErr('Enter your name and phone.'); }
+    if (step === 4) { if (!f.onRequest && !f.price) return setErr('Enter a price, or tick “Price on request”.'); if (mode === 'rent' && NIGHTLY_LISTING_CATS.includes(cat) && NIGHTLY_UNITS.includes(f.priceUnit) && !f.maxGuests) return setErr('Say how many guests the place sleeps.'); if (!f.contactName.trim() || !f.contactPhone.trim()) return setErr('Enter your name and phone.'); }
     if (step === visitStep && (!f.visitDate)) return setErr('Choose a day for the visit.');
     setStep(step + 1 > 6 ? 6 : step + 1 === 5 && !c.needsVisit ? 6 : step + 1);
   }
   const back = () => { setErr(''); setStep(step - 1 === 5 && !c.needsVisit ? 4 : Math.max(1, step - 1)); };
   function publish() {
     if (!f.agree) return setErr('Please confirm you own this or are authorised to list it.');
-    const input: PostInput = { category: cat, mode, title: f.title, description: f.description, district: f.district, sector: f.sector, price: f.price ? Number(f.price.replace(/\D/g, '')) : null, priceUnit: f.priceUnit as 'once', priceOnRequest: f.onRequest, bedrooms: f.bedrooms ? Number(f.bedrooms) : null, bathrooms: f.bathrooms ? Number(f.bathrooms) : null, sizeSqm: f.sizeSqm ? Number(f.sizeSqm.replace(/\D/g, '')) : null, attrs: Object.fromEntries(Object.entries(attrs).filter(([, v]) => v)), contactName: f.contactName, contactPhone: f.contactPhone, photos, visitDate: f.visitDate, visitSlot: f.visitSlot, meetAt: f.meetAt, wantsPremium: f.premium };
+    const input: PostInput = { category: cat, mode, title: f.title, description: f.description, district: f.district, sector: f.sector, price: f.price ? Number(f.price.replace(/\D/g, '')) : null, priceUnit: f.priceUnit as 'once', maxGuests: f.maxGuests ? Number(f.maxGuests) : null, minNights: f.minNights ? Number(f.minNights) : null, cancelPolicy: f.cancelPolicy, priceOnRequest: f.onRequest, bedrooms: f.bedrooms ? Number(f.bedrooms) : null, bathrooms: f.bathrooms ? Number(f.bathrooms) : null, sizeSqm: f.sizeSqm ? Number(f.sizeSqm.replace(/\D/g, '')) : null, attrs: Object.fromEntries(Object.entries(attrs).filter(([, v]) => v)), contactName: f.contactName, contactPhone: f.contactPhone, photos, visitDate: f.visitDate, visitSlot: f.visitSlot, meetAt: f.meetAt, wantsPremium: f.premium };
     start(async () => { const r = await createListing(input); if (r?.error) setErr(r.error); });
   }
   const pill = (on: boolean) => 'flex-1 min-h-[52px] rounded-xl text-base font-semibold border ' + (on ? 'border-2 border-ink bg-wash' : 'border-[#B0B0B0] bg-white');
   const box = (on: boolean) => 'text-left rounded-2xl p-5 min-h-[44px] w-full border ' + (on ? 'border-2 border-ink bg-wash' : 'border-line bg-white');
   const L = ({ id, children }: { id: string; children: string }) => <label htmlFor={id} className="lbl">{children}</label>;
   const cur = idx(step);
+  const nightlyCat = NIGHTLY_LISTING_CATS.includes(cat);
+  const stay = mode === 'rent' && nightlyCat && NIGHTLY_UNITS.includes(f.priceUnit);
 
   return (
     <div className="max-w-[1180px] mx-auto px-5 md:px-10 pt-8 pb-16">
@@ -64,8 +67,8 @@ export default function PostForm({ name, phone }: { name: string; phone: string 
         <section className="flex-[1_1_560px] min-w-0 flex flex-col gap-6">
           {step === 1 && (<>
             <h1 className="text-[32px] font-bold tracking-tight">What are you listing?</h1>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">{CATEGORIES.map((x) => (
-              <button key={x.key} onClick={() => pick(x.key)} aria-pressed={cat === x.key} className={box(cat === x.key)}><Icon name={x.icon} size={28} sw={1.5} /><div className="mt-3 text-base font-semibold">{x.label}</div><div className="text-[13px] text-mute mt-0.5">{x.modes.length === 2 ? 'Rent or sell' : 'Sell'}</div></button>))}</div>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">{cats.map((x) => (
+              <button key={x.slug} onClick={() => pick(x.slug)} aria-pressed={cat === x.slug} className={box(cat === x.slug)}><Icon name={x.icon} size={28} sw={1.5} /><div className="mt-3 text-base font-semibold">{x.name}</div><div className="text-[13px] text-mute mt-0.5">{x.modes.length === 2 ? 'Rent or sell' : 'Sell'}</div></button>))}</div>
             {c.modes.length === 2 && <div><div className="lbl">Is it for…</div><div className="flex gap-3"><button onClick={() => { setMode('sale'); set('priceUnit', 'once'); }} className={pill(mode === 'sale')}>Sale</button><button onClick={() => { setMode('rent'); set('priceUnit', 'month'); }} className={pill(mode === 'rent')}>Rent</button></div></div>}
           </>)}
           {step === 2 && (<>
@@ -82,7 +85,7 @@ export default function PostForm({ name, phone }: { name: string; phone: string 
             {cat === 'land' && <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
               <div><L id="sz">Size (m²)</L><input id="sz" inputMode="numeric" className="field" value={f.sizeSqm} onChange={(e) => set('sizeSqm', e.target.value)} /></div>
               <div><L id="td">Title deed ready?</L><select id="td" className="field" value={attrs.titleDeed || ''} onChange={(e) => setAttrs({ ...attrs, titleDeed: e.target.value })}><option value="">Not sure</option><option value="yes">Yes</option></select></div></div>}
-            {cat === 'vehicle' && <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">{[['make', 'Make and model'], ['year', 'Year'], ['transmission', 'Transmission'], ['mileage', 'Mileage']].map(([k, l]) => <div key={k}><L id={k}>{l}</L><input id={k} className="field" value={attrs[k] || ''} onChange={(e) => setAttrs({ ...attrs, [k]: e.target.value })} /></div>)}</div>}
+            {cat === 'vehicle' && <div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">{[['make', 'Brand'], ['model', 'Model'], ['year', 'Year'], ['transmission', 'Transmission'], ['mileage', 'Mileage']].map(([k, l]) => <div key={k}><L id={k}>{l}</L><input id={k} className="field" value={attrs[k] || ''} onChange={(e) => setAttrs({ ...attrs, [k]: e.target.value })} /></div>)}</div>}
             {(cat === 'electronics' || cat === 'furniture') && <div><L id="cd">Condition</L><select id="cd" className="field" value={attrs.condition || ''} onChange={(e) => setAttrs({ ...attrs, condition: e.target.value })}><option value="">Choose</option><option>New</option><option>Like new</option><option>Good</option><option>Fair</option></select></div>}
             <div><L id="ds">Description</L><textarea id="ds" rows={5} className="field" value={f.description} onChange={(e) => set('description', e.target.value)} placeholder="What makes it special? Mention nearby schools, roads, extras." /><div className="text-xs text-mute mt-1.5">Don’t put phone numbers in the description. Buyers contact you through the buttons on your listing.</div></div>
           </>)}
@@ -101,8 +104,16 @@ export default function PostForm({ name, phone }: { name: string; phone: string 
             <h1 className="text-[32px] font-bold tracking-tight">Price and contact</h1>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
               <div><L id="pr">Price (RWF)</L><input id="pr" inputMode="numeric" className="field" value={f.price} disabled={f.onRequest} onChange={(e) => set('price', e.target.value)} placeholder="e.g. 650000" /></div>
-              {mode === 'rent' && <div><L id="pu">Rate</L><select id="pu" className="field" value={f.priceUnit} onChange={(e) => set('priceUnit', e.target.value)}><option value="month">per month</option><option value="day">per day</option></select></div>}
+              {mode === 'rent' && <div><L id="pu">Rate</L><select id="pu" className="field" value={f.priceUnit} onChange={(e) => set('priceUnit', e.target.value)}><option value="month">per month</option>{nightlyCat ? <option value="night">per night (a stay)</option> : <option value="day">per day</option>}</select></div>}
             </div>
+            {stay && <div className="rounded-2xl border border-line p-5 flex flex-col gap-4">
+              <div className="flex gap-3"><Icon name="bed" size={22} /><div><div className="font-semibold">Let by the night</div><div className="text-sm text-mute">Your place shows under Stays. After it goes live, open its calendar from My listings to block nights you are not free.</div></div></div>
+              <div className="grid grid-cols-2 gap-4">
+                <div><L id="mg">Sleeps up to</L><select id="mg" className="field" value={f.maxGuests} onChange={(e) => set('maxGuests', e.target.value)}><option value="">Choose</option>{Array.from({ length: MAX_GUESTS }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} guest{n === 1 ? '' : 's'}</option>)}</select></div>
+                <div><L id="mn">Minimum stay</L><select id="mn" className="field" value={f.minNights} onChange={(e) => set('minNights', e.target.value)}>{[1, 2, 3, 4, 5, 7, 14, 30].map((n) => <option key={n} value={n}>{n} night{n === 1 ? '' : 's'}</option>)}</select></div>
+              </div>
+              <div><L id="cx">Cancellation policy</L><select id="cx" className="field" value={f.cancelPolicy} onChange={(e) => set('cancelPolicy', e.target.value)}>{Object.entries(CANCEL_POLICIES).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}</select>
+                <div className="text-xs text-mute mt-1.5">{CANCEL_POLICIES[f.cancelPolicy as keyof typeof CANCEL_POLICIES]?.summary}</div></div></div>}
             <label className="flex gap-3 items-center text-[15px]"><input type="checkbox" className="w-[22px] h-[22px]" checked={f.onRequest} onChange={(e) => set('onRequest', e.target.checked)} /> Price on request (don’t show the price)</label>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
               <div><L id="cn">Name shown to buyers</L><input id="cn" className="field" value={f.contactName} onChange={(e) => set('contactName', e.target.value)} /></div>
@@ -123,7 +134,7 @@ export default function PostForm({ name, phone }: { name: string; phone: string 
               <button onClick={() => set('premium', false)} aria-pressed={!f.premium} className={box(!f.premium)}><div className="flex justify-between gap-4"><div><div className="text-lg font-semibold">Standard</div><div className="text-sm text-mute mt-1">Listed after verification. Stays live for {POLICY.listingLiveDays} days, free to renew.</div></div><div className="text-lg font-semibold">Free</div></div></button>
               <button onClick={() => set('premium', true)} aria-pressed={f.premium} className={box(f.premium)}><div className="flex justify-between gap-4"><div><div className="text-lg font-semibold flex items-center gap-2"><Icon name="zap" size={20} stroke="#D9103F" sw={2} />Premium Express</div><div className="text-sm text-mute mt-1">Top of results, Urgent or Quick deal tag, fast-track visit. Pay on the next screen.</div></div><div className="text-lg font-semibold whitespace-nowrap">from RWF {PRICING.premium[0].amount.toLocaleString('en-US')}</div></div></button>
             </div>
-            <label className="flex gap-3 items-start text-sm leading-relaxed text-[#484848]"><input type="checkbox" className="w-[22px] h-[22px] shrink-0" checked={f.agree} onChange={(e) => set('agree', e.target.checked)} /> I confirm I own this or am authorised to list it, and I accept the <a href="/help#terms" className="underline">Terms</a>.</label>
+            <label className="flex gap-3 items-start text-sm leading-relaxed text-[#484848]"><input type="checkbox" className="w-[22px] h-[22px] shrink-0" checked={f.agree} onChange={(e) => set('agree', e.target.checked)} /> I confirm I own this or am authorised to list it, and I accept the <a href="/legal/terms" target="_blank" className="underline">Terms of Use</a> and <a href="/legal/sellers" target="_blank" className="underline">Seller Terms</a>.</label>
           </>)}
           {err && <div role="alert" className="text-sm text-[#8C1D18] bg-[#FDE7E9] rounded-lg px-3 py-2">{err}</div>}
           <div className="flex justify-between items-center border-t border-line pt-5 mt-2">
@@ -137,7 +148,7 @@ export default function PostForm({ name, phone }: { name: string; phone: string 
             <div className="aspect-[4/3] rounded-xl bg-[#F1ECE6] flex items-center justify-center relative overflow-hidden">{photos[0] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photos[0]} alt="" className="w-full h-full object-cover" /> : <Icon name={c.icon} size={64} sw={1} className="opacity-35" />}
               <span className="absolute left-2.5 top-2.5 bg-white rounded-full px-2.5 py-1 text-xs font-semibold">{f.premium ? 'Premium' : 'Verified after visit'}</span></div>
             <div><div className="flex justify-between"><span className="text-[15px] font-semibold">{f.district}{f.sector ? `, ${f.sector}` : ''}</span><span className="text-[13px] text-mute">{mode === 'rent' ? 'For rent' : 'For sale'}</span></div>
-              <div className="text-[15px] text-mute">{f.title || c.label}</div><div className="mt-1 text-[15px]"><b className="font-semibold">{f.onRequest ? 'Price on request' : f.price ? 'RWF ' + Number(f.price.replace(/\D/g, '') || 0).toLocaleString('en-US') : 'RWF [price]'}</b> {mode === 'rent' ? (f.priceUnit === 'day' ? '/ day' : '/ month') : ''}</div></div>
+              <div className="text-[15px] text-mute">{f.title || c.name}</div><div className="mt-1 text-[15px]"><b className="font-semibold">{f.onRequest ? 'Price on request' : f.price ? 'RWF ' + Number(f.price.replace(/\D/g, '') || 0).toLocaleString('en-US') : 'RWF [price]'}</b> {mode === 'rent' ? (f.priceUnit === 'night' ? '/ night' : f.priceUnit === 'day' ? '/ day' : '/ month') : ''}</div></div>
           </article>
           <div className="text-[13px] text-mute leading-relaxed">This is how your listing will look in search results.</div>
         </aside>

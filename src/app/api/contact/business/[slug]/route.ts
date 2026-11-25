@@ -1,0 +1,23 @@
+import { windowCond } from '@/lib/onlineWindow';
+import { stayAsk } from '@/lib/stays';
+import { and, eq, sql } from 'drizzle-orm';
+import { db, schema } from '@/lib/db';
+import { publicBizCond } from '@/lib/business';
+
+// Tracked contact for a business (and optionally one of its products). The phone never appears in page HTML.
+export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const url = new URL(req.url);
+  const type = url.searchParams.get('type') === 'whatsapp' ? 'whatsapp' : 'call';
+  const B = schema.businesses, P = schema.products;
+  const [b] = await db.select().from(B).where(and(eq(B.slug, slug), publicBizCond())).limit(1);
+  if (!b) return new Response('Business not available', { status: 404 });
+  await db.update(B).set(type === 'call' ? { calls: sql`${B.calls} + 1` } : { whatsapps: sql`${B.whatsapps} + 1` }).where(eq(B.id, b.id));
+  const pref = url.searchParams.get('p');
+  const [p] = pref ? await db.select().from(P).where(and(eq(P.ref, pref), eq(P.businessId, b.id), eq(P.status, 'LIVE'), windowCond(P.onlineFrom, P.onlineUntil))).limit(1) : [];
+  if (p) await db.update(P).set({ enquiries: sql`${P.enquiries} + 1` }).where(eq(P.id, p.id));
+  const ask = stayAsk(url.searchParams);
+  const text = p ? `Hello ${b.name}, I saw "${p.title}" (${p.ref}) on Isoko.${ask || ' Is it available?'}` : `Hello ${b.name}, I found you on Isoko.`;
+  const dest = type === 'call' ? `tel:${b.phone}` : `https://wa.me/${b.phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+  return new Response(null, { status: 302, headers: { Location: dest } });
+}

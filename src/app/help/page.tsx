@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { Shell } from '@/components/Chrome';
 import { Icon } from '@/components/Icon';
 import { POLICY } from '@/lib/config';
@@ -23,8 +24,8 @@ export default function Help() {
           <div className="flex flex-col gap-4 text-[15px]"><div className="flex gap-3 items-center"><Icon name="phone" />+{wa}</div><a href={`https://wa.me/${wa}`} className="flex gap-3 items-center no-underline"><Icon name="chat" />Message us on WhatsApp</a><div className="flex gap-3 items-center"><Icon name="clock" />Mon–Sat · 08:00–19:00</div></div></div>
       </section>
       <section className="max-w-[1080px] mx-auto px-5 md:px-10 pt-10 grid gap-8 md:grid-cols-2">
-        <div id="terms"><h2 className="text-2xl font-bold tracking-tight mb-3">Terms of use</h2><p className="text-[15px] leading-relaxed text-[#484848]">DRAFT, pending legal review. Isoko connects buyers with owners and does not take part in deals. Listings must be accurate and posted by the owner or an authorised person. We may remove listings that are fraudulent, misleading or duplicated.</p></div>
-        <div id="privacy"><h2 className="text-2xl font-bold tracking-tight mb-3">Privacy</h2><p className="text-[15px] leading-relaxed text-[#484848]">DRAFT, pending legal review. We store your phone number, name and the listings and requests you create. Owner phone numbers are shown only through the Call and WhatsApp buttons. We do not sell personal data.</p></div>
+        <div id="terms"><h2 className="text-2xl font-bold tracking-tight mb-3">Terms and privacy</h2><p className="text-[15px] leading-relaxed text-[#484848]">Read the <Link href="/legal/terms" className="underline">Terms of Use</Link>, <Link href="/legal/privacy" className="underline">Privacy Policy</Link>, <Link href="/legal/protect" className="underline">Isoko Protect Terms</Link> and <Link href="/legal/sellers" className="underline">Seller and Business Terms</Link> (drafts pending legal review).</p></div>
+        <div id="privacy" />
       </section>
     </Shell>
   );

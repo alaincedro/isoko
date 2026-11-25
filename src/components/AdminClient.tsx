@@ -5,22 +5,29 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Icon } from './Icon';
 import { DONE_MSG } from '@/lib/adminNav';
 
-type NavItem = { href: string; label: string; icon: string; badge?: number };
+type NavItem = { href: string; label: string; icon: string; group?: string; badge?: number };
 
 export function AdminNav({ items }: { items: NavItem[] }) {
   const path = usePathname();
+  // Keep the order of first appearance; a group's heading shows on wide screens (one-item "Settings" needs none).
+  const groups = [...new Set(items.map((n) => n.group ?? ''))].map((g) => ({ g, list: items.filter((n) => (n.group ?? '') === g) }));
+  const link = (n: NavItem) => {
+    const active = n.href === '/admin' ? path === '/admin' : path.startsWith(n.href);
+    return (
+      <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined}
+        className={`flex shrink-0 items-center gap-3 px-3.5 py-2.5 rounded-xl text-[15px] min-h-[44px] no-underline whitespace-nowrap md:whitespace-normal ${active ? 'bg-wash font-semibold text-ink' : 'font-medium hover:bg-wash'}`}>
+        <Icon name={n.icon} size={20} sw={active ? 2.2 : 1.8} className={active ? 'text-ink' : 'text-mute'} />{n.label}
+        {!!n.badge && <span className="ml-auto bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${n.badge} waiting`}>{n.badge}</span>}
+      </Link>
+    );
+  };
   return (
-    <nav aria-label="Admin" className="flex md:flex-col gap-1 overflow-x-auto -mx-1 px-1 md:mx-0 md:px-0">
-      {items.map((n) => {
-        const active = n.href === '/admin' ? path === '/admin' : path.startsWith(n.href);
-        return (
-          <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined}
-            className={`flex shrink-0 items-center gap-3 px-3.5 py-3 rounded-xl text-[15px] min-h-[44px] no-underline whitespace-nowrap md:whitespace-normal ${active ? 'bg-wash font-semibold text-ink' : 'font-medium hover:bg-wash'}`}>
-            <Icon name={n.icon} size={20} sw={active ? 2.2 : 1.8} className={active ? 'text-ink' : 'text-mute'} />{n.label}
-            {!!n.badge && <span className="ml-auto bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${n.badge} waiting`}>{n.badge}</span>}
-          </Link>
-        );
-      })}
+    <nav aria-label="Admin" className="flex md:flex-col gap-1 md:gap-4 overflow-x-auto md:overflow-y-auto -mx-1 px-1 md:mx-0 md:px-0">
+      {groups.map(({ g, list }) => (
+        <div key={g || 'top'} role="group" aria-label={g || undefined} className={'flex md:flex-col gap-1 shrink-0' + (g === 'Settings' ? ' md:border-t md:border-[#EBEBEB] md:pt-3' : '')}>
+          {g && g !== 'Settings' && <div className="hidden md:block px-3.5 pb-0.5 text-[11px] font-semibold tracking-wider uppercase text-mute">{g}</div>}
+          {list.map(link)}
+        </div>))}
     </nav>
   );
 }

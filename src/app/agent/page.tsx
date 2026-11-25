@@ -5,10 +5,12 @@ import { db, schema } from '@/lib/db';
 import { Shell } from '@/components/Chrome';
 import { Icon } from '@/components/Icon';
 import { requireUser } from '@/lib/session';
-import { POLICY, REQUEST_LABEL, catLabel } from '@/lib/config';
+import { POLICY, REQUEST_LABEL } from '@/lib/config';
+import { catLabel, loadCatalog } from '@/lib/catalog';
 
 export const dynamic = 'force-dynamic';
 export default async function AgentPortal() {
+  await loadCatalog();
   const u = await requireUser('/agent');
   if (!u.agent) redirect('/agents');
   const a = u.agent;

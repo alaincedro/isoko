@@ -1,11 +1,12 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { and, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
 import { requireUser } from '@/lib/session';
 import { POLICY } from '@/lib/config';
-import { intOrNull, normPhone } from '@/lib/util';
+import { normPhone } from '@/lib/util';
+import { applyEdit, currentData, diffEdit, needsReview, parseEditForm } from '@/lib/listingEdits';
 
 async function own(ref: string) {
   const u = await requireUser('/account');
@@ -25,21 +26,39 @@ export async function closeListing(fd: FormData) { const { l } = await own(Strin
 export async function removeListing(fd: FormData) { const { l } = await own(String(fd.get('ref'))); await db.update(schema.listings).set({ status: 'REMOVED', updatedAt: new Date() }).where(eq(schema.listings.id, l.id)); revalidatePath('/account'); redirect('/account'); }
 export async function renewListing(fd: FormData) {
   const { l } = await own(String(fd.get('ref')));
+  if (l.onlineUntil) redirect('/account?tab=listings&error=timer'); // a paid package's period is set by Isoko, not renewable here
   if (l.status === 'EXPIRED' || (l.status === 'LIVE' && l.expiresAt && l.expiresAt.getTime() - Date.now() < 7 * 86400000)) {
     await db.update(schema.listings).set({ status: l.verified ? 'LIVE' : 'PENDING_VISIT', expiresAt: new Date(Date.now() + POLICY.listingLiveDays * 86400000), updatedAt: new Date() }).where(eq(schema.listings.id, l.id));
   }
   revalidatePath('/account'); redirect('/account');
 }
+/**
+ * Owner edits. On a public listing the change is stored as a pending edit and the listing keeps
+ * showing the approved version until staff approve it. Listings not yet public update at once
+ * (they are checked in verification before publishing anyway).
+ */
 export async function saveListing(fd: FormData) {
   const { l } = await own(String(fd.get('ref')));
-  const phone = normPhone(String(fd.get('contactPhone') || ''));
-  const title = String(fd.get('title') || '').trim().slice(0, 100);
-  if (title.length < 5 || !phone) redirect(`/account/listings/${l.ref}?error=1`);
-  const priceOnRequest = fd.get('onRequest') === 'on';
-  await db.update(schema.listings).set({
-    title, description: String(fd.get('description') || '').slice(0, 2000), price: priceOnRequest ? null : intOrNull(fd.get('price')), contactName: String(fd.get('contactName') || l.contactName).slice(0, 60), contactPhone: phone,
-    // NEEDS_INFO resubmits for review; live listings stay live (staff can moderate afterwards)
-    status: l.status === 'NEEDS_INFO' ? 'PENDING_VISIT' : l.status, needsInfoNote: l.status === 'NEEDS_INFO' ? null : l.needsInfoNote, updatedAt: new Date(),
-  }).where(eq(schema.listings.id, l.id));
-  redirect('/account?saved=' + l.ref);
+  const r = parseEditForm(fd, l);
+  if (!r.data) redirect(`/account/listings/${l.ref}?error=${r.error}`);
+  const d = r.data;
+  const E = schema.listingEdits;
+  if (needsReview(l)) {
+    const photos = await db.select({ url: schema.photos.url }).from(schema.photos).where(eq(schema.photos.listingId, l.id)).orderBy(asc(schema.photos.position));
+    const before = currentData(l, photos);
+    const changed = diffEdit(before, d, l.category).length > 0 || before.photos.join() !== d.photos.join();
+    await db.delete(E).where(and(eq(E.listingId, l.id), inArray(E.status, ['PENDING', 'REJECTED']))); // one open edit per listing
+    if (changed) await db.insert(E).values({ listingId: l.id, data: JSON.stringify(d) });
+    revalidatePath('/admin'); revalidatePath('/account');
+    redirect(changed ? '/account?edit=' + l.ref : '/account');
+  }
+  await applyEdit(l.id, d);
+  // NEEDS_INFO resubmits for review
+  if (l.status === 'NEEDS_INFO') await db.update(schema.listings).set({ status: 'PENDING_VISIT', needsInfoNote: null }).where(eq(schema.listings.id, l.id));
+  revalidatePath('/account'); redirect('/account?saved=' + l.ref);
+}
+export async function cancelEdit(fd: FormData) {
+  const { l } = await own(String(fd.get('ref')));
+  await db.delete(schema.listingEdits).where(eq(schema.listingEdits.listingId, l.id));
+  revalidatePath('/account'); redirect(`/account/listings/${l.ref}`);
 }

@@ -1,3 +1,4 @@
+import { activeCats, loadCatalog } from '@/lib/catalog';
 import Link from 'next/link';
 import { Shell } from '@/components/Chrome';
 import { getUser } from '@/lib/session';
@@ -13,7 +14,7 @@ export default async function RequestPage({ searchParams }: { searchParams: Prom
         <section className="flex-[1_1_520px] min-w-0">
           <h1 className="text-[32px] font-bold tracking-tight mb-2">Tell us what you’re looking for</h1>
           <p className="text-base leading-relaxed text-[#484848] mb-8">We search our network of owners and call you back within {POLICY.requestCallbackHours} hours.</p>
-          <RequestForm name={u?.name || ''} phone={u?.phone || ''} agent={sp.agent || ''} />
+          <RequestForm name={u?.name || ''} phone={u?.phone || ''} agent={sp.agent || ''} cats={(await loadCatalog(), activeCats()).map((c) => ({ slug: c.slug, name: c.name }))} />
         </section>
         <aside className="flex-[0_1_380px] min-w-[300px] card p-8 flex flex-col gap-6">
           <h2 className="text-[22px] font-semibold tracking-tight">How it works</h2>

@@ -1,6 +1,7 @@
 import { db } from '@/lib/db';
 import { PageHead } from '@/components/AdminUi';
-import { REQUEST_LABEL, REQUEST_STATUS, POLICY, catLabel } from '@/lib/config';
+import { REQUEST_LABEL, REQUEST_STATUS, POLICY } from '@/lib/config';
+import { catLabel, loadCatalog } from '@/lib/catalog';
 import { rwf, timeAgo } from '@/lib/util';
 import { updateRequest } from '../actions';
 import { requireStaff } from '@/lib/session';
@@ -8,6 +9,7 @@ import { rolesFor } from '@/lib/adminNav';
 
 
 export default async function Requests() {
+  await loadCatalog();
   await requireStaff(rolesFor('/admin/requests'));
   const rows = await db.query.requests.findMany({ orderBy: (t, { asc }) => [asc(t.createdAt)], with: { events: { orderBy: (e, { desc }) => [desc(e.createdAt)], limit: 3 } } });
   return (<>

@@ -51,6 +51,7 @@ export default function LoginForm({ next }: { next: string }) {
       </div>
 
       {mode === 'signup' && <div className="text-xs text-mute leading-relaxed">Username: 3 to 20 letters, numbers, dots or underscores. Password: at least 8 characters.</div>}
+      {mode === 'signup' && <div className="text-xs text-mute leading-relaxed">By signing up you agree to the <Link href="/legal/terms" target="_blank" className="underline">Terms of Use</Link> and confirm you have read the <Link href="/legal/privacy" target="_blank" className="underline">Privacy Policy</Link>.</div>}
       {err && <div role="alert" className="text-sm text-[#8C1D18] bg-[#FDE7E9] rounded-lg px-3 py-2">{err}</div>}
 
       <button type="submit" disabled={pending} className="btn btn-primary w-full">

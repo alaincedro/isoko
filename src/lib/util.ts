@@ -1,7 +1,9 @@
 import { randomInt } from 'crypto';
-import { CATEGORIES } from './config';
 export const rwf = (n?: number | null) => (n == null ? 'Price on request' : 'RWF ' + n.toLocaleString('en-US'));
-export const unitLabel = (u: string) => (u === 'month' ? '/ month' : u === 'day' ? '/ day' : '');
+const UNITS: Record<string, string> = { month: '/ month', day: '/ day', night: '/ night', piece: '/ piece', kg: '/ kg', bag: '/ bag', sqm: '/ m²', plate: '/ plate' };
+export const unitLabel = (u: string) => UNITS[u] ?? '';
+export const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'business';
+export const newProductRef = () => 'P-' + randomInt(10000, 999999);
 export function normPhone(input: string): string | null {
   let p = input.replace(/[\s\-()]/g, '');
   if (p.startsWith('+')) p = p.slice(1);
@@ -9,7 +11,6 @@ export function normPhone(input: string): string | null {
   else if (p.startsWith('0')) p = p.slice(1);
   return /^7[2389]\d{7}$/.test(p) ? '+250' + p : null;
 }
-export const newRef = (category: string) => (CATEGORIES.find((c) => c.key === category)?.prefix ?? 'X') + '-' + randomInt(1000, 99999);
 export const newReqRef = () => 'R-' + randomInt(1000, 99999);
 export function timeAgo(d: Date) {
   const s = Math.floor((Date.now() - d.getTime()) / 1000);

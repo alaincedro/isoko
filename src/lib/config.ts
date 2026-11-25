@@ -9,17 +9,47 @@ export const DISTRICTS = [
   'Karongi','Ngororero','Nyabihu','Nyamasheke','Rubavu','Rusizi','Rutsiro',
 ] as const;
 
-export type CategoryKey = 'home' | 'land' | 'vehicle' | 'electronics' | 'furniture';
-export const CATEGORIES: { key: CategoryKey; label: string; prefix: string; icon: string; modes: ('sale'|'rent')[]; needsVisit: boolean }[] = [
-  { key: 'home', label: 'Homes & apartments', prefix: 'H', icon: 'home', modes: ['sale','rent'], needsVisit: true },
-  { key: 'land', label: 'Plots & land', prefix: 'L', icon: 'land', modes: ['sale'], needsVisit: true },
-  { key: 'vehicle', label: 'Vehicles', prefix: 'V', icon: 'car', modes: ['sale','rent'], needsVisit: true },
-  { key: 'electronics', label: 'Electronics', prefix: 'E', icon: 'tech', modes: ['sale'], needsVisit: false },
-  { key: 'furniture', label: 'Furniture', prefix: 'F', icon: 'sofa', modes: ['sale'], needsVisit: false },
-];
-export const catLabel = (k: string) => CATEGORIES.find((c) => c.key === k)?.label ?? k;
+// Categories live in the database (Admin → Categories). See src/lib/catalog.ts.
 
-export const BUSINESS_SECTORS = ['Electronics','Car dealers','Real estate','Hotels','Furniture','Construction','Restaurants','Other'];
+// The three top-level tabs (Airbnb-style). Each top category belongs to one space (categories.space, set in Admin → Categories).
+export const SPACES = [
+  { key: 'stays', label: 'Stays', icon: 'bed', blurb: 'Hotels, guesthouses and homes by the night' },
+  { key: 'rentbuy', label: 'Rent & buy', icon: 'home', blurb: 'Homes, land and vehicles, visited by our team' },
+  { key: 'shop', label: 'Shop', icon: 'shop', blurb: 'Products from people and verified businesses' },
+] as const;
+export type Space = (typeof SPACES)[number]['key'];
+export const DEFAULT_SPACE: Space = 'rentbuy';
+export const isSpace = (v: unknown): v is Space => SPACES.some((s) => s.key === v);
+export const SPACE_COOKIE = 'isoko_space';
+// Rentals priced per night or day in these listing categories also show under Stays (a flat let by the night is a stay).
+export const NIGHTLY_UNITS = ['night', 'day'];
+export const NIGHTLY_LISTING_CATS = ['home'];
+export const MAX_GUESTS = 16;
+export const STAY_CALENDAR_DAYS = 365; // how far ahead hosts manage and guests see availability
+export const MAX_MIN_NIGHTS = 30;
+
+export const RENT_UNITS = ['night', 'day', 'month']; // a product priced per night / day / month counts as "Rent"
+export const PRODUCT_UNITS = [
+  { key: 'once', label: 'Per item' }, { key: 'piece', label: 'Per piece' }, { key: 'kg', label: 'Per kg' }, { key: 'bag', label: 'Per bag' },
+  { key: 'sqm', label: 'Per m²' }, { key: 'plate', label: 'Per plate' }, { key: 'night', label: 'Per night' }, { key: 'day', label: 'Per day' }, { key: 'month', label: 'Per month' },
+];
+export const STOCK_LABEL: Record<string, string> = { in_stock: 'In stock', made_to_order: 'Made to order', out_of_stock: 'Out of stock' };
+// Proof of business. Rwanda: RDB issues company and sole-trader registration (company code = TIN); RCA registers cooperatives.
+export const BUSINESS_TYPES = [
+  { key: 'company', label: 'Company (Ltd)', doc: 'RDB certificate of domestic company registration' },
+  { key: 'sole', label: 'Sole trader / individual enterprise', doc: 'RDB certificate of registration' },
+  { key: 'cooperative', label: 'Cooperative', doc: 'RCA certificate of registration' },
+];
+export const BUSINESS_STATUS: Record<string, { label: string; tone: 'live'|'pending'|'info'|'off' }> = {
+  PENDING: { label: 'Under review', tone: 'pending' }, NEEDS_INFO: { label: 'Needs more information', tone: 'info' },
+  APPROVED: { label: 'Verified', tone: 'live' }, REJECTED: { label: 'Not approved', tone: 'off' }, SUSPENDED: { label: 'Suspended', tone: 'info' },
+};
+export const BUSINESS_CHECKS = [
+  { key: 'certificate', label: 'Registration certificate is genuine and readable' },
+  { key: 'match', label: 'Name and TIN on the certificate match the application' },
+  { key: 'phone', label: 'Called the business phone and spoke to the applicant' },
+  { key: 'authority', label: 'Applicant is the owner or authorised to represent the business' },
+];
 
 export const PRICING = {
   currency: 'RWF',
@@ -29,10 +59,73 @@ export const PRICING = {
   methods: [ { key: 'MTN_MOMO', label: 'MTN MoMo' }, { key: 'AIRTEL_MONEY', label: 'Airtel Money' }, { key: 'CARD', label: 'Card' } ],
 };
 
+// Packages an admin can attach an online timer to (Admin → Online timers). Days drive the default end time;
+// `for` limits each package to what it is sold for (Premium Express: listings; Business plan: products).
+export const ONLINE_PACKAGES = [
+  ...PRICING.premium.map((p) => ({ key: `premium-${p.days}`, label: `Premium Express, ${p.days} days`, days: p.days, amount: p.amount as number | null, for: ['listing'] as string[] })),
+  { key: 'business-year', label: 'Business plan, 1 year', days: 365, amount: PRICING.businessYear as number | null, for: ['product'] as string[] },
+  { key: 'custom', label: 'Custom period (agreed with Isoko)', days: 0, amount: null as number | null, for: ['listing', 'product'] as string[] },
+];
+
+// Isoko Protect (held payments). PROTECT_MODE env: "live" (working) | "preview" (shown as coming soon) | "off".
+export const PROTECT = {
+  feePct: 3, feeMin: 1000,            // service fee paid by the buyer on top of the amount
+  minAmount: 10000, maxAmount: 20000000, // check the licensed gateway's MoMo transaction limits before launch
+  ownerAcceptHours: 24,               // owner must accept, or the buyer is refunded
+  releaseHours: 48,                   // after the handover date, money releases to the owner unless the buyer reports a problem
+  categories: ['home', 'land', 'vehicle'] as string[],
+};
+// ---- Stay bookings (Isoko Protect for stays). Numbers confirmed by Alain on 25 Nov 2026.
+export const STAY_BOOKING = {
+  guestFeePct: 10,        // split model: guest pays this on top of the nights
+  hostFeePct: 3,          // split model: taken from the host's payout
+  hostOnlyFeePct: 13,     // host_only model (hotels may choose): guest pays no fee, host pays this
+  hostAcceptHours: 24,    // host must accept a request, or the guest is refunded in full
+  checkinHour: 14,        // local time (Kigali, UTC+2) used for policy deadlines and payouts
+  payoutHoursAfterCheckin: 24, // host is paid this long after check-in unless the guest reports a problem
+  maxNights: 90,
+  tz: '+02:00',
+};
+export const STAY_FEE_MODELS = [
+  { key: 'split', label: `Split: guests pay ${STAY_BOOKING.guestFeePct}%, you pay ${STAY_BOOKING.hostFeePct}%`, hint: 'Usual for homes. Your nightly price looks lower in search.' },
+  { key: 'host_only', label: `Host-only: you pay ${STAY_BOOKING.hostOnlyFeePct}%, guests pay no fee`, hint: 'Usual for hotels: the price guests see is the price they pay.' },
+] as const;
+/**
+ * Cancellation policies. A guest who cancels gets `refundPct` of the nights back when they cancel at least `hours`
+ * before check-in (first matching rule wins); otherwise `elsePct`. Strict also gives a full refund within
+ * `graceHours` of booking when check-in is at least `graceMinDays` away. The guest's service fee is only refunded
+ * with a full refund. Hosts who cancel always refund everything.
+ */
+export const CANCEL_POLICIES = {
+  flexible: { label: 'Flexible', summary: 'Full refund up to 24 hours before check-in. After that, 50% of the nights back.', rules: [{ hours: 24, refundPct: 100 }], elsePct: 50 },
+  moderate: { label: 'Moderate', summary: 'Full refund up to 5 days before check-in. After that, 50% of the nights back.', rules: [{ hours: 5 * 24, refundPct: 100 }], elsePct: 50 },
+  strict: { label: 'Strict', summary: 'Full refund within 48 hours of booking if check-in is 14+ days away. 50% back up to 7 days before check-in, nothing after.', rules: [{ hours: 7 * 24, refundPct: 50 }], elsePct: 0, graceHours: 48, graceMinDays: 14 },
+} as const;
+export type CancelPolicy = keyof typeof CANCEL_POLICIES;
+export const DEFAULT_CANCEL_POLICY: CancelPolicy = 'moderate';
+export const isCancelPolicy = (v: unknown): v is CancelPolicy => typeof v === 'string' && v in CANCEL_POLICIES;
+
+// ---- Two-way reviews after a stay (Airbnb-style).
+export const REVIEWS = {
+  windowDays: 14,       // both sides can review from check-out for this long; reviews publish together, or when the window closes
+  minForAverage: 3,     // below this many reviews a stay shows "New" instead of an average
+  minComment: 20, maxComment: 1000,
+};
+export const REVIEW_CATEGORIES = {
+  guest: [['cleanliness', 'Cleanliness'], ['accuracy', 'Accuracy'], ['checkin', 'Check-in'], ['communication', 'Communication'], ['location', 'Location'], ['value', 'Value']],
+  host: [['cleanliness', 'Left it tidy'], ['communication', 'Communication'], ['rules', 'Respected the house rules']],
+} as const;
+
+export const protectMode = (): 'live' | 'preview' | 'off' => { const m = process.env.PROTECT_MODE; return m === 'live' || m === 'off' ? m : 'preview'; };
+export const protectFee = (amount: number) => Math.max(PROTECT.feeMin, Math.round((amount * PROTECT.feePct) / 100));
+
 export const POLICY = {
   listingLiveDays: 60,          // standard listing stays live this long, free renew from the dashboard
   maxLivePerUser: 5,            // standard users; business plan = unlimited
   maxPhotos: 12,
+  businessFreeProducts: 25,     // live products on the free business plan; Pro = unlimited
+  productMaxPhotos: 8,
+  businessReviewHours: 48,      // target to review a business application
   photoMaxBytes: 25 * 1024 * 1024, // raw upload cap; every photo is re-encoded smaller on the server
   photoMaxEdge: 2048,               // longest side of the stored photo (px)
   photoThumbEdge: 720,              // longest side of the card thumbnail (px)

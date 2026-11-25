@@ -1,7 +1,9 @@
+import Link from 'next/link';
 import { eq } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
 import { Box, Chip, PageHead, Table } from '@/components/AdminUi';
-import { CATEGORIES, DISTRICTS, POLICY, PRICING, STAFF_ROLES } from '@/lib/config';
+import { DISTRICTS, POLICY, PRICING, STAFF_ROLES } from '@/lib/config';
+import { allCats, loadCatalog } from '@/lib/catalog';
 import { addStaff, removeStaff } from '../actions';
 import { requireStaff } from '@/lib/session';
 import { rolesFor } from '@/lib/adminNav';
@@ -9,6 +11,7 @@ import { ConfirmButton } from '@/components/AdminClient';
 
 
 export default async function Settings({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  await loadCatalog();
   const me = await requireStaff(rolesFor('/admin/settings'));
   const sp = await searchParams;
   const staff = await db.select().from(schema.users).where(eq(schema.users.role, 'STAFF'));
@@ -18,7 +21,7 @@ export default async function Settings({ searchParams }: { searchParams: Promise
     <div className="grid grid-cols-[repeat(auto-fit,minmax(420px,1fr))] gap-6 items-start">
       <Box title="Plans and prices"><div className="p-6 text-[15px] leading-loose">{PRICING.premium.map((p) => <div key={p.days} className="flex justify-between"><span>Premium Express · {p.days} days</span><b>RWF {p.amount.toLocaleString('en-US')}</b></div>)}<div className="flex justify-between"><span>Business plan · 1 year</span><b>RWF {PRICING.businessYear.toLocaleString('en-US')}</b></div><div className="flex justify-between"><span>Standard listing</span><b>Free · {POLICY.listingLiveDays} days</b></div></div></Box>
       <Box title="Rules"><div className="p-6 text-[15px] leading-loose">{[['Max active listings (no Business plan)', POLICY.maxLivePerUser], ['Verification visit target', `${POLICY.visitSlaHours} h`], ['Request callback target', `${POLICY.requestCallbackHours} h`], ['Agent reward per matched request', `RWF ${POLICY.agentRewardPerMatch.toLocaleString('en-US')}`], ['Promotion refund window', `${POLICY.refundWindowHours} h`]].map(([k, v]) => <div key={k as string} className="flex justify-between gap-4"><span>{k}</span><b>{v}</b></div>)}</div></Box>
-      <Box title="Categories"><div className="p-6 flex flex-wrap gap-2">{CATEGORIES.map((c) => <span key={c.key} className="border border-line rounded-full px-3.5 py-2 text-sm font-semibold">{c.label}{c.needsVisit ? ' · visit' : ''}</span>)}</div></Box>
+      <Box title="Categories" right={<Link href="/admin/categories" className="text-sm font-semibold underline">Manage categories</Link>}><div className="p-6 flex flex-wrap gap-2">{allCats().map((c) => <span key={c.slug} className={'border border-line rounded-full px-3.5 py-2 text-sm font-semibold ' + (c.active ? '' : 'opacity-50 line-through')}>{c.name}{c.needsVisit ? ' · visit' : ''}</span>)}</div></Box>
       <Box title={`Districts (${DISTRICTS.length})`}><div className="p-6 flex flex-wrap gap-2">{DISTRICTS.map((d) => <span key={d} className="border border-line rounded-full px-3 py-1.5 text-sm">{d}</span>)}</div></Box>
       <Box title="Staff"><Table min={520} heads={['Name', 'Username', 'Role', '']}>{staff.map((s) => <tr key={s.id}><td className="td font-semibold">{s.name}</td><td className="td">@{s.username}</td><td className="td"><Chip t={s.staffRole || ''} k="brand" /> <span className="text-xs text-mute ml-1">{can[s.staffRole || '']}</span></td><td className="td">{s.id === me.id ? <span className="text-xs text-mute">You</span> : <form action={removeStaff}><input type="hidden" name="id" value={s.id} /><ConfirmButton message={`Remove staff access for @${s.username}? Their account stays, as a normal user.`} className="text-[13px] font-semibold underline min-h-[36px]">Remove</ConfirmButton></form>}</td></tr>)}</Table>
         <form action={addStaff} className="p-6 border-t border-line flex flex-col gap-3">{sp.error && <div role="alert" className="text-sm text-[#8C1D18]">{sp.error === 'password' ? 'New staff accounts need a temporary password of at least 8 characters.' : 'Enter a valid username and role.'}</div>}

@@ -3,6 +3,9 @@ import { getUser } from '@/lib/session';
 import { getT } from '@/lib/i18n';
 import { Icon } from './Icon';
 import { logoutAction, setLang } from '@/app/login/actions';
+import { SPACES, type Space } from '@/lib/config';
+import { resolveSpace } from '@/lib/space';
+import { HeaderMenu } from './HeaderMenu';
 
 export function Logo({ size = 26 }: { size?: number }) {
   return (
@@ -12,35 +15,68 @@ export function Logo({ size = 26 }: { size?: number }) {
   );
 }
 
-export async function Header({ active = '' }: { active?: string }) {
+const spaceHref = (k: string) => `/?space=${k}`;
+
+/** Stays · Rent & buy · Shop, Airbnb-style (icon over label, underline on the active one). */
+function SpaceTabs({ active, className = '' }: { active: Space; className?: string }) {
+  return (
+    <nav aria-label="Browse" className={className}>
+      {SPACES.map((s) => { const on = s.key === active; return (
+        <Link key={s.key} href={spaceHref(s.key)} aria-current={on ? 'page' : undefined}
+          className={'group flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 min-h-[44px] px-2 md:px-4 pt-2 pb-2.5 no-underline border-b-2 transition-colors ' + (on ? 'border-ink text-ink' : 'border-transparent text-mute hover:text-ink')}>
+          <Icon name={s.icon} size={24} sw={on ? 2 : 1.6} /><span className={'text-[13px] md:text-[15px] whitespace-nowrap ' + (on ? 'font-semibold' : 'font-medium')}>{s.label}</span></Link>); })}
+    </nav>
+  );
+}
+
+export async function Header({ space, search }: { active?: string; space?: Space; search?: React.ReactNode }) {
   const user = await getUser();
   const { t, l } = await getT();
-  const nav = [['/search', t('listings'), 'Listings'], ['/businesses', t('businesses'), 'Businesses'], ['/agents', t('agents'), 'Agents'], ['/help', t('help'), 'Help']];
+  const tab = space ?? (await resolveSpace());
+  const item = 'flex items-center gap-3 px-4 py-2.5 min-h-[44px] no-underline hover:bg-wash';
+  const hr = <hr className="my-2 border-line" />;
   return (
-    <header className="flex flex-wrap items-center justify-between gap-4 px-5 md:px-10 py-4 border-b border-[#EBEBEB] bg-white">
-      <Logo />
-      <nav className="flex flex-wrap gap-1">
-        {nav.map(([h, label, key]) => (
-          <Link key={h} href={h} className={'px-3.5 py-3 rounded-full text-[15px] no-underline ' + (active === key ? 'font-semibold' : 'font-medium')}>{label}</Link>
-        ))}
-      </nav>
-      <div className="flex items-center gap-2">
-        <Link href="/request" className="hidden sm:block text-sm font-medium px-3.5 py-3 no-underline">{t('request')}</Link>
-        <Link href="/post" className="text-sm font-semibold px-3.5 py-3 no-underline">{t('post')}</Link>
-        <form action={setLang}><input type="hidden" name="lang" value={l === 'en' ? 'rw' : 'en'} /><button className="text-sm font-semibold px-3 py-3 min-h-[44px]" aria-label="Switch language">{l === 'en' ? 'RW' : 'EN'}</button></form>
-        {user ? (
-          <div className="flex items-center gap-2">
-            {user.role === 'STAFF' && <Link href="/admin" className="text-sm font-semibold px-3 py-3 no-underline">Admin</Link>}
-            {user.agent?.status === 'APPROVED' && <Link href="/agent" className="text-sm font-semibold px-3 py-3 no-underline">Agent</Link>}
-            <Link href="/account" className="flex items-center gap-2.5 border border-line rounded-full pl-3.5 pr-2 py-2 text-sm font-semibold no-underline">
-              <Icon name="menu" size={16} sw={2} />
-              <span className="w-[30px] h-[30px] rounded-full bg-[#717171] flex items-center justify-center"><Icon name="user" size={18} stroke="#fff" sw={2} /></span>
-            </Link>
-          </div>
-        ) : (
-          <Link href="/login" className="flex items-center gap-2.5 border border-line rounded-full px-3.5 py-2.5 text-sm font-semibold no-underline"><Icon name="menu" size={16} sw={2} /> {t('login')}</Link>
-        )}
+    <header className="bg-white border-b border-[#EBEBEB]">
+      <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 px-4 md:px-10 pt-3 md:pt-0 md:h-20">
+        <div className="md:flex-1"><Logo /></div>
+        <SpaceTabs active={tab} className="hidden md:flex gap-2 self-end" />
+        <div className="md:flex-1 flex items-center justify-end gap-1">
+          <Link href="/post" className="hidden sm:flex items-center text-[15px] font-semibold px-3.5 min-h-[44px] rounded-full hover:bg-wash no-underline">{t('post')}</Link>
+          <form action={setLang}><input type="hidden" name="lang" value={l === 'en' ? 'rw' : 'en'} /><button className="text-sm font-semibold px-3 min-h-[44px] min-w-[44px] rounded-full hover:bg-wash" aria-label="Switch language">{l === 'en' ? 'RW' : 'EN'}</button></form>
+          <HeaderMenu ariaLabel={user ? 'Account menu' : 'Menu'} label={<><Icon name="menu" size={16} sw={2} />
+            <span className="w-[30px] h-[30px] rounded-full bg-[#717171] flex items-center justify-center"><Icon name="user" size={18} stroke="#fff" sw={2} /></span></>}>
+            {user ? (<>
+              <div className="px-4 pt-1.5 pb-2 text-xs font-semibold text-mute">USING ISOKO</div>
+              <Link href="/account?tab=trips" className={item + ' font-semibold'}>Trips</Link>
+              <Link href="/account?tab=favorites" className={item + ' font-semibold'}>Favourites</Link>
+              <Link href="/account?tab=payments" className={item}>Protected payments</Link>
+              <Link href="/account?tab=requests" className={item}>My requests</Link>
+              {hr}
+              <Link href="/account?mode=hosting" className={item}><span className="flex-1">Switch to hosting &amp; selling</span><Icon name="swap" size={18} /></Link>
+              <Link href="/post" className={item}>Post an ad</Link>
+              {user.role === 'STAFF' && <Link href="/admin" className={item}>Admin console</Link>}
+              {user.agent?.status === 'APPROVED' ? <Link href="/agent" className={item}>Agent dashboard</Link> : <Link href="/agents" className={item}>Become an agent</Link>}
+              <Link href="/account?tab=settings" className={item}>Profile &amp; settings</Link>
+              {hr}
+              <Link href="/businesses" className={item}>{t('businesses')}</Link>
+              <Link href="/request" className={item}>{t('request')}</Link>
+              <Link href="/help" className={item}>{t('help')}</Link>
+              {hr}
+              <form action={logoutAction}><button className={item + ' w-full text-left'}>Log out</button></form>
+            </>) : (<>
+              <Link href="/login" className={item + ' font-semibold'}>{t('login')}</Link>
+              {hr}
+              <Link href="/post" className={item}>{t('post')}</Link>
+              <Link href="/businesses" className={item}>{t('businesses')}</Link>
+              <Link href="/agents" className={item}>{t('agents')}</Link>
+              <Link href="/request" className={item}>{t('request')}</Link>
+              <Link href="/help" className={item}>{t('help')}</Link>
+            </>)}
+          </HeaderMenu>
+        </div>
       </div>
+      <SpaceTabs active={tab} className="md:hidden grid grid-cols-3 px-2 mt-1" />
+      {search && <div className="flex justify-center px-4 pt-3 pb-5 md:pt-4 md:pb-6">{search}</div>}
     </header>
   );
 }
@@ -55,19 +91,19 @@ export function Footer() {
   return (
     <footer className="bg-wash px-5 md:px-10 pt-12 pb-8 mt-12">
       <div className="max-w-[1280px] mx-auto grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-8">
-        {col('Explore', [['/search?category=home', 'Homes'], ['/search?category=land', 'Land'], ['/search?category=vehicle', 'Vehicles'], ['/businesses', 'Businesses']])}
+        {col('Explore', [...SPACES.map((x) => [spaceHref(x.key), x.label] as [string, string]), ['/businesses', 'Businesses']])}
         {col('Sell or rent out', [['/post', 'Post an ad'], ['/account', 'Promote a listing'], ['/agents', 'Become an agent']])}
         {col('Support', [['/request', 'Request an item'], ['/help', 'Help centre'], ['/account', 'My account']])}
         <div><div className="font-semibold text-sm mb-3">Visit us</div><div className="text-sm text-[#484848] leading-relaxed">Kigali, Rwanda<br />Mon–Sat · 08:00–19:00</div></div>
       </div>
       <div className="max-w-[1280px] mx-auto mt-8 pt-6 border-t border-line flex flex-wrap justify-between gap-3 text-sm text-mute">
-        <span>© {new Date().getFullYear()} Isoko · <Link href="/help#terms">Terms</Link> · <Link href="/help#privacy">Privacy</Link></span>
+        <span>© {new Date().getFullYear()} Isoko · <Link href="/legal/terms">Terms</Link> · <Link href="/legal/privacy">Privacy</Link> · <Link href="/legal/protect">Isoko Protect</Link> · <Link href="/legal/sellers">Seller terms</Link></span>
         <span>English · Kinyarwanda · RWF</span>
       </div>
     </footer>
   );
 }
 
-export function Shell({ children, active }: { children: React.ReactNode; active?: string }) {
-  return (<><Header active={active} />{children}<Footer /></>);
+export function Shell({ children, active, space, search }: { children: React.ReactNode; active?: string; space?: Space; search?: React.ReactNode }) {
+  return (<><Header active={active} space={space} search={search} />{children}<Footer /></>);
 }
