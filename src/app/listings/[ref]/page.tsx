@@ -12,6 +12,7 @@ import { getFavIds } from '@/lib/queries';
 import { PROTECT, protectMode } from '@/lib/config';
 import { catBySlug, catLabel, loadCatalog, spaceOf } from '@/lib/catalog';
 import { ContactBar, Crumbs } from '@/components/Crumbs';
+import { guardOf, unlocked } from '@/lib/messages';
 import type { Metadata } from 'next';
 import { isNightlyStay, isStayItem } from '@/lib/stays';
 import { inWindow } from '@/lib/onlineWindow';
@@ -43,6 +44,10 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   const similar = await db.query.listings.findMany({ where: and(liveCond(), eq(schema.listings.category, l.category), eq(schema.listings.mode, l.mode), ne(schema.listings.id, l.id)), with: { photos: { limit: 1 } }, limit: 4 });
   const stay = l.mode === 'rent' && isNightlyStay(l.category, l.priceUnit) ? await loadStay({ kind: 'listing', id: l.id }, { price: l.price, unit: l.priceUnit, maxGuests: l.maxGuests, minNights: l.minNights }, sp) : null;
   const dq = stay ? stayContactQs(stay) : '';
+  // Stays booked through Isoko and auctions: questions go through Isoko Messages until the deal is paid.
+  const guard = isLive ? await guardOf({ kind: 'listing', id: l.id }) : null;
+  const viaMessages = !!guard && !(user && (await unlocked({ kind: 'listing', id: l.id }, user.id, l.ownerId)));
+  const askHref = `/messages/new?kind=listing&id=${l.id}${dq}`;
   const offer = stay && isLive ? await bookingOffer('listing', l.ref, stay, user?.id) : null;
   const attrs = parseJson<Record<string, string>>(l.attrs, {});
   const tag = activeTag(l);
@@ -95,9 +100,10 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               : stay ? <StayQuote s={stay} action={`/listings/${l.ref}`} offer={offer} /> : <div><span className="text-[26px] font-semibold">{rwf(l.price)}</span> {l.price != null && <span className="text-base text-[#484848]">{unitLabel(l.priceUnit)}</span>}</div>}
             {tag && <span className="self-start chip chip-brand flex items-center gap-1.5"><Icon name="zap" size={13} sw={2.4} />{tag === 'URGENT' ? 'Urgent' : 'Quick deal'}</span>}
             <div className="border border-line rounded-xl px-4 py-3"><div className="text-xs font-semibold">Reference</div><div className="text-[15px] text-[#484848]">{l.ref} · quote it when you call</div></div>
-            {user?.role === 'STAFF' ? <div className="text-sm text-mute">Staff view: contact buttons are hidden so staff clicks don&apos;t count as enquiries.</div> : user?.id === l.ownerId ? <Link href={`/account/listings/${l.ref}`} className="btn btn-dark w-full">Edit your listing</Link> : isLive ? (<>
+            {user?.role === 'STAFF' ? <div className="text-sm text-mute">Staff view: contact buttons are hidden so staff clicks don&apos;t count as enquiries.</div> : user?.id === l.ownerId ? <><Link href={`/account/listings/${l.ref}`} className="btn btn-dark w-full">Edit your listing</Link>{!auction && l.mode === 'sale' && catBySlug(l.category)?.tools.includes('auctions') && isLive && <Link href={`/account/listings/${l.ref}/auction`} className="btn btn-outline w-full"><Icon name="gavel" size={18} sw={2} />Auction it</Link>}</> : isLive ? (<>
+              {viaMessages ? <a href={askHref} className={'btn w-full ' + (auction ? 'btn-outline' : 'btn-primary')}><Icon name="chat" size={18} stroke={auction ? 'currentColor' : '#fff'} sw={2} />{guard === 'stay' ? 'Message the host' : 'Ask the seller a question'}</a> : <>
               <a href={`/api/contact/${l.ref}?type=call${dq}`} className={'btn w-full ' + (auction ? 'btn-outline' : 'btn-primary')}><Icon name="phone" size={18} stroke={auction ? 'currentColor' : '#fff'} sw={2} />{auction ? 'Call the seller' : 'Call owner'}</a>
-              <a href={`/api/contact/${l.ref}?type=whatsapp${dq}`} className="btn btn-outline w-full"><Icon name="chat" size={18} sw={2} />Message on WhatsApp</a>
+              <a href={`/api/contact/${l.ref}?type=whatsapp${dq}`} className="btn btn-outline w-full"><Icon name="chat" size={18} sw={2} />Message on WhatsApp</a></>}
             </>) : <div className="text-sm text-mute">Contact buttons appear once the listing is live.</div>}
             {isLive && !stay && !auction && PROTECT.categories.includes(l.category) && user?.id !== l.ownerId && protectMode() !== 'off' && (
               <div className="rounded-xl bg-wash p-4 flex flex-col gap-2.5">
@@ -105,8 +111,8 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
                 <p className="text-sm text-[#484848] leading-relaxed">{l.mode === 'rent' ? 'Pay rent and deposit' : 'Pay a reservation deposit'} through Isoko. We hold it until you have the keys, and refund you if the owner doesn&apos;t go ahead.</p>
                 {protectMode() === 'live' && <Link href={`/protect/new?ref=${l.ref}`} className="btn btn-dark w-full !min-h-[44px]">{l.mode === 'rent' ? 'Pay rent safely' : 'Reserve with a deposit'}</Link>}
               </div>)}
-            {stay ? <div className="text-center text-sm text-mute leading-relaxed">{offer?.live ? 'Questions first? Call or message the host; your message names the dates.' : 'Your message names the dates. You confirm the stay and pay the host directly.'}</div> :
-            auction ? <div className="text-center text-sm text-mute leading-relaxed">{PROTECT.categories.includes(l.category) && protectMode() === 'live' ? 'The winner pays through Isoko Protect: the money is held until you have the keys.' : 'The winner pays within the time shown and arranges the handover with the seller.'}</div> :
+            {stay ? <div className="text-center text-sm text-mute leading-relaxed">{viaMessages ? 'Questions first? Message the host on Isoko. Contact details unlock once your booking is confirmed.' : offer?.live ? 'Questions first? Call or message the host; your message names the dates.' : 'Your message names the dates. You confirm the stay and pay the host directly.'}</div> :
+            auction ? <div className="text-center text-sm text-mute leading-relaxed">{PROTECT.categories.includes(l.category) && protectMode() === 'live' ? 'The winner pays through Isoko Protect: the money is held until you have the keys.' : 'The winner pays within the time shown and arranges the handover with the seller.'}{viaMessages ? ' Contact details unlock once it’s paid.' : ''}</div> :
             <div className="text-center text-sm text-mute leading-relaxed">No commission. Isoko introduces you to the owner{protectMode() === 'live' ? ', and can hold the payment until handover' : ', then steps out of the deal'}.</div>}
             {l.verified && <div className="border-t border-line pt-4 flex gap-3 items-center text-sm text-[#484848]"><Icon name="shield" size={24} sw={1.6} />{visited ? 'Verified: our team visited this listing and took the photos.' : 'Verified: our team checked the details with the seller by phone.'}</div>}
           </aside>
@@ -122,7 +128,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
           </div>)}
         {auction && isLive && <AuctionMobileBar a={auction} isSeller={user?.id === l.ownerId} staff={user?.role === 'STAFF'} />}
         {contactOk && !auction && !stay && <ContactBar price={rwf(l.price)} unit={unitLabel(l.priceUnit).replace('/ ', 'per ')} call={`/api/contact/${l.ref}?type=call`} whatsapp={`/api/contact/${l.ref}?type=whatsapp`} />}
-        {stay && isLive && <><div className="h-20 md:hidden" /><StayMobileBar s={stay} href={`/api/contact/${l.ref}?type=whatsapp${dq}`} label="Message host" offer={offer} /></>}
+        {stay && isLive && <><div className="h-20 md:hidden" /><StayMobileBar s={stay} href={viaMessages ? askHref : `/api/contact/${l.ref}?type=whatsapp${dq}`} label="Message host" offer={offer} /></>}
         {similar.length > 0 && <section className="pt-12"><h2 className="text-[22px] font-semibold tracking-tight mb-5">Similar listings</h2><div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">{similar.map((s) => <ListingCard key={s.id} l={s} fav={favs.has(s.id)} />)}</div></section>}
       </main>
     </Shell>

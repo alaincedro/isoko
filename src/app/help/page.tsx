@@ -10,7 +10,7 @@ const faq = [
   ['How does booking a stay work?', `Pick your dates on a stay, then Reserve and pay with Mobile Money. The host has ${STAY_BOOKING.hostAcceptHours} hours to accept, or you get everything back. Guests pay a ${STAY_BOOKING.guestFeePct}% service fee; the host is paid ${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in.`],
   ['How do auctions work?', `Enter the most you are willing to pay; Isoko bids for you, one step at a time, up to that amount. Auctions end at a fixed time with no extension. If you win, you pay within ${AUCTION.payHours} hours. Buyers pay no auction fee.`],
   ['How do I order food?', 'Open a restaurant, add dishes to your basket and send the order on WhatsApp. The restaurant confirms it with you and you pay them directly.'],
-  ['How do I post an ad?', 'Create an account, tap Post an ad, choose a category, add details and photos, and book a free verification visit for homes, land and vehicles.'],
+  ['How do I sell or rent something out?', 'Create an account, tap Sell or rent out (Host your place on Stays, Sell on Isoko on Shop), choose a category, add details and photos, and book a free verification visit for homes, land and vehicles.'],
   ['How long does my listing stay live?', `Listings stay live for ${POLICY.listingLiveDays} days and you can renew them from your account for free.`],
   ['Can I sell as a business?', 'Yes. Open a business account with your TIN and registration certificate. Once approved you get a store page and can list products.'],
   ['What does a request cost?', `Requests are free. We search our owner network and call you back within ${POLICY.requestCallbackHours} hours.`],
@@ -23,6 +23,7 @@ export default function Help() {
     <Shell active="Help">
       <section className="max-w-[1080px] mx-auto px-5 md:px-10 pt-14 text-center"><h1 className="text-4xl md:text-[40px] font-bold tracking-tight">How can we help?</h1></section>
       <section className="max-w-[1080px] mx-auto px-5 md:px-10 pt-8"><h2 className="text-2xl font-bold tracking-tight mb-4">Common questions</h2>
+        <Link href="/pricing" className="mb-5 flex items-center gap-3 rounded-2xl bg-wash px-4 py-3 no-underline hover:bg-gray-100"><Icon name="wallet" size={20} sw={2} /><span className="flex-1 text-[15px]"><b>What Isoko costs:</b> every fee in one place, with a calculator.</span><Icon name="chevR" size={14} sw={2.4} /></Link>
         <div className="border-t border-line">{faq.map(([q, a]) => (<details key={q} className="border-b border-line py-5"><summary className="text-[17px] font-semibold cursor-pointer list-none flex justify-between items-center">{q}<Icon name="chevD" /></summary><p className="mt-3 text-[15px] leading-relaxed text-[#484848]">{a}</p></details>))}</div></section>
       <section className="max-w-[1080px] mx-auto px-5 md:px-10 pt-10 flex flex-wrap gap-6">
         <div className="flex-[1_1_360px] card p-8"><h3 className="text-xl font-semibold mb-4">Talk to us</h3>

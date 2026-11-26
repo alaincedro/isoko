@@ -2,8 +2,11 @@
 import { useMemo, useState, useTransition } from 'react';
 import { AUCTION, CANCEL_POLICIES, DISTRICTS, MAX_GUESTS, NIGHTLY_LISTING_CATS, NIGHTLY_UNITS, POLICY, PRICING } from '@/lib/config';
 import type { ClientCat } from '@/lib/catalog';
+import Link from 'next/link';
 import { Icon } from '@/components/Icon';
 import { AuctionFeeNote } from '@/components/AuctionFeeNote';
+import { AuctionQuickSetup } from '@/components/AuctionQuickSetup';
+import { SortablePhotos } from '@/components/SortablePhotos';
 import { createListing, type PostInput } from './actions';
 import { compressImage } from '@/lib/compress-image';
 
@@ -72,11 +75,16 @@ export default function PostForm({ name, phone, cats, auction: startAuction = fa
       <div className="flex flex-wrap gap-14 items-start">
         <section className="flex-[1_1_560px] min-w-0 flex flex-col gap-6">
           {step === 1 && (<>
-            <h1 className="text-[32px] font-bold tracking-tight">{startAuction ? 'What are you auctioning?' : 'What are you listing?'}</h1>
-            {startAuction && <p className="text-[15px] text-mute -mt-3">Pick a category. You set the starting bid, reserve and duration under Price.</p>}
+            {startAuction ? (<><h1 className="text-[32px] font-bold tracking-tight">What are you auctioning?</h1>
+              <p className="text-[15px] text-mute -mt-3">Free to start. Pick a category; you set the starting bid, reserve and duration under Price.</p></>)
+              : (<div><h1 className="text-[32px] md:text-4xl font-bold tracking-tight">List it for free</h1>
+                <p className="text-[15px] md:text-[17px] text-[#484848] mt-2 max-w-[560px]">Sell or rent out in a few minutes. Homes, land and vehicles get a free visit from our team, and verified listings get more calls. <Link href="/pricing" className="underline">What Isoko costs</Link></p>
+                <h2 className="text-xl font-semibold tracking-tight mt-7">What are you listing?</h2></div>)}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">{cats.map((x) => (
               <button key={x.slug} onClick={() => pick(x.slug)} aria-pressed={cat === x.slug} className={box(cat === x.slug)}><Icon name={x.icon} size={28} sw={1.5} /><div className="mt-3 text-base font-semibold">{x.name}</div><div className="text-[13px] text-mute mt-0.5">{startAuction ? 'Sell by auction' : x.modes.length === 2 ? 'Rent or sell' : 'Sell'}</div></button>))}</div>
             {c.modes.length === 2 && !(startAuction && f.format === 'auction') && <div><div className="lbl">Is it for…</div><div className="flex gap-3"><button onClick={() => { setMode('sale'); set('priceUnit', 'once'); }} className={pill(mode === 'sale')}>Sale</button><button onClick={() => { setMode('rent'); set('priceUnit', 'month'); }} className={pill(mode === 'rent')}>Rent</button></div></div>}
+            <Link href="/businesses/new" className="mt-2 flex items-center gap-4 rounded-2xl border border-line p-4 no-underline hover:border-ink transition">
+              <Icon name="shop" size={26} sw={1.6} /><span className="min-w-0 flex-1"><span className="block font-semibold">Selling as a registered business or hotel?</span><span className="block text-sm text-mute">Open your store: your own page, a product catalogue and a Verified badge.</span></span><Icon name="chevR" size={16} sw={2.4} /></Link>
           </>)}
           {step === 2 && (<>
             <h1 className="text-[32px] font-bold tracking-tight">Tell us about it</h1>
@@ -103,9 +111,7 @@ export default function PostForm({ name, phone, cats, auction: startAuction = fa
               <Icon name="upload" size={36} className="text-mute" sw={1.5} /><span className="text-base font-semibold">{uploading ? 'Optimising and uploading…' : 'Tap to choose photos'}</span>
               <input type="file" accept="image/*,.heic,.heif" multiple className="sr-only" onChange={(e) => upload(e.target.files)} /></label>
             {upErr && <div role="alert" className="text-sm text-[#8C1D18] bg-[#FDE7E9] rounded-lg px-3 py-2">{upErr}</div>}
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">{photos.map((u, i) => (
-              <div key={u} className="relative aspect-[4/3] rounded-xl overflow-hidden">{/* eslint-disable-next-line @next/next/no-img-element */}<img src={u} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
-                <button onClick={() => setPhotos(photos.filter((x) => x !== u))} aria-label="Remove photo" className="absolute right-1.5 top-1.5 w-9 h-9 rounded-full bg-white/90 flex items-center justify-center"><Icon name="x" size={16} sw={2.4} /></button></div>))}</div>
+            {photos.length > 0 && <SortablePhotos urls={photos} onChange={setPhotos} cols="grid-cols-[repeat(auto-fill,minmax(150px,1fr))]" />}
           </>)}
           {step === 4 && (<>
             <h1 className="text-[32px] font-bold tracking-tight">Price and contact</h1>
@@ -115,6 +121,7 @@ export default function PostForm({ name, phone, cats, auction: startAuction = fa
                 <button type="button" onClick={() => set('format', 'auction')} aria-pressed={f.format === 'auction'} className={box(f.format === 'auction')}><div className="font-semibold flex items-center gap-2"><Icon name="gavel" size={18} sw={2} />Auction</div><div className="text-sm text-mute mt-0.5">Buyers bid until a set end time. The highest bid wins.</div></button>
               </div></div>}
             {mode === 'sale' && c.auctions && f.format === 'auction' ? <div className="rounded-2xl border border-line p-5 flex flex-col gap-4">
+              <AuctionQuickSetup onApply={(t) => setF((s) => ({ ...s, aStart: money(String(t.start)), aReserve: t.reserve ? money(String(t.reserve)) : '', aBuyNow: t.buyNow ? money(String(t.buyNow)) : '', aDays: String(t.days) }))} />
               <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
                 <div><L id="as">Starting bid (RWF)</L><input id="as" inputMode="numeric" className="field" value={f.aStart} onChange={(e) => set('aStart', money(e.target.value))} placeholder="e.g. 200,000" /><div className="text-xs text-mute mt-1.5">A low start brings more bidders.</div></div>
                 <div><L id="ad2">Duration</L><select id="ad2" className="field" value={f.aDays} onChange={(e) => set('aDays', e.target.value)}>{AUCTION.durations.map((d) => <option key={d} value={d}>{d} day{d === 1 ? '' : 's'}</option>)}</select><div className="text-xs text-mute mt-1.5">{c.needsVisit ? 'Starts when your listing goes live after the visit.' : 'Starts when your listing goes live.'} Fixed end, no extension.</div></div>

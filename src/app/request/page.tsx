@@ -19,7 +19,7 @@ export default async function RequestPage({ searchParams }: { searchParams: Prom
         <aside className="flex-[0_1_380px] min-w-[300px] card p-8 flex flex-col gap-6">
           <h2 className="text-[22px] font-semibold tracking-tight">How it works</h2>
           {steps.map(([a, b], i) => (<div key={a} className="flex gap-4"><span className="shrink-0 w-8 h-8 rounded-full bg-ink text-white flex items-center justify-center font-semibold text-sm">{i + 1}</span><div><div className="font-semibold">{a}</div><div className="text-sm text-mute leading-relaxed mt-0.5">{b}</div></div></div>))}
-          <div className="border-t border-line pt-5 text-sm text-[#484848]">Selling or renting out instead? <Link href="/post" className="font-semibold underline">Post an ad</Link></div>
+          <div className="border-t border-line pt-5 text-sm text-[#484848]">Selling or renting out instead? <Link href="/post" className="font-semibold underline">List it for free</Link></div>
         </aside>
       </main>
     </Shell>

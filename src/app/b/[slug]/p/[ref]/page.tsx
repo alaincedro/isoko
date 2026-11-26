@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import FavoriteButton from '@/components/FavoriteButton';
 import { Crumbs } from '@/components/Crumbs';
+import { guardOf, unlocked } from '@/lib/messages';
 import { getFavIds } from '@/lib/queries';
 import { notFound } from 'next/navigation';
 import { and, desc, eq, ne, sql } from 'drizzle-orm';
@@ -52,6 +53,10 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const menuOpen = hasTool(b.sector, 'menu') ? openState(foodOf(b)) : null; // restaurants: order from the menu
   const tabOf = stay ? 'stays' : spaceOf(p.sector);
   const favs = user && user.role !== 'STAFF' && !isOwner ? await getFavIds(user.id) : null;
+  // Hotel rooms booked through Isoko and auctions: questions go through Isoko Messages until the deal is paid.
+  const guard = isPublic && b.ownerId ? await guardOf({ kind: 'product', id: p.id }) : null;
+  const viaMessages = !!guard && !!b.ownerId && !(user && (await unlocked({ kind: 'product', id: p.id }, user.id, b.ownerId)));
+  const askHref = `/messages/new?kind=product&id=${p.id}${stay ? stayContactQs(stay) : ''}`;
   const contact = (t: string) => `/api/contact/business/${b.slug}?type=${t}&p=${p.ref}${stay ? stayContactQs(stay) : ''}`;
 
   return (
@@ -83,11 +88,12 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
             {menuOpen && isPublic && user?.role !== 'STAFF' && p.stock !== 'out_of_stock' && p.price ? <div className="flex flex-col gap-1.5">
               <Link href={`/b/${b.slug}?add=${p.ref}#menu`} className="btn btn-primary w-full"><Icon name="plus" size={18} stroke="#fff" sw={2.4} />Add to your order</Link>
               <span className={'text-sm font-semibold ' + (menuOpen.open ? 'text-[#0B5D33]' : 'text-[#C13515]')}>{b.name} · {menuOpen.label}</span></div> : null}
-            {isPublic && user?.role !== 'STAFF' ? <div className="flex flex-col gap-3">
+            {isPublic && user?.role !== 'STAFF' && !isOwner && viaMessages ? <a href={askHref} className={'btn w-full ' + (auction ? 'btn-outline' : 'btn-primary')}><Icon name="chat" size={18} stroke={auction ? 'currentColor' : '#fff'} sw={2} />{guard === 'stay' ? 'Message the hotel' : 'Ask the seller a question'}</a>
+              : isPublic && user?.role !== 'STAFF' ? <div className="flex flex-col gap-3">
               <a href={contact('whatsapp')} className={'btn flex-1 ' + (auction || menuOpen ? 'btn-outline' : 'btn-primary')}><Icon name="chat" size={18} stroke={auction || menuOpen ? 'currentColor' : '#fff'} sw={2} />Message on WhatsApp</a>
               <a href={contact('call')} className="btn btn-outline flex-1"><Icon name="phone" size={18} sw={2} />Call seller</a></div>
               : null}
-            <p className="text-sm text-mute -mt-2">{stay ? 'Your WhatsApp message includes the room, its reference and your dates.' : 'Your WhatsApp message includes the product and reference, so the seller knows what you are asking about.'}</p>
+            <p className="text-sm text-mute -mt-2">{viaMessages ? 'Ask on Isoko so your booking or purchase stays protected. Contact details unlock once it’s paid.' : stay ? 'Your WhatsApp message includes the room, its reference and your dates.' : 'Your WhatsApp message includes the product and reference, so the seller knows what you are asking about.'}</p>
 
             <Link href={`/b/${b.slug}`} className="card p-4 flex items-center gap-4 no-underline hover:border-ink transition">
               <div className="w-14 h-14 rounded-xl bg-wash overflow-hidden grid place-items-center shrink-0">
@@ -105,7 +111,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
         </div>
 
         {auction && isPublic && <AuctionMobileBar a={auction} isSeller={isOwner} staff={user?.role === 'STAFF'} />}
-        {stay && isPublic && <><StayAvailability s={stay} place={b.district} /><StayReviews kind="product" id={p.id} viewerId={user?.id} /><div className="h-20 md:hidden" /><StayMobileBar s={stay} href={contact('whatsapp')} label="Message hotel" offer={offer} /></>}
+        {stay && isPublic && <><StayAvailability s={stay} place={b.district} /><StayReviews kind="product" id={p.id} viewerId={user?.id} /><div className="h-20 md:hidden" /><StayMobileBar s={stay} href={viaMessages ? askHref : contact('whatsapp')} label="Message hotel" offer={offer} /></>}
         {more.length > 0 && <section className="pt-14"><div className="flex items-baseline justify-between gap-3 mb-5"><h2 className="text-[22px] font-semibold tracking-tight">More from {b.name}</h2><Link href={`/b/${b.slug}`} className="text-sm font-semibold underline">See all</Link></div>
           <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-x-4 gap-y-7">{more.map((x) => <ProductCard key={x.id} p={x} biz={cardBiz(b)} fav={!!favs?.has(x.id)} />)}</div></section>}
         {similar.length > 0 && <section className="pt-12"><h2 className="text-[22px] font-semibold tracking-tight mb-5">Similar from other businesses</h2>

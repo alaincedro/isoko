@@ -35,7 +35,7 @@ function Rules({ c }: { c?: Cat }) {
     <label className={'flex items-start gap-2.5 text-sm ' + (lock ? 'opacity-60' : 'cursor-pointer')}><input type="checkbox" name={name} defaultChecked={on} disabled={lock} className="mt-0.5 w-[18px] h-[18px] accent-[#222]" /><span><span className="font-medium">{label}</span><span className="block text-xs text-mute">{hint}</span></span></label>);
   return (
     <div className="grid sm:grid-cols-2 gap-3">
-      {box('allowListings', 'Private ads allowed', c?.allowListings ?? false, 'People can post here from "Post an ad". Businesses can always list products.')}
+      {box('allowListings', 'Private ads allowed', c?.allowListings ?? false, 'People can list here from "Sell or rent out". Businesses can always list products.')}
       <div className="flex gap-4 items-start">{box('mode_sale', 'For sale', c ? c.modes.includes('sale') : true, '')}{box('mode_rent', 'For rent', c ? c.modes.includes('rent') : false, '')}</div>
       {box('needsVisit', 'Verification visit', c?.needsVisit ?? false, 'Private ads need a visit before going live.')}
       {box('condition', 'Condition applies', c?.condition ?? false, 'Shows New / Used / Refurbished.')}

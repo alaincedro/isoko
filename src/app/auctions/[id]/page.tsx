@@ -10,6 +10,7 @@ import { requireUser } from '@/lib/session';
 import { AUCTION, PRICING, PROTECT, auctionFee, protectMode } from '@/lib/config';
 import { rwf } from '@/lib/util';
 import { AUCTION_STATUS, OUTCOME, feeTerms, fmtEnd, getAuction, loadItem, reserveMet, sweepAuctions, usesProtect } from '@/lib/auctions';
+import { openConversation } from '@/lib/messages';
 import { acceptOfferAction, confirmPaidAction, declineOfferAction, payAuctionAction, relistAction } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -32,7 +33,11 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
   const protect = !!item && usesProtect(a, item);
   const live = protectMode() === 'live';
   const deposit = protect && price > PROTECT.maxAmount ? Math.min(PROTECT.maxAmount, Math.ceil((price * AUCTION.depositPct) / 100)) : null;
-  const winnerPhone = role === 'seller' && a.winnerId && ['AWAITING_PAYMENT', 'PAID'].includes(a.status) ? (await db.select({ p: schema.users.phone, n: schema.users.name, un: schema.users.username }).from(schema.users).where(eq(schema.users.id, a.winnerId)).limit(1))[0] : null;
+  // With payments live, the buyer's phone shows only once they've paid (before that, Isoko Messages); offline, the seller needs it to collect.
+  // Winner and seller can talk on Isoko from the end of the auction (the seller's link opens the thread with the winner).
+  const chat = a.winnerId && ['AWAITING_PAYMENT', 'PAID'].includes(a.status) && (role === 'seller' || role === 'winner') ? await openConversation({ kind: a.itemKind as 'listing' | 'product', id: a.itemId }, a.winnerId) : null;
+  const chatHref = chat && !('error' in chat) ? `/messages/${chat.id}` : null;
+  const winnerPhone = role === 'seller' && a.winnerId && (protectMode() === 'live' ? ['PAID'] : ['AWAITING_PAYMENT', 'PAID']).includes(a.status) ? (await db.select({ p: schema.users.phone, n: schema.users.name, un: schema.users.username }).from(schema.users).where(eq(schema.users.id, a.winnerId)).limit(1))[0] : null;
   const note = sp.bought ? 'It’s yours. Pay below to complete the purchase.' : sp.paid ? 'Payment received. The seller has been told.' : sp.relisted ? 'Relisted. Your new auction is live with the same terms.' : '';
   return (
     <Shell staffView><main className="max-w-[1000px] mx-auto px-5 md:px-10 pt-6 pb-16">
@@ -61,7 +66,7 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
                   <button className="btn btn-primary self-start !px-8">Pay {rwf(deposit ?? price)}{protect ? ' + fee' : ''}</button>
                   <p className="text-xs text-mute">You&apos;ll get a prompt on your phone to approve.</p></form></>)
                 : <p className="text-[15px]">Payments through Isoko are coming soon. Contact the seller with the buttons on the item page and pay them directly; they confirm here once they have the money.</p>}
-              {item && <Link href={item.href} className="font-semibold underline">See the item and contact the seller</Link>}
+              {chatHref ? <Link href={chatHref} className="btn btn-outline self-start"><Icon name="chat" size={16} sw={2} />Message the seller</Link> : item && <Link href={item.href} className="font-semibold underline">See the item and contact the seller</Link>}
             </>)}
             {role === 'winner' && a.status === 'OFFERED' && (<>
               <h2 className="text-xl font-semibold">Second chance: it can be yours for {rwf(price)}</h2>
@@ -77,6 +82,7 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
               {a.status === 'SCHEDULED' && <><h2 className="text-xl font-semibold">Starts when your listing is live</h2><p className="text-[15px] text-[#484848]">After the verification visit, the auction opens and runs {a.durationDays} days.</p></>}
               {a.status === 'AWAITING_PAYMENT' && <><h2 className="text-xl font-semibold">Sold for {rwf(price)}: waiting for payment</h2>
                 <p className="text-[15px] text-[#484848]">The buyer has until <b>{fmtEnd(a.payBy!)}</b>. {winnerPhone && <>Buyer: {winnerPhone.n || '@' + winnerPhone.un}{winnerPhone.p && <> · <a href={`tel:${winnerPhone.p}`} className="underline font-semibold">{winnerPhone.p}</a></>}.</>} If they don&apos;t pay, we offer it to the next bidder.</p>
+                {chatHref && <Link href={chatHref} className="btn btn-outline self-start"><Icon name="chat" size={16} sw={2} />Message the buyer</Link>}
                 {!live && <form action={confirmPaidAction}><input type="hidden" name="auctionId" value={a.id} /><ConfirmButton message="Confirm the buyer paid you in full?" className="btn btn-dark">The buyer paid me</ConfirmButton></form>}</>}
               {a.status === 'OFFERED' && <><h2 className="text-xl font-semibold">Offered to the next bidder</h2><p className="text-[15px] text-[#484848]">The winner didn&apos;t pay, so we offered it for {rwf(price)} until {fmtEnd(a.payBy!)}.</p></>}
               {a.status === 'PAID' && <><h2 className="text-xl font-semibold">Paid: {rwf(price)}</h2><p className="text-[15px] text-[#484848]">{a.dealId ? <>Held by Isoko Protect until the handover. <Link href={`/protect/${a.dealId}`} className="underline font-semibold">Accept and arrange the handover</Link></> : a.payVia === 'offline' ? 'You confirmed the buyer paid you.' : `${rwf(a.payoutAmount)} ${a.payoutStatus === 'PAID' ? 'was sent' : 'is on its way'} to you, after the ${rwf(a.fee)} Isoko fee.`}</p>

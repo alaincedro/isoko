@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
 import { Icon } from '@/components/Icon';
 import { ProductThumb } from '@/components/ProductCard';
@@ -48,6 +48,10 @@ export async function BusinessTab({ u, sp, view = 'store' }: { u: User; sp: { er
   }
 
   const products = await db.select().from(schema.products).where(eq(schema.products.businessId, b.id)).orderBy(desc(schema.products.createdAt));
+  // "Auction it": only where the store's tools include auctions, on items priced per item with no auction under way.
+  const canAuction = toolsOf(b.sector).includes('auctions');
+  const busy = canAuction && products.length ? new Set((await db.select({ id: schema.auctions.itemId }).from(schema.auctions).where(and(eq(schema.auctions.itemKind, 'product'), inArray(schema.auctions.itemId, products.map((p) => p.id)), inArray(schema.auctions.status, ['SCHEDULED', 'LIVE', 'AWAITING_PAYMENT', 'OFFERED'])))).map((r) => r.id)) : new Set<string>();
+  const auctionable = new Set(canAuction ? products.filter((p) => p.status === 'LIVE' && ['once', 'piece'].includes(p.priceUnit) && !busy.has(p.id)).map((p) => p.id) : []);
   const allow = await productAllowance(b);
   const enquiries = products.reduce((a, p) => a + p.enquiries, 0);
   const tiles: [string, number | string, string][] = [['Store views', b.views, 'eye'], ['Calls', b.calls, 'phone'], ['WhatsApp chats', b.whatsapps, 'chat'], ['Live products', allow.limit === Infinity ? allow.live : `${allow.live} / ${allow.limit}`, 'list']];
@@ -56,7 +60,7 @@ export async function BusinessTab({ u, sp, view = 'store' }: { u: User; sp: { er
     <H>{addBtn}</H>
     {sp.error === 'limit' && <div role="alert" className="mb-4 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">You have reached {POLICY.businessFreeProducts} live products on the free plan. Hide one or upgrade to Pro.</div>}
     <p className="text-sm text-mute -mt-3 mb-5">{allow.limit === Infinity ? `${allow.live} live` : `${allow.live} of ${allow.limit} live on the free plan`} · {enquiries} enquiries</p>
-    <ProductTable products={products} slug={b.slug} />
+    <ProductTable products={products} slug={b.slug} auctionable={auctionable} />
   </>);
   return (<>
     <H><div className="flex flex-wrap gap-2"><Link href={`/b/${b.slug}`} className="btn btn-soft">View store</Link><Link href="/account/business/edit" className="btn btn-soft">Edit store page</Link>{addBtn}</div></H>
@@ -68,7 +72,7 @@ export async function BusinessTab({ u, sp, view = 'store' }: { u: User; sp: { er
     <ToolsCard sector={b.sector} />
 
     <div className="flex items-center justify-between gap-3 mb-3"><h2 className="text-xl font-semibold">Products</h2><Link href="/account?tab=products" className="text-sm font-semibold underline">Manage products</Link></div>
-    <ProductTable products={products.slice(0, 5)} slug={b.slug} />
+    <ProductTable products={products.slice(0, 5)} slug={b.slug} auctionable={auctionable} />
 
     {b.plan !== 'pro' && <form action={buyBusinessPlan} className="card p-6 mt-6 max-w-[760px] flex flex-col gap-4"><div><div className="text-lg font-semibold">Upgrade to Pro</div><div className="text-[15px] leading-relaxed text-[#484848] mt-1">Unlimited products, up to 6 featured products, and top placement on the Businesses page and in product search. <b className="text-ink">{rwf(PRICING.businessYear)} per year.</b></div></div>
       <div className="grid sm:grid-cols-2 gap-3"><select name="method" className="field" aria-label="Payment method">{PRICING.methods.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select><input name="phone" defaultValue={u.phone ?? ''} className="field" aria-label="Mobile Money number" placeholder="Mobile Money number" /></div>
@@ -95,7 +99,7 @@ function ToolsCard({ sector }: { sector: string }) {
 }
 
 type ProductRow = typeof schema.products.$inferSelect;
-function ProductTable({ products, slug }: { products: ProductRow[]; slug: string }) {
+function ProductTable({ products, slug, auctionable }: { products: ProductRow[]; slug: string; auctionable: Set<string> }) {
   const b = { slug };
   return (<>
     {products.length === 0 ? <div className="card p-12 text-center"><div className="text-lg font-semibold">Add your first product</div><p className="text-mute mt-2 mb-5">Stores with at least 5 products with photos get far more enquiries.</p><Link href="/account/business/products/new" className="btn btn-primary">Add product</Link></div> : (
@@ -105,7 +109,7 @@ function ProductTable({ products, slug }: { products: ProductRow[]; slug: string
           <td className="td whitespace-nowrap">{rwf(p.price)} <span className="text-mute">{unitLabel(p.priceUnit)}</span></td>
           <td className="td"><span className={'chip ' + (p.status === 'LIVE' ? 'chip-live' : p.status === 'REMOVED' ? 'chip-info' : 'chip-off')}>{p.status === 'LIVE' ? 'Live' : p.status === 'REMOVED' ? 'Removed' : 'Hidden'}</span></td>
           <td className="td">{p.views}</td><td className="td">{p.enquiries}</td>
-          <td className="td">{p.status !== 'REMOVED' && <div className="flex gap-2 flex-wrap"><Link href={`/account/business/products/${p.ref}`} className={sbtn}>Edit</Link>{isNightlyStay(p.sector, p.priceUnit) && <Link href={`/account/calendar/product/${p.ref}`} className={sbtn}>Calendar</Link>}
+          <td className="td">{p.status !== 'REMOVED' && <div className="flex gap-2 flex-wrap"><Link href={`/account/business/products/${p.ref}`} className={sbtn}>Edit</Link>{auctionable.has(p.id) && <Link href={`/account/business/products/${p.ref}?format=auction#format`} className={sbtn + ' gap-1.5'}><Icon name="gavel" size={14} sw={2} />Auction it</Link>}{isNightlyStay(p.sector, p.priceUnit) && <Link href={`/account/calendar/product/${p.ref}`} className={sbtn}>Calendar</Link>}
             <form action={setProductStatus}><input type="hidden" name="ref" value={p.ref} /><input type="hidden" name="action" value={p.status === 'LIVE' ? 'hide' : 'show'} /><button className={sbtn}>{p.status === 'LIVE' ? 'Hide' : 'Show'}</button></form>
             <form action={setProductStatus}><input type="hidden" name="ref" value={p.ref} /><input type="hidden" name="action" value="delete" /><ConfirmButton message={`Delete ${p.title}? This cannot be undone.`} className={sbtn}>Delete</ConfirmButton></form></div>}</td></tr>))}</tbody></table></div>)}
   </>);

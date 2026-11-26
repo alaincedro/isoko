@@ -14,7 +14,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
   const space = await resolveSpace(sp);
   const scoped = isSpace(sp.space);
   const borrowed = !!cat && scoped && cat.space !== space && tabCats(space).some((c) => c.slug === cat.slug);
-  const what = sp.sub ?? (cat ? (borrowed ? `${cat.name} by the night` : cat.name) : scoped ? (space === 'stays' ? 'Stays' : `Everything in ${spaceInfo(space).label}`) : 'Everything on Isoko');
+  const what = sp.sub ?? (sp.q?.trim() && !cat ? `Results for “${sp.q.trim()}”` : cat ? (borrowed ? `${cat.name} by the night` : cat.name) : scoped ? (space === 'stays' ? 'Stays' : `Everything in ${spaceInfo(space).label}`) : 'Everything on Isoko');
   const stay = space === 'stays' && scoped ? stayLabel(sp) : '';
   return (
     <Shell active="Listings" space={space} search={<SpaceSearch sp={sp} space={space} />}>

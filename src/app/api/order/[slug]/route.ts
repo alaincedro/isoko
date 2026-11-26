@@ -4,7 +4,9 @@ import { liveProductCond, publicBizCond } from '@/lib/business';
 import { hasTool, loadCatalog } from '@/lib/catalog';
 import { DISTRICTS, FOOD } from '@/lib/config';
 import { deliversTo, foodOf, openState } from '@/lib/food';
-import { rwf } from '@/lib/util';
+import { normPhone, rwf } from '@/lib/util';
+import { getUser } from '@/lib/session';
+import { payNowOn, placeFoodOrder } from '@/lib/foodOrders';
 
 /**
  * A food order from a restaurant's menu, sent to the restaurant's WhatsApp with the order written out.
@@ -34,6 +36,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const district = str('district', 40);
   if (mode === 'delivery' && (!(DISTRICTS as readonly string[]).includes(district) || !deliversTo(f, district))) return back('area');
   const fee = mode === 'delivery' ? f.fee ?? 0 : 0;
+  // "Pay now with Mobile Money": the same order, paid on Isoko and held until the restaurant accepts.
+  if (fd.get('pay') === '1') {
+    if (!payNowOn(b)) return back('nopay');
+    const u = await getUser();
+    if (!u || u.role === 'STAFF') return new Response(null, { status: 303, headers: { Location: `/login?next=${encodeURIComponent(`/b/${slug}#menu`)}` } });
+    const phone = normPhone(str('phone', 20));
+    const method = ['MTN_MOMO', 'AIRTEL_MONEY'].includes(String(fd.get('method'))) ? String(fd.get('method')) : null;
+    if (!phone || !method) return back('phone');
+    const order = await placeFoodOrder(b, u.id, { lines: items.map((i) => ({ ref: i.p.ref, title: i.p.title, price: i.p.price!, qty: i.qty })), food: subtotal, deliveryFee: fee, mode, district: mode === 'delivery' ? district : undefined, address: str('address', 160) || undefined, name: str('name', 60) || undefined, note: str('note', 200) || undefined, phone, method });
+    await db.update(P).set({ enquiries: sql`${P.enquiries} + 1` }).where(inArray(P.id, items.map((i) => i.p.id)));
+    return new Response(null, { status: 303, headers: { Location: `/orders/${order.id}` } });
+  }
   const text = [
     `Hello ${b.name}, I'd like to order from your menu on Isoko:`, '',
     ...items.map((i) => `${i.qty} × ${i.p.title} (${rwf(i.p.price)}) = ${rwf(i.total)}`), '',

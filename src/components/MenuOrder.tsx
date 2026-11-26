@@ -6,15 +6,17 @@ export type MenuItem = { ref: string; title: string; desc: string; price: number
 type Settings = { pickup: boolean; delivery: boolean; districts: string[]; fee: number | null; mins: number | null; minOrder: number | null };
 const fmt = (n: number) => 'RWF ' + n.toLocaleString('en-US');
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const NOTICE: Record<string, string> = { closed: 'The restaurant just closed. Try again when it opens.', empty: 'Your order was empty or a dish sold out. Check your order.', min: 'Your order is below the minimum.', area: 'They don’t deliver to that district. Choose another, or pick it up.', mode: 'Choose delivery or pickup.' };
+const NOTICE: Record<string, string> = { closed: 'The restaurant just closed. Try again when it opens.', empty: 'Your order was empty or a dish sold out. Check your order.', min: 'Your order is below the minimum.', area: 'They don’t deliver to that district. Choose another, or pick it up.', mode: 'Choose delivery or pickup.' , nopay: 'Paying on Isoko isn’t available for this restaurant right now. Send the order on WhatsApp instead.', phone: 'Choose MTN MoMo or Airtel Money and enter a valid Rwandan number, e.g. 078 123 4567.' };
 
 /**
  * Restaurant menu (food-delivery-app pattern: sections, dish rows with photo and +, a basket) whose order is sent to the
  * restaurant's WhatsApp through /api/order/[slug]. The page never holds the phone number.
  */
-export function MenuOrder({ slug: store, name, items, sections, s, open, openLabel, notice, add, children }: {
+export function MenuOrder({ slug: store, name, items, sections, s, open, openLabel, notice, add, children, payNow = false, loggedIn = false, phone = '', acceptMinutes = 15 }: {
   slug: string; name: string; items: MenuItem[]; sections: string[]; s: Settings; open: boolean; openLabel: string; notice?: string; add?: string; children?: React.ReactNode;
+  /** "Pay now with Mobile Money" (restaurant opted in, payments live). */ payNow?: boolean; loggedIn?: boolean; phone?: string; acceptMinutes?: number;
 }) {
+  const [pay, setPay] = useState(payNow);
   const [qty, setQty] = useState<Record<string, number>>({});
   const [mode, setMode] = useState<'delivery' | 'pickup'>(s.delivery ? 'delivery' : 'pickup');
   const [sheet, setSheet] = useState(false);
@@ -31,7 +33,7 @@ export function MenuOrder({ slug: store, name, items, sections, s, open, openLab
   const basket = (id: string) => (
     <form action={`/api/order/${store}`} method="post" className="flex flex-col gap-4">
       {lines.map((l) => <input key={l.ref} type="hidden" name="item" value={`${l.ref}:${l.qty}`} />)}
-      {count === 0 ? <p className="text-[15px] text-mute">Add dishes from the menu. Your order is sent to {name} on WhatsApp; they confirm it and tell you how to pay.</p> : (
+      {count === 0 ? <p className="text-[15px] text-mute">{payNow ? `Add dishes from the menu, then pay with Mobile Money or send the order to ${name} on WhatsApp.` : `Add dishes from the menu. Your order is sent to ${name} on WhatsApp; they confirm it and tell you how to pay.`}</p> : (
         <ul className="flex flex-col divide-y divide-line">{lines.map((l) => (
           <li key={l.ref} className="py-2.5 flex items-center gap-3">
             <div className="flex items-center border border-line rounded-full">
@@ -53,8 +55,19 @@ export function MenuOrder({ slug: store, name, items, sections, s, open, openLab
         {mode === 'delivery' && <div className="flex justify-between"><dt className="text-mute">Delivery{s.mins ? ` · about ${s.mins} min` : ''}</dt><dd>{s.fee ? fmt(s.fee) : 'Ask the restaurant'}</dd></div>}
         <div className="flex justify-between font-semibold text-base"><dt>Total</dt><dd>{fmt(food + fee)}</dd></div></dl>
       {short > 0 && <p className="text-sm text-[#8C1D18]">Add {fmt(short)} more to reach the {fmt(s.minOrder!)} minimum.</p>}
-      <button disabled={!canSend} className="btn btn-primary w-full disabled:opacity-40"><Icon name="chat" size={18} stroke="#fff" sw={2} />{open ? 'Send order on WhatsApp' : openLabel}</button>
-      <p className="text-xs text-mute -mt-2 text-center">You pay {name} directly once they confirm. Isoko doesn&apos;t take a cut.</p>
+      {payNow && <div role="radiogroup" aria-label="How to order" className="grid grid-cols-2 bg-wash rounded-full p-1">
+        {([[true, 'Pay now'], [false, 'Order on WhatsApp']] as const).map(([v, l]) => <button key={l} type="button" role="radio" aria-checked={pay === v} onClick={() => setPay(v)} className={'rounded-full min-h-[40px] text-sm font-semibold ' + (pay === v ? 'bg-white shadow-[0_1px_4px_rgba(0,0,0,.12)]' : 'text-mute')}>{l}</button>)}</div>}
+      {payNow && pay ? (<>
+        <input type="hidden" name="pay" value="1" />
+        <div className="grid grid-cols-[120px_1fr] gap-2">
+          <div><label className="lbl" htmlFor={`m-${id}`}>Pay with</label><select id={`m-${id}`} name="method" className="field"><option value="MTN_MOMO">MTN MoMo</option><option value="AIRTEL_MONEY">Airtel Money</option></select></div>
+          <div><label className="lbl" htmlFor={`p-${id}`}>Mobile Money number</label><input id={`p-${id}`} name="phone" type="tel" inputMode="tel" autoComplete="tel" required defaultValue={phone} placeholder="078 123 4567" className="field" /></div></div>
+        {loggedIn ? <button disabled={!canSend} className="btn btn-primary w-full disabled:opacity-40"><Icon name="wallet" size={18} stroke="#fff" sw={2} />{open ? `Pay ${fmt(food + fee)}` : openLabel}</button>
+          : <a href={`/login?next=${encodeURIComponent(`/b/${store}#menu`)}`} className="btn btn-primary w-full">Log in to pay</a>}
+        <p className="text-xs text-mute -mt-2 text-center leading-relaxed">No extra fee. Isoko holds your money until {name} accepts, within {acceptMinutes} minutes; if they don&apos;t, you get it all back.</p>
+      </>) : (<>
+        <button disabled={!canSend} className="btn btn-primary w-full disabled:opacity-40"><Icon name="chat" size={18} stroke="#fff" sw={2} />{open ? 'Send order on WhatsApp' : openLabel}</button>
+        <p className="text-xs text-mute -mt-2 text-center">You pay {name} directly once they confirm{payNow ? '' : '. Isoko doesn’t take a cut'}.</p></>)}
     </form>);
 
   return (

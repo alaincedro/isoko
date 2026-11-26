@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Icon } from './Icon';
+import { SortablePhotos } from './SortablePhotos';
 import { compressImage } from '@/lib/compress-image';
 
 async function sendPhoto(file: File) {
@@ -25,26 +26,25 @@ export function PhotoUploader({ name, initial = [], max, label, hint, shape = 'w
     }
     setBusy(false);
   }
-  const move = (i: number) => { const n = [...urls]; [n[0], n[i]] = [n[i], n[0]]; setUrls(n); };
   const tile = shape === 'square' ? 'aspect-square' : 'aspect-[4/3]';
+  const addTile = urls.length < max ? (
+    <label className={`${tile} rounded-xl border-2 border-dashed border-[#B0B0B0] flex flex-col items-center justify-center gap-1.5 cursor-pointer text-center px-2 hover:bg-wash`}>
+      <Icon name="camera" size={24} className="text-mute" sw={1.6} /><span className="text-xs font-semibold">{busy ? 'Optimising…' : urls.length ? 'Add more' : 'Add photo'}</span>
+      <input type="file" accept="image/*,.heic,.heif" multiple={max > 1} className="sr-only" disabled={busy} onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
+    </label>) : null;
   return (
     <div>
       <div className="lbl">{label}</div>
       <input type="hidden" name={name} value={max === 1 ? (urls[0] ?? '') : JSON.stringify(urls)} />
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3">
-        {urls.map((u, i) => (
-          <div key={u} className={`relative ${tile} rounded-xl overflow-hidden border border-line`}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}<img src={u} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
-            {max > 1 && i === 0 && <span className="absolute left-1.5 top-1.5 chip bg-white/95 text-ink">Main photo</span>}
-            {max > 1 && i > 0 && <button type="button" onClick={() => move(i)} className="absolute left-1.5 bottom-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold">Make main</button>}
-            <button type="button" onClick={() => setUrls(urls.filter((x) => x !== u))} aria-label="Remove photo" className="absolute right-1.5 top-1.5 w-8 h-8 rounded-full bg-white/95 flex items-center justify-center"><Icon name="x" size={14} sw={2.4} /></button>
-          </div>))}
-        {urls.length < max && (
-          <label className={`${tile} rounded-xl border-2 border-dashed border-[#B0B0B0] flex flex-col items-center justify-center gap-1.5 cursor-pointer text-center px-2 hover:bg-wash`}>
-            <Icon name="camera" size={24} className="text-mute" sw={1.6} /><span className="text-xs font-semibold">{busy ? 'Optimising…' : urls.length ? 'Add more' : 'Add photo'}</span>
-            <input type="file" accept="image/*,.heic,.heif" multiple={max > 1} className="sr-only" disabled={busy} onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
-          </label>)}
-      </div>
+      {max > 1 ? <SortablePhotos urls={urls} onChange={setUrls} tile={tile} cols="grid-cols-[repeat(auto-fill,minmax(120px,1fr))]">{addTile}</SortablePhotos> : (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3">
+          {urls.map((u, i) => (
+            <div key={u} className={`relative ${tile} rounded-xl overflow-hidden border border-line`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}<img src={u} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
+              <button type="button" onClick={() => setUrls(urls.filter((x) => x !== u))} aria-label="Remove photo" className="absolute right-1.5 top-1.5 w-8 h-8 rounded-full bg-white/95 flex items-center justify-center"><Icon name="x" size={14} sw={2.4} /></button>
+            </div>))}
+          {addTile}
+        </div>)}
       {hint && <div className="text-xs text-mute mt-2">{hint}</div>}
       {err && <div role="alert" className="text-sm text-[#8C1D18] mt-2">{err}</div>}
     </div>

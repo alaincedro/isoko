@@ -6,6 +6,7 @@ import { Icon } from './Icon';
 import { logoutAction, setLang } from '@/app/login/actions';
 import { SPACES, type Space } from '@/lib/config';
 import { HeaderMenu } from './HeaderMenu';
+import { unreadCount } from '@/lib/messages';
 
 /** `light`: white logo for the red site header. */
 export function Logo({ size = 26, light = false }: { size?: number; light?: boolean }) {
@@ -33,6 +34,7 @@ function SpaceTabs({ active, className = '' }: { active?: Space; className?: str
 export async function Header({ space, search }: { active?: string; space?: Space; search?: React.ReactNode }) {
   const user = await getUser();
   const { t, l } = await getT();
+  const unread = user && user.role !== 'STAFF' ? await unreadCount(user.id) : 0;
   // Only browsing pages (home, search, an item, a store) underline a tab; account, posting, help… underline none.
   const tab = space;
   const item = 'flex items-center gap-3 px-4 py-2.5 min-h-[44px] no-underline hover:bg-wash';
@@ -43,11 +45,13 @@ export async function Header({ space, search }: { active?: string; space?: Space
         <div className="md:flex-1"><Logo light /></div>
         <SpaceTabs active={tab} className="hidden md:flex gap-2 self-end" />
         <div className="md:flex-1 flex items-center justify-end gap-1">
-          <Link href="/post" className="hidden sm:flex items-center text-[15px] font-semibold text-white px-3.5 min-h-[44px] rounded-full hover:bg-white/15 no-underline">{t('post')}</Link>
+          <Link href="/post" className="hidden sm:flex items-center text-[15px] font-semibold text-white px-3.5 min-h-[44px] rounded-full hover:bg-white/15 no-underline">{t(tab === 'stays' ? 'postStays' : tab === 'shop' ? 'postShop' : 'post')}</Link>
           <form action={setLang}><input type="hidden" name="lang" value={l === 'en' ? 'rw' : 'en'} /><button className="text-sm font-semibold text-white px-3 min-h-[44px] min-w-[44px] rounded-full hover:bg-white/15" aria-label="Switch language">{l === 'en' ? 'RW' : 'EN'}</button></form>
           <HeaderMenu ariaLabel={user ? 'Account menu' : 'Menu'} label={<><Icon name="menu" size={16} sw={2} />
-            <span className="w-[30px] h-[30px] rounded-full bg-[#717171] flex items-center justify-center"><Icon name="user" size={18} stroke="#fff" sw={2} /></span></>}>
+            <span className="relative w-[30px] h-[30px] rounded-full bg-[#717171] flex items-center justify-center"><Icon name="user" size={18} stroke="#fff" sw={2} />{unread > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[11px] font-bold grid place-items-center ring-2 ring-white" aria-label={`${unread} unread messages`}>{unread > 9 ? '9+' : unread}</span>}</span></>}>
             {user ? (<>
+              <Link href="/messages" className={item + ' font-semibold'}><span className="flex-1">Messages</span>{unread > 0 && <span className="bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5">{unread}</span>}</Link>
+              {hr}
               <div className="px-4 pt-1.5 pb-2 text-xs font-semibold text-mute">USING ISOKO</div>
               <Link href="/account?tab=trips" className={item + ' font-semibold'}>Trips</Link>
               <Link href="/account?tab=bids" className={item + ' font-semibold'}>Bids &amp; watchlist</Link>
@@ -56,11 +60,11 @@ export async function Header({ space, search }: { active?: string; space?: Space
               <Link href="/account?tab=requests" className={item}>My requests</Link>
               {hr}
               <div className="px-4 pt-1.5 pb-2 text-xs font-semibold text-mute">HOSTING &amp; SELLING</div>
-              <Link href="/post" className={item + ' font-semibold'}>Post an ad</Link>
+              <Link href="/post" className={item + ' font-semibold'}>{t('post')}</Link>
               <Link href="/post?format=auction" className={item}>Start an auction</Link>
               <Link href="/account?mode=hosting" className={item}><span className="flex-1">Manage listings &amp; store</span><Icon name="swap" size={18} /></Link>
               {hr}
-              <Link href="/search?format=auction&sort=ending" className={item}>Auctions ending soon</Link>
+              <Link href="/search?format=auction&sort=ending" className={item}>{t('liveAuctions')}</Link>
               <Link href="/businesses" className={item}>{t('businesses')}</Link>
               <Link href="/request" className={item}>{t('request')}</Link>
               {user.agent?.status === 'APPROVED' ? <Link href="/agent" className={item}>Agent dashboard</Link> : <Link href="/agents" className={item}>Become an agent</Link>}
@@ -71,7 +75,7 @@ export async function Header({ space, search }: { active?: string; space?: Space
             </>) : (<>
               <Link href="/login" className={item + ' font-semibold'}>{t('login')}</Link>
               {hr}
-              <Link href="/search?format=auction&sort=ending" className={item}>Auctions ending soon</Link>
+              <Link href="/search?format=auction&sort=ending" className={item}>{t('liveAuctions')}</Link>
               <Link href="/post" className={item}>{t('post')}</Link>
               <Link href="/businesses" className={item}>{t('businesses')}</Link>
               <Link href="/agents" className={item}>Become an agent</Link>
@@ -98,8 +102,8 @@ export function Footer() {
     <footer className="bg-wash px-5 md:px-10 pt-12 pb-8 mt-12">
       <div className="max-w-[1280px] mx-auto grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-8">
         {col('Explore', [...SPACES.map((x) => [spaceHref(x.key), x.label] as [string, string]), ['/businesses', 'Businesses']])}
-        {col('Sell or rent out', [['/post', 'Post an ad'], ['/account?mode=hosting&tab=listings', 'Promote a listing'], ['/agents', 'Become an agent']])}
-        {col('Support', [['/request', 'Request an item'], ['/help', 'Help centre'], ['/account', 'My account']])}
+        {col('Sell or rent out', [['/post', 'List for free'], ['/post?format=auction', 'Start an auction'], ['/businesses/new', 'Open a business store'], ['/account?mode=hosting&tab=listings', 'Promote a listing'], ['/agents', 'Become an agent']])}
+        {col('Support', [['/request', 'Request an item'], ['/pricing', 'What Isoko costs'], ['/help', 'Help centre'], ['/account', 'My account']])}
         <div><div className="font-semibold text-sm mb-3">Visit us</div><div className="text-sm text-[#484848] leading-relaxed">Kigali, Rwanda<br />Mon–Sat · 08:00–19:00</div></div>
       </div>
       <div className="max-w-[1280px] mx-auto mt-8 pt-6 border-t border-line flex flex-wrap justify-between gap-3 text-sm text-mute">

@@ -5,6 +5,7 @@ import { PhotoUploader } from '@/components/Uploaders';
 import { productPhotos, productSpecs } from '@/lib/business';
 import { AUCTION, BUSINESS_TOOLS, MAX_GUESTS, POLICY, PRODUCT_UNITS, auctionFreeUntil, inAuctionLaunchOffer, unitsFor } from '@/lib/config';
 import { AuctionFeeNote } from '@/components/AuctionFeeNote';
+import { AuctionQuickSetup } from '@/components/AuctionQuickSetup';
 import { activeCats, activeSubs, catBySlug, catLabel, spaceCats, toolsOf } from '@/lib/catalog';
 import type { Auction, Business, Product } from '@/db/schema';
 import { AUCTION_STATUS, fmtEnd } from '@/lib/auctions';
@@ -27,7 +28,7 @@ const stayCss = (slugs: string[]) => slugs.filter((x) => /^[a-z0-9-]+$/.test(x))
 /** Auction fields show only while "Auction" is picked (CSS :has, no JS). */
 const AUCTION_CSS = 'form:has(input[name="format"][value="auction"]:checked) .auction-only{display:grid} form:has(input[name="format"][value="auction"]:checked) .fixed-only{display:none}';
 
-export function ProductForm({ b, p, error, auction }: { b: Business; p?: Product; error?: string; auction?: Auction | null }) {
+export function ProductForm({ b, p, error, auction, format }: { b: Business; p?: Product; error?: string; auction?: Auction | null; format?: string }) {
   const running = !!auction && ['SCHEDULED', 'LIVE', 'AWAITING_PAYMENT', 'OFFERED'].includes(auction.status);
   const cats = activeCats().filter((c) => activeSubs(c).length);
   // Tools come from the business's main category (Admin → Categories → Business tools). An existing product keeps its unit and minimum order.
@@ -46,7 +47,7 @@ export function ProductForm({ b, p, error, auction }: { b: Business; p?: Product
       <form action={saveProduct} className="mt-7 flex flex-col gap-7">
         {p && <input type="hidden" name="ref" value={p.ref} />}
         <section className="card p-6 md:p-8 flex flex-col gap-5">
-          <PhotoUploader name="photos" initial={p ? productPhotos(p) : []} max={POLICY.productMaxPhotos} label="Photos" hint={`Up to ${POLICY.productMaxPhotos}. The first one is the main photo. Plain background and good light sell best; large phone photos are fine.`} shape="square" />
+          <PhotoUploader name="photos" initial={p ? productPhotos(p) : []} max={POLICY.productMaxPhotos} label="Photos" hint={`Up to ${POLICY.productMaxPhotos}. The first one is the cover; drag to reorder. Plain background and good light sell best; large phone photos are fine.`} shape="square" />
         </section>
         <section className="card p-6 md:p-8 flex flex-col gap-5">
           <div><label className="lbl" htmlFor="t">Title</label><input id="t" name="title" required maxLength={120} defaultValue={p?.title} placeholder="Brand, model and the key detail, e.g. Samsung Galaxy A55, 256 GB" className="field" /></div>
@@ -64,11 +65,12 @@ export function ProductForm({ b, p, error, auction }: { b: Business; p?: Product
           <p className="text-sm text-mute -mt-3">Tools for {catLabel(b.sector).toLowerCase()} businesses: {['Fixed prices per item', ...BUSINESS_TOOLS.filter((t) => tools.includes(t.key)).map((t) => t.label.toLowerCase())].join(', ')}. <Link href="/account?mode=hosting&tab=business#tools" className="underline">What&apos;s included</Link></p>
           {running ? <div className="rounded-xl bg-wash p-4 text-sm leading-relaxed flex gap-3"><Icon name="gavel" size={20} sw={2} /><span><b>Auction {auction!.ref}: {AUCTION_STATUS[auction!.status].label.toLowerCase()}.</b> {auction!.status === 'LIVE' ? `Current bid ${rwf(auction!.price)}, ${auction!.bidCount} bid${auction!.bidCount === 1 ? '' : 's'}, ends ${fmtEnd(auction!.endsAt!)}.` : ''} The price is set by the bidding, so it can&apos;t be changed here. <Link href={`/auctions/${auction!.id}`} className="underline font-semibold">Open the auction</Link></span></div> : canAuction ? (<>
           <style>{AUCTION_CSS}</style>
-          <fieldset><legend className="lbl">Selling format</legend>
+          <fieldset id="format" className="scroll-mt-24"><legend className="lbl">Selling format</legend>
             <div className="grid sm:grid-cols-2 gap-3">{([['fixed', 'Fixed price', 'Buyers contact you and order at your price.'], ['auction', 'Auction', 'One item, sold to the highest bidder at a set end time.']] as const).map(([v, l, d]) => (
               <label key={v} className="cursor-pointer rounded-2xl border border-line p-4 has-[:checked]:border-2 has-[:checked]:border-ink has-[:checked]:bg-wash has-[:focus-visible]:outline has-[:focus-visible]:outline-2">
-                <input type="radio" name="format" value={v} defaultChecked={v === 'fixed'} className="sr-only" /><span className="font-semibold flex items-center gap-2">{v === 'auction' && <Icon name="gavel" size={16} sw={2} />}{l}</span><span className="block text-sm text-mute mt-0.5">{d}</span></label>))}</div></fieldset>
+                <input type="radio" name="format" value={v} defaultChecked={v === (format === 'auction' ? 'auction' : 'fixed')} className="sr-only" /><span className="font-semibold flex items-center gap-2">{v === 'auction' && <Icon name="gavel" size={16} sw={2} />}{l}</span><span className="block text-sm text-mute mt-0.5">{d}</span></label>))}</div></fieldset>
           <div className="auction-only hidden sm:grid-cols-2 gap-4">
+            <AuctionQuickSetup ids={{ start: 'as', reserve: 'ar', buyNow: 'ab', days: 'ad' }} worth={p?.price} />
             <div><label className="lbl" htmlFor="as">Starting bid (RWF)</label><input id="as" name="auctionStart" inputMode="numeric" placeholder="e.g. 150,000" className="field" /></div>
             <div><label className="lbl" htmlFor="ad">Duration</label><select id="ad" name="auctionDays" defaultValue={AUCTION.defaultDays} className="field">{AUCTION.durations.map((d) => <option key={d} value={d}>{d} day{d === 1 ? '' : 's'}</option>)}</select><div className="text-xs text-mute mt-1.5">Starts when you save. Fixed end, no extension.</div></div>
             <div><label className="lbl" htmlFor="ar">Reserve price <span className="text-mute font-normal">(optional, hidden)</span></label><input id="ar" name="auctionReserve" inputMode="numeric" placeholder="Lowest price you accept" className="field" /></div>

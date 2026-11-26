@@ -13,7 +13,9 @@ import { catBySlug, clientCats, loadCatalog, tabCats } from '@/lib/catalog';
 import { LookingFor } from './MegaMenu';
 import type { SearchParams } from '@/lib/listings';
 import { searchAll, subCounts, type Hit } from '@/lib/search';
+import { stripUnderstood } from '@/lib/searchText';
 import { getUser } from '@/lib/session';
+import { getT } from '@/lib/i18n';
 import { getFavIds } from '@/lib/queries';
 
 export const qs = (sp: SearchParams, patch: Partial<SearchParams>) => {
@@ -110,8 +112,12 @@ export async function Results({ sp, base, sortBar = false }: { sp: SearchParams;
   const parts = [res.listings && `${res.listings} listing${res.listings === 1 ? '' : 's'}`, res.products && `${res.products} business product${res.products === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
   return (
     <>
-      {(store || (tab && sp.q)) && <div className="mb-4 flex flex-wrap gap-2">
+      {res.corrected && <p className="mb-3 text-[15px]">Showing results for <b>&ldquo;{res.corrected}&rdquo;</b>. <span className="text-mute">You typed &ldquo;{sp.q}&rdquo;.</span></p>}
+      {res.relaxed && <p role="status" className="mb-3 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">No exact match for &ldquo;{sp.q}&rdquo;. Showing items that match some of your words.</p>}
+      {(store || (tab && sp.q) || res.understood.district || res.understood.max) && <div className="mb-4 flex flex-wrap gap-2">
         {store && <Link href={base + qs(sp, { store: undefined })} className={chip}>Only {store}<Icon name="x" size={14} sw={2.4} /></Link>}
+        {res.understood.district && <Link href={base + qs(sp, { q: stripUnderstood(sp.q ?? '', 'district') || undefined })} className={chip} title="Search every district">In {res.understood.district}<Icon name="x" size={14} sw={2.4} /></Link>}
+        {res.understood.max && <Link href={base + qs(sp, { q: stripUnderstood(sp.q ?? '', 'max') || undefined })} className={chip} title="Remove the price limit">Under RWF {res.understood.max.toLocaleString('en-US')}<Icon name="x" size={14} sw={2.4} /></Link>}
         {tab && sp.q && <Link href={base + qs(sp, wide)} className={chip} title="Search all of Isoko">In {tab.label}<Icon name="x" size={14} sw={2.4} /></Link>}</div>}
       <div className="flex flex-col gap-3 mb-5 text-sm">
         <span className="text-mute">{res.total.toLocaleString('en-US')} {sp.space === 'stays' ? `stay${res.total === 1 ? '' : 's'}` : `result${res.total === 1 ? '' : 's'}`}{sp.q ? <> for <b className="text-ink">&ldquo;{sp.q}&rdquo;</b></> : null} {sp.space !== 'stays' && <span className="hidden sm:inline">({parts})</span>}</span>
@@ -119,6 +125,8 @@ export async function Results({ sp, base, sortBar = false }: { sp: SearchParams;
           <FormatSwitch sp={sp} base={base} />
           <div className="flex gap-1.5 flex-wrap">{[['', 'Best match'], ...(sp.space === 'stays' || (catBySlug(sp.category) && !catBySlug(sp.category)!.tools.includes('auctions')) ? [] : [['ending', 'Ending soonest']]), ['new', 'Newest'], ['price_asc', 'Lowest price'], ['price_desc', 'Highest price']].map(([k, l]) => <Link key={k} href={base + qs(sp, { sort: k || undefined })} className={'rounded-full px-3.5 py-2 font-semibold no-underline ' + ((sp.sort || '') === k ? 'bg-ink text-white' : 'border border-line')}>{l}</Link>)}</div></div>}
       </div>
+      {sp.format === 'auction' && <Link href="/post?format=auction" className="mb-6 flex items-center gap-3 rounded-2xl bg-brand-soft/60 border border-brand/20 px-4 py-3 no-underline hover:border-brand/50 transition">
+        <Icon name="gavel" size={20} sw={2} className="text-brand shrink-0" /><span className="text-sm flex-1"><b>Got something to sell?</b> Start an auction in minutes. Free to list; Quick setup suggests the prices.</span><Icon name="chevR" size={14} sw={2.4} /></Link>}
       <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 sm:gap-x-6 gap-y-8">{res.items.map((h) => <HitCard key={hitKey(h)} h={h} favs={favs} stay={stayCtx(sp)} ratings={ratings} />)}</div>
       {res.pages > 1 && (
         <nav className="flex justify-center items-center gap-2 mt-10 flex-wrap" aria-label="Pages">
@@ -170,7 +178,8 @@ export async function CategorySections({ space }: { space: Space }) {
   const shown = rows.filter(({ res }) => res.total > 0);
   // Food categories (menu tool) show restaurants, not single dishes: one place shouldn't fill the row with its menu.
   const places = new Map<string, Restaurant[]>(await Promise.all(shown.filter(({ c }) => c.tools.includes('menu')).map(async ({ c }) => [c.slug, await restaurantsIn(c.slug)] as [string, Restaurant[]])));
-  // eBay-style "Ending soon": the tab's live auctions, closest to the end first.
+  // "Live auctions": every running auction in the tab, closest to the end first (a sort, so not called "Ending soon").
+  const { t } = await getT();
   const ending = space === 'stays' ? null : await searchAll({ space, format: 'auction', sort: 'ending' });
   const ratings = await hitRatings(shown.flatMap(({ res }) => res.items.slice(0, PER_ROW)));
   if (!shown.length) return <div className="border border-line rounded-2xl p-12 text-center text-mute">Nothing here yet. New places and products appear as soon as they are approved.</div>;
@@ -179,11 +188,11 @@ export async function CategorySections({ space }: { space: Space }) {
       {ending && ending.total > 0 && (
         <section aria-labelledby="sec-ending">
           <div className="flex items-end justify-between gap-4 mb-4 md:pr-[88px]">
-            <div className="min-w-0"><h2 id="sec-ending" className="text-lg md:text-xl font-semibold tracking-tight flex items-center gap-2"><Icon name="gavel" size={20} sw={2} /><Link href={`/search?space=${space}&format=auction&sort=ending`} className="no-underline hover:underline">Ending soon</Link></h2>
-              <p className="text-sm text-mute mt-0.5 truncate">Auctions closing first. Bid before the clock runs out.</p></div>
+            <div className="min-w-0"><h2 id="sec-ending" className="text-lg md:text-xl font-semibold tracking-tight flex items-center gap-2"><Icon name="gavel" size={20} sw={2} /><Link href={`/search?space=${space}&format=auction&sort=ending`} className="no-underline hover:underline">{t('liveAuctions')}</Link></h2>
+              <p className="text-sm text-mute mt-0.5 truncate">Bid now. Closing soonest first, or <Link href="/post?format=auction" className="underline font-medium text-ink">start your own</Link>.</p></div>
             <Link href={`/search?space=${space}&format=auction&sort=ending`} className="text-sm font-semibold underline whitespace-nowrap shrink-0 min-h-[44px] md:min-h-0 flex items-end">Show all {ending.total > PER_ROW ? `(${ending.total})` : ''}</Link>
           </div>
-          <Carousel label="Ending soon">{ending.items.slice(0, PER_ROW).map((h) => (
+          <Carousel label={t('liveAuctions')}>{ending.items.slice(0, PER_ROW).map((h) => (
             <div key={hitKey(h)} role="listitem" className={ROW_ITEM}><HitCard h={h} favs={favs} compact /></div>))}
           </Carousel>
         </section>)}

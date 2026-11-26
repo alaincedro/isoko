@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { myBusiness } from '@/lib/business';
 import { and, desc, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
 import { Icon } from '@/components/Icon';
@@ -84,13 +85,19 @@ export async function SellerAuctionsTab({ userId, error }: { userId: string; err
   rows.sort((x, y) => order.indexOf(x.status) - order.indexOf(y.status));
   const info = await itemInfo(rows);
   const live = rows.filter((a) => a.status === 'LIVE');
+  // Approved stores auction products; everyone else lists an item with Auction pre-picked.
+  const biz = await myBusiness(userId);
+  const startHref = biz?.status === 'APPROVED' ? '/account/business/products/new?format=auction#format' : '/post?format=auction';
   return (<>
-    <div className="flex flex-wrap justify-between items-center gap-3 mt-1 mb-2"><h1 className="text-[32px] font-bold tracking-tight">Auctions</h1><Link href="/post" className="btn btn-dark"><Icon name="gavel" size={18} stroke="#fff" sw={2} />Start an auction</Link></div>
-    <p className="text-[15px] text-mute mb-6 max-w-[640px]">Choose <b>Auction</b> under Selling format when you post an ad or add a product. Auctions run 1 to 10 days and end exactly on time. You get a text when one ends.</p>
+    <div className="flex flex-wrap justify-between items-center gap-3 mt-1 mb-2"><h1 className="text-[32px] font-bold tracking-tight">Auctions</h1><Link href={startHref} className="btn btn-dark"><Icon name="gavel" size={18} stroke="#fff" sw={2} />Start an auction</Link></div>
+    <p className="text-[15px] text-mute mb-6 max-w-[640px]">Start one from scratch, or tap <b>Auction it</b> on something you already listed{biz?.status === 'APPROVED' ? ' (My listings or Products)' : ' (My listings)'}. Quick setup fills in the prices from what the item is worth. Auctions run 1 to 10 days, end exactly on time, and you get a text when one ends.</p>
     {error === 'relist' && <div role="alert" className="mb-4 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">That auction can&apos;t be relisted. The item must still be live.</div>}
     {live.length > 0 && <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-4 mb-6">{[['Live auctions', live.length, 'gavel'], ['Bids', live.reduce((s, a) => s + a.bidCount, 0), 'users'], ['Current value', rwf(live.reduce((s, a) => s + a.price, 0)), 'wallet']].map(([l, v, i]) => (
       <div key={l as string} className="card p-5"><div className="flex justify-between items-center text-sm text-mute font-medium">{l}<Icon name={i as string} size={20} /></div><div className="text-[26px] font-bold tracking-tight mt-2">{typeof v === 'number' ? v.toLocaleString('en-US') : v}</div></div>))}</div>}
-    {rows.length === 0 ? <div className="card p-10 text-center text-mute">No auctions yet.</div> : (
+    {rows.length === 0 ? <div className="card p-8 md:p-10">
+      <ol className="grid sm:grid-cols-3 gap-5">{[['1', 'Say what it’s worth', 'Quick setup suggests a starting bid, an optional reserve and Buy It Now.'], ['2', 'Buyers bid', 'Isoko bids for them up to their maximum, and texts you as it ends.'], ['3', 'Get paid', `The winner pays through Isoko within ${AUCTION.payHours} hours. Listing is free.`]].map(([n, h, d]) => (
+        <li key={n} className="flex gap-3"><span className="w-8 h-8 rounded-full bg-brand text-white grid place-items-center font-semibold shrink-0">{n}</span><span><b className="block">{h}</b><span className="text-sm text-mute">{d}</span></span></li>))}</ol>
+      <Link href={startHref} className="btn btn-primary mt-6">Start your first auction</Link></div> : (
       <div className="flex flex-col gap-3">{rows.map((a) => { const st = AUCTION_STATUS[a.status]; return (
         <Row key={a.id} a={a} info={info.get(a.itemId)}
           sub={<>{a.ref} · {['AWAITING_PAYMENT', 'OFFERED', 'PAID'].includes(a.status) ? rwf(a.winningPrice ?? a.price) : rwf(a.price)} · {bids(a.bidCount)}{a.reserve != null ? ` · ${reserveMet(a) ? 'reserve met' : 'reserve not met'}` : ''}</>}

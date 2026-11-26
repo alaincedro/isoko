@@ -73,6 +73,7 @@ export async function markPaid(paymentId: string) {
   if (pay.kind === 'PROTECT' && pay.dealId) { const { onDealPaid } = await import('./protect'); await onDealPaid(pay.dealId); const { onAuctionDealPaid } = await import('./auctions'); await onAuctionDealPaid(pay.dealId); }
   if (pay.kind === 'AUCTION' && pay.auctionId) { const { onAuctionPaid } = await import('./auctions'); await onAuctionPaid(pay.auctionId); }
   if (pay.kind === 'BOOKING' && pay.bookingId) { const { onBookingPaid } = await import('./bookings'); await onBookingPaid(pay.bookingId); }
+  if (pay.kind === 'FOOD' && pay.foodOrderId) { const { onFoodOrderPaid } = await import('./foodOrders'); await onFoodOrderPaid(pay.foodOrderId); }
 }
 export async function markFailed(paymentId: string) {
   const [pay] = await db.select().from(schema.payments).where(eq(schema.payments.id, paymentId)).limit(1);
@@ -80,4 +81,5 @@ export async function markFailed(paymentId: string) {
   await db.update(schema.payments).set({ status: 'FAILED', updatedAt: new Date() }).where(eq(schema.payments.id, paymentId));
   if (pay.kind === 'PROTECT' && pay.dealId) { const { onDealPaymentFailed } = await import('./protect'); await onDealPaymentFailed(pay.dealId); }
   if (pay.kind === 'BOOKING' && pay.bookingId) { const { onBookingPaymentFailed } = await import('./bookings'); await onBookingPaymentFailed(pay.bookingId); }
+  if (pay.kind === 'FOOD' && pay.foodOrderId) { const { onFoodPaymentFailed } = await import('./foodOrders'); await onFoodPaymentFailed(pay.foodOrderId); }
 }

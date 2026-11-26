@@ -5,7 +5,7 @@ import { Icon } from '@/components/Icon';
 import { PhotoUploader } from '@/components/Uploaders';
 import { requireUser } from '@/lib/session';
 import { myBusiness } from '@/lib/business';
-import { DISTRICTS, FOOD, STAY_FEE_MODELS } from '@/lib/config';
+import { DISTRICTS, FOOD, STAY_FEE_MODELS, protectMode } from '@/lib/config';
 import { foodOf } from '@/lib/food';
 import { hasTool, loadCatalog, spaceOf } from '@/lib/catalog';
 import { updateBusinessProfile } from '../actions';
@@ -53,6 +53,11 @@ export default async function EditBusiness({ searchParams }: { searchParams: Pro
               <div><label className="lbl" htmlFor="fn">Minimum order (RWF)</label><input id="fn" name="food_min" inputMode="numeric" defaultValue={f.minOrder ?? ''} placeholder="Optional" className="field" /></div>
             </div>
             <div><div className="lbl">Delivers to</div><div className="flex flex-wrap gap-2">{DISTRICTS.map((d) => <label key={d} className={box}><input type="checkbox" name="food_district" value={d} defaultChecked={f.districts.includes(d)} className="sr-only" />{d}</label>)}</div></div>
+            <div className="rounded-2xl border border-line p-4 flex flex-col gap-3">
+              <label className="flex items-start gap-3 cursor-pointer"><input type="checkbox" name="food_paynow" defaultChecked={!!f.payNow} className="mt-1 w-5 h-5 accent-[#222]" />
+                <span><span className="block font-semibold">Accept Mobile Money on Isoko (Pay now)</span><span className="block text-sm text-mute">Customers pay when they order, so no fake orders. You accept within {FOOD.acceptMinutes} minutes and the money reaches you at once, less a {FOOD.payFeePct}% fee (min RWF {FOOD.payFeeMin}). If you don&apos;t answer, the customer is refunded. WhatsApp orders stay available.{protectMode() === 'live' ? '' : ' Shows to customers once payments on Isoko are switched on.'}</span></span></label>
+              <div className="max-w-[320px]"><label className="lbl" htmlFor="fpo">Mobile Money number for payouts</label><input id="fpo" name="food_payout" type="tel" inputMode="tel" defaultValue={f.payoutPhone ?? ''} placeholder="Your store phone if empty" className="field" /></div>
+            </div>
           </fieldset>); })()}
         <button className="btn btn-primary self-start">Save store page</button>
       </form></main></Shell>

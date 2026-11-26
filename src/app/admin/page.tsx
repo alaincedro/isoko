@@ -20,7 +20,7 @@ export default async function Overview() {
     one(db.select({ n: count() }).from(R).where(ne(R.status, 'CLOSED'))), one(db.select({ n: count() }).from(R).where(and(eq(R.status, 'NEW'), sql`${R.createdAt} < ${slaCut.getTime()}`))),
     one(db.select({ n: count() }).from(schema.reports).where(eq(schema.reports.status, 'OPEN'))), one(db.select({ n: count() }).from(P).where(eq(P.status, 'PENDING'))),
   ]);
-  const [{ s: revenue }] = await db.select({ s: sql<number>`coalesce(sum(${P.amount}), 0)` }).from(P).where(and(eq(P.status, 'PAID'), gte(P.createdAt, monthStart), notInArray(P.kind, ['PROTECT', 'BOOKING', 'AUCTION']))); // held money is not revenue (same rule as Revenue & payments)
+  const [{ s: revenue }] = await db.select({ s: sql<number>`coalesce(sum(${P.amount}), 0)` }).from(P).where(and(eq(P.status, 'PAID'), gte(P.createdAt, monthStart), notInArray(P.kind, ['PROTECT', 'BOOKING', 'AUCTION', 'FOOD']))); // held money is not revenue (same rule as Revenue & payments)
   const [{ c, w }] = await db.select({ c: sql<number>`coalesce(sum(${L.calls}),0)`, w: sql<number>`coalesce(sum(${L.whatsapps}),0)` }).from(L);
   const visits = await db.query.visits.findMany({ where: eq(schema.visits.status, 'SCHEDULED'), with: { listing: true }, limit: 6 });
   const recent = await db.query.requests.findMany({ orderBy: (t, { desc }) => [desc(t.createdAt)], limit: 5 });

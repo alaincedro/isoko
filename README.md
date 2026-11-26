@@ -23,7 +23,7 @@ Every seeded account uses the dev password `isoko-dev-2026`. Five wrong password
 | Agent | `jeanclaude` |
 
 ## Try these flows
-1. Log in as `aline`, **Post an ad**; log in as `verifier`, open **Verification**, tick the checklist and approve. It appears in search.
+1. Log in as `aline`, **Sell or rent out**; log in as `verifier`, open **Verification**, tick the checklist and approve. It appears in search.
 2. As `eric`, bid on an auction from **Auctions ending soon**, or book a stay from the **Stays** tab.
 3. As the owner, **Promote** a listing and pay with the mock provider.
 4. Submit a **Request an item**; manage it on the admin **Requests** board.

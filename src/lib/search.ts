@@ -4,7 +4,8 @@ import { isPromoted, searchListings, type ListingWithPhotos, type SearchParams }
 import { liveProductCond, productSpecs, publicBizCond } from './business';
 import { RENT_UNITS, isSpace } from './config';
 import { availableForStay, isStayItem, parseStay } from './stays';
-import { activeCats, catBySlug, hasTool, loadCatalog, tabCats } from './catalog';
+import { activeCats, catBySlug, catLabel, hasTool, loadCatalog, tabCats } from './catalog';
+import { indexDoc, parseQuery, scoreDoc, type ParsedQuery } from './searchText';
 import { deliversTo, foodOf, openState } from './food';
 import { parseJson } from './util';
 import type { Product } from '@/db/schema';
@@ -19,8 +20,23 @@ export type CardBiz = { slug: string; name: string; verified: boolean; district:
 export type Hit = ({ kind: 'listing'; l: ListingWithPhotos } | { kind: 'product'; p: Product; biz: CardBiz }) & { at: number; boost: number; price: number | null; auction?: AuctionCard };
 export const PER_PAGE = 24;
 
-export async function searchAll(sp: SearchParams) {
+/** What the matcher reads for each item, with weights (title and reference first, description last). */
+function docOf(h: Hit) {
+  if (h.kind === 'listing') {
+    const l = h.l, a = parseJson<Record<string, string>>(l.attrs, {});
+    return indexDoc({ fields: [[l.title, 5], [l.ref, 5], [[a.make, a.model, a.brand].filter(Boolean).join(' '), 4], [catLabel(l.category), 3], [l.district, 2], [l.sector, 2], [Object.values(a).join(' '), 1], [l.description, 1]] });
+  }
+  const p = h.p;
+  return indexDoc({ fields: [[p.title, 5], [p.ref, 5], [p.brand, 4], [p.category, 3], [catLabel(p.sector), 3], [h.biz.name, 3], [h.biz.district, 2], [productSpecs(p).map(([, v]) => v).join(' '), 1], [p.description, 1]] });
+}
+const modeOf = (h: Hit) => (h.kind === 'listing' ? h.l.mode : RENT_UNITS.includes(h.p.priceUnit) ? 'rent' : 'sale');
+
+export async function searchAll(input: SearchParams) {
   await Promise.all([loadCatalog(), sweepAuctions()]);
+  // Free text is matched in code (searchText.ts): word by word, synonyms, typos. A district or "under 500k" typed in the
+  // box becomes a filter unless the visitor already set one.
+  const pq: ParsedQuery | null = input.q?.trim() ? parseQuery(input.q) : null;
+  const sp: SearchParams = pq ? { ...input, q: undefined, district: input.district || pq.district, max: input.max || (pq.max ? String(pq.max) : undefined) } : input;
   const cat = catBySlug(sp.category);
   // Hidden categories and sub-categories drop out of browsing everywhere.
   const visible = activeCats();
@@ -58,8 +74,7 @@ export async function searchAll(sp: SearchParams) {
       sp.sub ? eq(P.category, sp.sub) : undefined, sp.store ? eq(P.businessId, store?.id ?? '') : undefined, sp.district && sp.delivery !== '1' ? eq(B.district, sp.district) : undefined,
       Number.isFinite(min) ? gte(P.price, min) : undefined, Number.isFinite(max) ? lte(P.price, max) : undefined,
       sp.condition ? eq(P.condition, sp.condition) : undefined, sp.stock === '1' ? eq(P.stock, 'in_stock') : undefined,
-      sp.mode === 'rent' ? inArray(P.priceUnit, RENT_UNITS) : undefined,
-      sp.q ? or(like(P.title, `%${sp.q}%`), like(P.description, `%${sp.q}%`), like(P.brand, `%${sp.q}%`), like(P.category, `%${sp.q}%`), like(P.ref, `%${sp.q}%`), like(B.name, `%${sp.q}%`)) : undefined];
+      sp.mode === 'rent' ? inArray(P.priceUnit, RENT_UNITS) : undefined];
     let rows = await db.select({ p: P, slug: B.slug, name: B.name, verified: B.verified, district: B.district, sector: B.sector, food: B.food }).from(P).innerJoin(B, eq(B.id, P.businessId)).where(and(...conds)).limit(500);
     rows = rows.filter((r) => !hiddenSub(r.p.sector, r.p.category) && (!staysOnly || isStayItem(r.p.sector, r.p.priceUnit)));
     if (sp.mode === 'sale') rows = rows.filter((r) => !RENT_UNITS.includes(r.p.priceUnit));
@@ -75,6 +90,16 @@ export async function searchAll(sp: SearchParams) {
     ...listings.map((l) => ({ kind: 'listing' as const, l, at: l.publishedAt?.getTime() ?? 0, boost: isPromoted(l) ? 2 : 0, price: l.price })),
     ...products.map(({ p, biz }) => ({ kind: 'product' as const, p, biz, at: p.createdAt.getTime(), boost: p.featured ? 1 : 0, price: p.price })),
   ];
+  // Text match: every word must match; if nothing does, fall back to items matching some of the words.
+  const score = new Map<Hit, number>(), fixes = new Map<string, string>();
+  let relaxed = false;
+  if (pq && pq.terms.length) {
+    const ix = hits.map((h) => [h, docOf(h)] as const);
+    const run = (mode: 'all' | 'any') => { score.clear(); fixes.clear(); for (const [h, d] of ix) { const s = scoreDoc(d, pq, fixes, mode); if (s > 0) score.set(h, s * (pq.modeHint && modeOf(h) === pq.modeHint ? 1.2 : 1)); } };
+    run('all');
+    if (!score.size) { run('any'); relaxed = score.size > 0; }
+    hits = hits.filter((h) => score.has(h));
+  }
   if (staysOnly) hits = await availableForStay(hits, parseStay(sp)); // dates, guests and minimum nights
   // Auctions: live ones carry their current bid and end time; items whose latest auction has ended leave search (as on eBay) until relisted.
   const auc = await latestAuctions(hits.map((h) => (h.kind === 'listing' ? { kind: 'listing' as const, id: h.l.id } : { kind: 'product' as const, id: h.p.id })));
@@ -89,10 +114,15 @@ export async function searchAll(sp: SearchParams) {
   });
   const byPrice = (dir: 1 | -1) => (a: Hit, b: Hit) => (a.price ?? (dir === 1 ? 1e15 : -1)) * dir - (b.price ?? (dir === 1 ? 1e15 : -1)) * dir;
   const ends = (h: Hit) => (h.auction ? Date.parse(h.auction.endsAt) : Infinity);
-  hits.sort(sp.sort === 'price_asc' ? byPrice(1) : sp.sort === 'price_desc' ? byPrice(-1) : sp.sort === 'new' ? (a, b) => b.at - a.at : sp.sort === 'ending' ? (a, b) => ends(a) - ends(b) || b.at - a.at : (a, b) => b.boost - a.boost || b.at - a.at);
+  hits.sort(sp.sort === 'price_asc' ? byPrice(1) : sp.sort === 'price_desc' ? byPrice(-1) : sp.sort === 'new' ? (a, b) => b.at - a.at : sp.sort === 'ending' ? (a, b) => ends(a) - ends(b) || b.at - a.at
+    : score.size ? (a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0) || b.boost - a.boost || b.at - a.at // Best match with words: relevance first
+    : (a, b) => b.boost - a.boost || b.at - a.at);
   const page = Math.max(1, parseInt(sp.page || '1', 10) || 1);
   const pages = Math.max(1, Math.ceil(hits.length / PER_PAGE));
-  return { storeName: store?.name ?? null, total: hits.length, listings: hits.filter((h) => h.kind === 'listing').length, products: hits.filter((h) => h.kind === 'product').length, page, pages, items: hits.slice((page - 1) * PER_PAGE, page * PER_PAGE) };
+  // "Showing results for samsung" when a typo was corrected; the district or price ceiling read from the words.
+  const corrected = pq && fixes.size ? pq.text.split(' ').map((w) => fixes.get(w) ?? w).join(' ') : null;
+  const understood = pq ? { district: !input.district && pq.district ? pq.district : undefined, max: !input.max && pq.max ? pq.max : undefined } : {};
+  return { corrected, relaxed, understood, storeName: store?.name ?? null, total: hits.length, listings: hits.filter((h) => h.kind === 'listing').length, products: hits.filter((h) => h.kind === 'product').length, page, pages, items: hits.slice((page - 1) * PER_PAGE, page * PER_PAGE) };
 }
 
 /** Sub-categories (with counts) for the chosen browse category, from live business products. */

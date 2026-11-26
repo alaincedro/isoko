@@ -7,7 +7,7 @@ import { myBusiness } from '@/lib/business';
 import { ProductForm } from '../../ProductForm';
 import { auctionFor } from '@/lib/auctions';
 
-export default async function EditProduct({ params, searchParams }: { params: Promise<{ ref: string }>; searchParams: Promise<{ error?: string }> }) {
+export default async function EditProduct({ params, searchParams }: { params: Promise<{ ref: string }>; searchParams: Promise<{ error?: string; format?: string }> }) {
   await loadCatalog();
   const { ref } = await params;
   const u = await requireUser(`/account/business/products/${ref}`);
@@ -17,5 +17,5 @@ export default async function EditProduct({ params, searchParams }: { params: Pr
   if (!p) redirect('/account?tab=business');
   const sp = await searchParams;
   const auction = await auctionFor('product', p.id);
-  return <ProductForm b={b} p={p} auction={auction} error={sp.error ?? (p.status === 'REMOVED' ? 'removed' : undefined)} />;
+  return <ProductForm b={b} format={sp.format} p={p} auction={auction} error={sp.error ?? (p.status === 'REMOVED' ? 'removed' : undefined)} />;
 }

@@ -3,7 +3,7 @@
  * Text in [[double brackets]] is a placeholder to fill in (shown highlighted on the site).
  * Numbers (fees, time limits, product limits) come from src/lib/config.ts so the documents always match how the product works.
  */
-import { AUCTION, BID_INCREMENTS, auctionFeeText, CANCEL_POLICIES, POLICY, PRICING, PROTECT, STAY_BOOKING } from '@/lib/config';
+import { AUCTION, BID_INCREMENTS, FOOD, auctionFeeText, CANCEL_POLICIES, POLICY, PRICING, PROTECT, STAY_BOOKING } from '@/lib/config';
 
 export type Block = string | { list: string[] };
 export type Section = { id: string; h: string; body: Block[] };
@@ -55,6 +55,8 @@ const terms: LegalDoc = {
     ] },
     { id: 'contact', h: '6. Contacting other users', body: [
       'Phone numbers are not printed on listing pages. When you tap Call or WhatsApp, Isoko counts the contact and opens your phone or WhatsApp with the number. Use contact details only to discuss the listing. Do not spam, harass or collect numbers.',
+      'Stays booked through Isoko and auctions work differently: buyers and sellers talk through Isoko Messages until the deal is paid. Before that, phone numbers, email addresses and links typed in a message are hidden. Once the host accepts a booking, or the auction is paid, both sides can see each other\'s contact details.',
+      'You must not use Isoko to find a buyer, guest or seller and then take a deal that Isoko handles (a stay booking or an auction) off Isoko to avoid its fees or terms. Payments made outside Isoko are not covered by refunds, Isoko Protect or our dispute process, and reviews only come from deals made on Isoko. We may warn you, and if it happens again we may hide your listings or suspend your account. [[LAWYER: confirm enforceability and wording]]',
     ] },
     { id: 'paid', h: '7. Paid services and refunds', body: [
       'Prices are shown before you pay, in Rwandan francs, and are paid by MTN MoMo, Airtel Money or card through our payment partner.',
@@ -130,7 +132,7 @@ const privacy: LegalDoc = {
     { id: 'share', h: '4. Who sees your data', body: [
       { list: [
         'Other users: what you put in a listing or store page is public, except phone numbers, which are passed to a buyer\'s phone only when they tap Call or WhatsApp. In Isoko Protect, the owner sees the buyer\'s name and phone and the buyer sees the owner\'s listing details.',
-        'Isoko staff, only as needed for their role (verification, call centre, finance).',
+        'Isoko staff, only as needed for their role (verification, call centre, finance). Staff read Isoko Messages only when a conversation is evidence in a dispute or a report about that item.',
         'Service providers acting for us: hosting ([[HOSTING PROVIDER, COUNTRY]]), SMS ([[SMS PROVIDER]]), payments ([[LICENSED PAYMENT PARTNER]]). They may use the data only to provide their service to us.',
         'Authorities, when the law requires it or to protect people from fraud or harm.',
       ] },
@@ -251,6 +253,15 @@ const sellers: LegalDoc = {
         'Keep stock status current. Mark items out of stock or hide them when unavailable.',
         `Free plan: up to ${POLICY.businessFreeProducts} live products. Pro plan (${rwf(PRICING.businessYear)} per year): unlimited products, up to 6 featured products and top placement.`,
         'Our team may remove a product that breaks these terms and will show you the reason.',
+      ] },
+    ] },
+    { id: 'food', h: 'Restaurants: orders paid on Isoko', body: [
+      { list: [
+        `A restaurant may switch on "Pay now". Customers then pay the menu price and delivery fee through Isoko with Mobile Money when they order. They pay no extra fee.`,
+        `The restaurant must accept or decline each paid order within ${FOOD.acceptMinutes} minutes. If it declines or does not answer, the customer is refunded in full and the restaurant receives nothing.`,
+        `When the restaurant accepts, Isoko pays the order total to the restaurant's Mobile Money number straight away, less a fee of ${FOOD.payFeePct}% of the food (minimum ${rwf(FOOD.payFeeMin)}). Isoko does not hold the money after that.`,
+        'Once accepted, the restaurant is responsible for the food, the delivery and any refund for a wrong, late or missing order, as with orders sent on WhatsApp. Isoko may help with a complaint but does not decide it.',
+        'Orders sent on WhatsApp are not paid through Isoko and carry no fee. [[LAWYER: confirm payment-facilitation wording with the licensed payment partner]]',
       ] },
     ] },
     { id: 'edits', h: '5. Editing listings', body: ['You can change any information on your listing except its category. Changes to a public listing are reviewed by our team before buyers see them; until then buyers see the approved version.'] },

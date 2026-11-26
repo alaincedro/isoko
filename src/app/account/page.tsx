@@ -4,12 +4,14 @@ import { db, schema } from '@/lib/db';
 import { Shell } from '@/components/Chrome';
 import { ScrollToActive } from '@/components/ScrollToActive';
 import { Icon } from '@/components/Icon';
-import { catIcon, loadCatalog } from '@/lib/catalog';
+import { catBySlug, catIcon, loadCatalog } from '@/lib/catalog';
 import { ListingCard, tintFor } from '@/components/ListingCard';
 import { ProductCard, cardBiz } from '@/components/ProductCard';
 import { myBusiness } from '@/lib/business';
+import { hasTool } from '@/lib/catalog';
+import { FOOD_STATUS, myFoodOrders, ordersFor, sweepFoodOrders } from '@/lib/foodOrders';
 import { requireUser } from '@/lib/session';
-import { LISTING_STATUS, PRICING, REQUEST_LABEL, REQUEST_STATUS } from '@/lib/config';
+import { FOOD, LISTING_STATUS, PRICING, REQUEST_LABEL, REQUEST_STATUS } from '@/lib/config';
 import { rwf, unitLabel } from '@/lib/util';
 import { logoutAction } from '../login/actions';
 import { BusinessTab } from './BusinessTab';
@@ -27,8 +29,8 @@ import { closeListing, removeListing, renewListing, updateProfile } from './acti
 export const dynamic = 'force-dynamic';
 /** Airbnb-style account modes: what you do as a buyer or guest, and what you do as an owner, host or seller. */
 const MODES = {
-  using: { label: 'Using Isoko', tabs: [['trips', 'Trips', 'suitcase'], ['bids', 'Bids & watchlist', 'gavel'], ['payments', 'Protected payments', 'shield'], ['favorites', 'Favourites', 'heart'], ['requests', 'My requests', 'chat']] },
-  hosting: { label: 'Hosting & selling', tabs: [['reservations', 'Reservations', 'calendar'], ['listings', 'My listings', 'list'], ['products', 'Products', 'grid'], ['auctions', 'Auctions', 'gavel'], ['edits', 'Edits in review', 'clock'], ['reviews', 'Reviews', 'chat'], ['business', 'Business & store', 'shop']] },
+  using: { label: 'Using Isoko', tabs: [['trips', 'Trips', 'suitcase'], ['bids', 'Bids & watchlist', 'gavel'], ['payments', 'Protected payments', 'shield'], ['favorites', 'Favourites', 'heart'], ['foodorders', 'Food orders', 'bag'], ['requests', 'My requests', 'chat']] },
+  hosting: { label: 'Hosting & selling', tabs: [['orders', 'Orders', 'bag'], ['reservations', 'Reservations', 'calendar'], ['listings', 'My listings', 'list'], ['products', 'Products', 'grid'], ['auctions', 'Auctions', 'gavel'], ['edits', 'Edits in review', 'clock'], ['reviews', 'Reviews', 'chat'], ['business', 'Business & store', 'shop']] },
 } as const;
 type Mode = keyof typeof MODES;
 const SHARED = [['settings', 'Profile & settings', 'user']] as const;
@@ -48,8 +50,16 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       || (biz ? db.select({ id: schema.products.id }).from(schema.products).where(and(eq(schema.products.businessId, biz.id), inArray(schema.products.priceUnit, ['night', 'day']))).limit(1).then((r) => r.length > 0) : false),
     db.select({ id: schema.auctions.id }).from(schema.auctions).where(eq(schema.auctions.sellerId, u.id)).limit(1).then((r) => r.length > 0),
   ]);
+  // "Auction it" on listings for sale in auction categories that have no auction under way.
+  const busyAuction = new Set(my.length ? (await db.select({ id: schema.auctions.itemId }).from(schema.auctions).where(and(eq(schema.auctions.itemKind, 'listing'), inArray(schema.auctions.itemId, my.map((l) => l.id)), inArray(schema.auctions.status, ['SCHEDULED', 'LIVE', 'AWAITING_PAYMENT', 'OFFERED'])))).map((r) => r.id) : []);
+  const canAuction = (l: (typeof my)[number]) => l.mode === 'sale' && !!catBySlug(l.category)?.tools.includes('auctions') && !['REMOVED', 'CLOSED', 'EXPIRED'].includes(l.status) && !busyAuction.has(l.id);
   const editsAny = my.some((l) => l.edits[0] && l.edits[0].status !== 'APPROVED');
-  const show: Record<string, boolean> = { reservations: hostsStays, reviews: hostsStays, products: biz?.status === 'APPROVED', auctions: ranAuction || sp.tab === 'auctions', edits: editsAny || sp.tab === 'edits' };
+  // Food orders paid on Isoko: restaurants get an Orders tab, customers who ordered get Food orders.
+  await sweepFoodOrders();
+  const isKitchen = !!biz && biz.status === 'APPROVED' && hasTool(biz.sector, 'menu');
+  const kitchenOrders = isKitchen ? await ordersFor(biz!.id) : [];
+  const myOrders = await myFoodOrders(u.id);
+  const show: Record<string, boolean> = { orders: isKitchen, foodorders: myOrders.length > 0 || sp.tab === 'foodorders', reservations: hostsStays, reviews: hostsStays, products: biz?.status === 'APPROVED', auctions: ranAuction || sp.tab === 'auctions', edits: editsAny || sp.tab === 'edits' };
   const tabsOf = (m: Mode) => MODES[m].tabs.filter(([k]) => show[k] ?? true);
   // Tab: ?tab= wins; else ?mode= opens that mode's first tab; else hosting for people who list, using for everyone else.
   const known = modeOf(sp.tab ?? '') || sp.tab === 'settings';
@@ -88,7 +98,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           <nav id="account-tabs" aria-label={MODES[mode].label} className="flex md:flex-col gap-1 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0">
             {[...tabsOf(mode), ...SHARED].map(([k, l, i]) => (<Link key={k} href={`/account?mode=${mode}&tab=${k}`} aria-current={tab === k ? 'page' : undefined}
               className={'flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-3 text-[15px] min-h-[44px] no-underline whitespace-nowrap ' + (tab === k ? 'bg-wash font-semibold' : 'font-medium hover:bg-wash') + (k === 'settings' ? ' md:mt-3 md:border-t md:border-line md:rounded-t-none md:pt-4' : '')}>
-              <Icon name={i} size={20} sw={1.8} />{l}{k === 'reservations' && requests > 0 && <span className="ml-auto bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${requests} waiting`}>{requests}</span>}{k === 'edits' && edits.some((l) => l.edits[0].status === 'PENDING') && <span className="ml-auto bg-ink text-white rounded-full text-xs font-semibold px-2 py-0.5">{edits.filter((l) => l.edits[0].status === 'PENDING').length}</span>}</Link>))}
+              <Icon name={i} size={20} sw={1.8} />{l}{k === 'orders' && kitchenOrders.some((o) => o.status === 'PAID') && <span className="ml-auto bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5">{kitchenOrders.filter((o) => o.status === 'PAID').length}</span>}{k === 'reservations' && requests > 0 && <span className="ml-auto bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${requests} waiting`}>{requests}</span>}{k === 'edits' && edits.some((l) => l.edits[0].status === 'PENDING') && <span className="ml-auto bg-ink text-white rounded-full text-xs font-semibold px-2 py-0.5">{edits.filter((l) => l.edits[0].status === 'PENDING').length}</span>}</Link>))}
           </nav>
           <form action={logoutAction} className="hidden md:block mt-2"><button className="px-3.5 py-3 text-sm font-semibold underline min-h-[44px]">Log out</button></form>
         </aside>
@@ -98,10 +108,10 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           {note && <div role="status" className="mt-3 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm">{note}</div>}
 
           {tab === 'listings' && (<>
-            <div className="flex flex-wrap justify-between items-center gap-3 mt-1 mb-6"><h1 className="text-[32px] font-bold tracking-tight">My listings</h1><Link href="/post" className="btn btn-dark"><Icon name="plus" size={18} stroke="#fff" sw={2} />Post an ad</Link></div>
+            <div className="flex flex-wrap justify-between items-center gap-3 mt-1 mb-6"><h1 className="text-[32px] font-bold tracking-tight">My listings</h1><Link href="/post" className="btn btn-dark"><Icon name="plus" size={18} stroke="#fff" sw={2} />List an item</Link></div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4 mb-6">{[['Active listings', my.filter((l) => l.status === 'LIVE').length, 'list'], ['Views', sum('views'), 'eye'], ['Calls', sum('calls'), 'phone'], ['WhatsApp chats', sum('whatsapps'), 'chat']].map(([a, b, i]) => (
               <div key={a as string} className="card p-5"><div className="flex justify-between items-center text-sm text-mute font-medium">{a}<Icon name={i as string} size={20} /></div><div className="text-[30px] font-bold tracking-tight mt-2.5">{(b as number).toLocaleString('en-US')}</div></div>))}</div>
-            {my.length === 0 ? <div className="card p-12 text-center"><div className="text-lg font-semibold">No listings yet</div><p className="text-mute mt-2 mb-5">Post your first ad. Verification visits are free.</p><Link href="/post" className="btn btn-primary">Post an ad</Link></div> : (
+            {my.length === 0 ? <div className="card p-12 text-center"><div className="text-lg font-semibold">No listings yet</div><p className="text-mute mt-2 mb-5">List your first item. Posting is free, and so are verification visits.</p><Link href="/post" className="btn btn-primary">List for free</Link></div> : (
               <div className="card overflow-x-auto"><table className="w-full min-w-[720px] border-collapse"><thead><tr>{['Listing', 'Status', 'Views', 'Calls', 'WhatsApp', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead><tbody>{my.map((l) => { const s = LISTING_STATUS[l.status]; const promoted = l.promotedUntil && l.promotedUntil > new Date(); return (
                 <tr key={l.id}><td className="td"><div className="flex gap-3 items-center"><div className="w-12 h-12 rounded-[10px] shrink-0 flex items-center justify-center overflow-hidden" style={{ background: tintFor(l.category) }}>{l.photos[0] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={l.photos[0].url} alt="" className="w-full h-full object-cover" /> : <Icon name={catIcon(l.category)} size={22} sw={1.2} className="opacity-40" />}</div>
                   <div><Link href={`/listings/${l.ref}`} className="font-semibold no-underline hover:underline">{l.title}</Link><div className="text-xs text-mute">Ref {l.ref} · {l.district} · {rwf(l.price)} {unitLabel(l.priceUnit)}</div>{l.needsInfoNote && <div className="text-xs text-[#8C1D18] mt-1">{l.needsInfoNote}</div>}</div></div></td>
@@ -109,6 +119,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
                   <td className="td"><div className="flex gap-2 flex-wrap items-center">
                     <Link href={`/account/listings/${l.ref}`} className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[36px] flex items-center">Edit</Link>
                     {isNightlyStay(l.category, l.priceUnit) && l.status !== 'REMOVED' && <Link href={`/account/calendar/listing/${l.ref}`} className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[36px] flex items-center gap-1.5"><Icon name="calendar" size={14} />Calendar</Link>}
+                    {canAuction(l) && <Link href={`/account/listings/${l.ref}/auction`} className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[36px] flex items-center gap-1.5"><Icon name="gavel" size={14} sw={2} />Auction it</Link>}
                     {['LIVE', 'PENDING_VISIT'].includes(l.status) && <Link href={`/promote/${l.ref}`} className="border border-ink rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[36px] flex items-center">Promote</Link>}
                     {l.status === 'EXPIRED' && !l.onlineUntil && <form action={renewListing}><input type="hidden" name="ref" value={l.ref} /><button className="border border-ink rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px]">Renew</button></form>}
                     {l.status === 'LIVE' && <form action={closeListing}><input type="hidden" name="ref" value={l.ref} /><button className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px]">{l.mode === 'rent' ? 'Mark rented' : 'Mark sold'}</button></form>}
@@ -160,6 +171,14 @@ export default async function Account({ searchParams }: { searchParams: Promise<
                   <Link href={`/account/listings/${l.ref}`} className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[40px] flex items-center">{e.status === 'PENDING' ? 'View' : 'Edit again'}</Link>
                 </div>); })}</div>)}</>)}
 
+          {(tab === 'orders' || tab === 'foodorders') && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-2">{tab === 'orders' ? 'Orders' : 'Food orders'}</h1>
+            <p className="text-[15px] text-mute mb-6 max-w-[620px]">{tab === 'orders' ? `Orders paid on Isoko. Accept each one within ${FOOD.acceptMinutes} minutes: the money reaches your Mobile Money at once, less the ${FOOD.payFeePct}% fee. WhatsApp orders still go to your WhatsApp.` : 'Food you paid for on Isoko.'}</p>
+            {(tab === 'orders' ? kitchenOrders : myOrders).length === 0 ? <div className="card p-10 text-center text-mute">{tab === 'orders' ? <>No paid orders yet. Switch on <b>Pay now</b> in <Link href="/account/business/edit#food" className="underline">your food order settings</Link>.</> : 'No food orders yet.'}</div> : (
+              <div className="flex flex-col gap-3">{(tab === 'orders' ? kitchenOrders : myOrders).map((o) => { const st = FOOD_STATUS[o.status]; return (
+                <Link key={o.id} href={`/orders/${o.id}`} className={'card p-5 flex flex-wrap items-center gap-4 no-underline hover:border-ink transition ' + (o.status === 'PAID' && tab === 'orders' ? 'border-2 border-brand' : '')}>
+                  <div className="min-w-0 flex-1"><div className="font-semibold">Order {o.ref}{o.name && tab === 'orders' ? ` · ${o.name}` : ''}</div><div className="text-sm text-mute">{o.createdAt.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kigali' })} · {o.mode === 'delivery' ? `Delivery to ${o.district}` : 'Pickup'}</div></div>
+                  <div className="text-right"><div className="font-semibold">{rwf(o.total)}</div><span className={`chip chip-${st?.tone ?? 'off'}`}>{o.status === 'PAID' && tab === 'orders' ? 'Accept now' : st?.label ?? o.status}</span></div>
+                </Link>); })}</div>)}</>)}
           {tab === 'business' && <BusinessTab u={u} sp={sp} />}
           {tab === 'products' && <BusinessTab u={u} sp={sp} view="products" />}
           {tab === 'payments' && <PaymentsTab userId={u.id} />}
@@ -172,7 +191,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             <form action={updateProfile} className="card p-8 flex flex-col gap-5 max-w-[560px]">
               <div><label className="lbl" htmlFor="n">Full name</label><input id="n" name="name" defaultValue={u.name || ''} className="field" /></div>
               <div><label className="lbl">Username</label><div className="field bg-wash text-mute">@{u.username}</div></div>
-              <div><label className="lbl" htmlFor="ph">Phone</label><input id="ph" name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={u.phone ?? ''} placeholder="078 123 4567" className="field" /><div className="text-xs text-mute mt-1.5">Optional. We fill it in for you when you post an ad or pay. Never shown on your listings.</div></div>
+              <div><label className="lbl" htmlFor="ph">Phone</label><input id="ph" name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={u.phone ?? ''} placeholder="078 123 4567" className="field" /><div className="text-xs text-mute mt-1.5">Optional. We fill it in for you when you list an item or pay. Never shown on your listings.</div></div>
               <div><label className="lbl" htmlFor="e">Email</label><input id="e" name="email" type="email" defaultValue={u.email || ''} className="field" /></div>
               <div><label className="lbl" htmlFor="l">Language</label><select id="l" name="lang" defaultValue={u.lang} className="field"><option value="en">English</option><option value="rw">Kinyarwanda</option></select></div>
               <button className="btn btn-dark self-start">Save changes</button></form></>)}

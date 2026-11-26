@@ -38,6 +38,7 @@ export async function updateBusinessProfile(fd: FormData) {
     opens: time('food_opens', '08:00'), closes: time('food_closes', '22:00'), closedDays: [0, 1, 2, 3, 4, 5, 6].filter((d) => !openDays.includes(d)),
     pickup: fd.get('food_pickup') === 'on', delivery: fd.get('food_delivery') === 'on', districts: fd.getAll('food_district').map(String).filter((d) => (DISTRICTS as readonly string[]).includes(d)),
     fee: intOrNull(fd.get('food_fee')), mins: intOrNull(fd.get('food_mins')), minOrder: intOrNull(fd.get('food_min')),
+    payNow: fd.get('food_paynow') === 'on', payoutPhone: normPhone(str(fd, 'food_payout', 20)) ?? undefined,
   } : null;
   await db.update(B).set({ ...(food ? { food: JSON.stringify(food) } : {}), ...(['split', 'host_only'].includes(str(fd, 'stayFeeModel')) ? { stayFeeModel: str(fd, 'stayFeeModel') } : {}), about: str(fd, 'about', 1000), hours: str(fd, 'hours', 120), address: str(fd, 'address'), phone, logoUrl: ownImage(logo) ? logo : null, coverUrl: ownImage(cover) ? cover : null, updatedAt: new Date() }).where(eq(B.id, b.id));
   refresh(b.slug); redirect('/account?tab=business&saved=1');

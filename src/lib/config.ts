@@ -51,9 +51,17 @@ export const FOOD = {
   defaultOpens: '08:00', defaultCloses: '22:00',
   maxItems: 30,             // lines in one order
   maxQty: 50,               // of one dish
+  // "Pay now with Mobile Money" (restaurants opt in; needs PROTECT_MODE live). Glovo / Uber Eats pattern: held only
+  // until the restaurant accepts, then paid out at once less the fee. Customers pay menu prices, no extra fee.
+  payFeePct: 3, payFeeMin: 100,
+  acceptMinutes: 15,        // no answer in this time = automatic full refund
   days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
 };
 
+/** Restaurant fee on a Pay now order: a share of the food (not delivery), with a floor. */
+export const foodFee = (food: number) => Math.max(FOOD.payFeeMin, Math.round((food * FOOD.payFeePct) / 100));
+/** Stay fees for a subtotal (nights × price), same rounding as bookings.ts. */
+export const stayFees = (subtotal: number, hostOnly: boolean) => { const g = hostOnly ? 0 : Math.round((subtotal * STAY_BOOKING.guestFeePct) / 100), h = Math.round((subtotal * (hostOnly ? STAY_BOOKING.hostOnlyFeePct : STAY_BOOKING.hostFeePct)) / 100); return { guestFee: g, hostFee: h, guestPays: subtotal + g, hostGets: subtotal - h }; };
 export const RENT_UNITS = ['night', 'day', 'month']; // a product priced per night / day / month counts as "Rent"
 export const PRODUCT_UNITS = [
   { key: 'once', label: 'Per item' }, { key: 'service', label: 'Service (repair, installation, management…)' }, { key: 'piece', label: 'Per piece' }, { key: 'kg', label: 'Per kg' }, { key: 'bag', label: 'Per bag' },
@@ -169,6 +177,25 @@ export const BID_INCREMENTS: [number, number][] = [
   [2_500_000, 25_000], [5_000_000, 50_000], [10_000_000, 100_000], [25_000_000, 250_000], [50_000_000, 500_000], [Infinity, 1_000_000],
 ];
 export const bidIncrement = (price: number) => BID_INCREMENTS.find(([upTo]) => price < upTo)![1];
+/**
+ * One-tap auction setup from what the seller thinks the item is worth. Starts stay close to the worth because a young
+ * marketplace has few bidders per item (eBay's "start low" relies on dozens), so no preset can sell below 70% of it;
+ * Buy It Now stays near the worth, a price buyers will actually pay. Every preset passes the auction rules
+ * (Buy It Now at least `buyNowMinPct` above the start); the seller can still edit.
+ */
+export const AUCTION_PRESETS = [
+  { key: 'quick', label: 'Quick sale', hint: 'Starts at 70%, Buy It Now at the full price. Sells fast.', start: 0.7, reserve: null, buyNow: 1 },
+  { key: 'balanced', label: 'Balanced', hint: 'Starts at 80%; bidding can go above the price.', start: 0.8, reserve: null, buyNow: 1.1 },
+  { key: 'protect', label: 'Protect my price', hint: 'A hidden reserve: it won’t sell below 95% of the price.', start: 0.7, reserve: 0.95, buyNow: 1.1 },
+] as const;
+const nice = (n: number) => { const step = n >= 1_000_000 ? 50_000 : n >= 100_000 ? 5_000 : 1_000; return Math.max(AUCTION.minStart, Math.round(n / step) * step); };
+export function suggestTerms(worth: number, key: (typeof AUCTION_PRESETS)[number]['key']) {
+  const p = AUCTION_PRESETS.find((x) => x.key === key)!;
+  const start = nice(worth * p.start);
+  const reserve = p.reserve ? Math.max(nice(worth * p.reserve), start + 1000) : null;
+  const buyNow = p.buyNow ? Math.max(nice(worth * p.buyNow), Math.ceil((start * (1 + AUCTION.buyNowMinPct / 100)) / 1000) * 1000, reserve ?? 0) : null;
+  return { start, reserve, buyNow, days: AUCTION.defaultDays };
+}
 /** Launch offer: no auction fee on auctions started before this date (YYYY-MM-DD, Kigali). Set AUCTION_FREE_UNTIL to launch day + 90. */
 export const auctionFreeUntil = () => (/^\d{4}-\d{2}-\d{2}$/.test(process.env.AUCTION_FREE_UNTIL ?? '') ? process.env.AUCTION_FREE_UNTIL! : null);
 export const inAuctionLaunchOffer = (at: Date = new Date(), until = auctionFreeUntil()) => !!until && at < new Date(until + 'T00:00:00+02:00');

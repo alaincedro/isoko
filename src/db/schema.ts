@@ -106,6 +106,7 @@ export const payments = sqliteTable('payments', {
   id: pk(), userId: text('user_id').notNull().references(() => users.id), listingId: text('listing_id').references(() => listings.id),
   kind: text('kind').notNull(), // PREMIUM | BUSINESS | PROTECT (money held for a deal; only the fee is revenue)
   dealId: text('deal_id'), bookingId: text('booking_id'), auctionId: text('auction_id'), // AUCTION: a winner paying directly through Isoko
+  foodOrderId: text('food_order_id'), // FOOD: a restaurant order paid on Isoko (only the fee is revenue)
   days: integer('days'), tag: text('tag'), amount: integer('amount').notNull(), currency: text('currency').notNull().default('RWF'),
   method: text('method').notNull(), payerPhone: text('payer_phone'),
   status: text('status').notNull().default('PENDING'), // PENDING | PAID | FAILED | REFUNDED
@@ -293,3 +294,37 @@ export const watches = sqliteTable('auction_watches', {
 }, (t) => [primaryKey({ columns: [t.userId, t.auctionId] }), index('watch_auction').on(t.auctionId)]);
 export type Auction = typeof auctions.$inferSelect;
 export type Bid = typeof bids.$inferSelect;
+
+// ---- Isoko Messages: one conversation per item and buyer. Stays and auctions talk here until the deal is paid
+// (contact details typed before that are hidden, src/lib/messages.ts); classifieds may use it too.
+export const conversations = sqliteTable('conversations', {
+  id: pk(), itemKind: text('item_kind').notNull(), itemId: text('item_id').notNull(), // listing | product
+  buyerId: text('buyer_id').notNull().references(() => users.id), sellerId: text('seller_id').notNull().references(() => users.id),
+  title: text('title').notNull(), href: text('href').notNull(), // snapshot for the inbox
+  lastAt: ts('last_at').notNull().$defaultFn(() => new Date()), lastText: text('last_text').notNull().default(''),
+  buyerUnread: integer('buyer_unread').notNull().default(0), sellerUnread: integer('seller_unread').notNull().default(0),
+  createdAt: created(),
+}, (t) => [index('conv_buyer').on(t.buyerId), index('conv_seller').on(t.sellerId), index('conv_item').on(t.itemKind, t.itemId, t.buyerId)]);
+export const messages = sqliteTable('messages', {
+  id: pk(), conversationId: text('conversation_id').notNull().references(() => conversations.id, { onDelete: 'cascade' }),
+  senderId: text('sender_id').notNull().references(() => users.id), body: text('body').notNull(),
+  masked: integer('masked', { mode: 'boolean' }).notNull().default(false), // contact details were hidden before the deal was paid
+  createdAt: created(),
+}, (t) => [index('msg_conv').on(t.conversationId)]);
+export type Conversation = typeof conversations.$inferSelect;
+export type Message = typeof messages.$inferSelect;
+
+// ---- Food orders paid on Isoko ("Pay now with Mobile Money"). The money is held only until the restaurant accepts
+// (FOOD.acceptMinutes); then it is paid out less the fee. No answer or a decline = full refund. src/lib/foodOrders.ts.
+export const foodOrders = sqliteTable('food_orders', {
+  id: pk(), ref: text('ref').notNull().unique(), // F-123456
+  businessId: text('business_id').notNull().references(() => businesses.id), userId: text('user_id').notNull().references(() => users.id),
+  items: text('items').notNull(), // JSON [{ ref, title, price, qty }], prices from the database at order time
+  food: integer('food').notNull(), deliveryFee: integer('delivery_fee').notNull().default(0), total: integer('total').notNull(),
+  mode: text('mode').notNull(), district: text('district'), address: text('address'), name: text('name'), note: text('note'),
+  payerPhone: text('payer_phone').notNull(), method: text('method').notNull(), paymentId: text('payment_id'),
+  status: text('status').notNull().default('AWAITING_PAYMENT'), // AWAITING_PAYMENT | PAID (waiting for the restaurant) | ACCEPTED | DONE | DECLINED | EXPIRED | FAILED
+  acceptBy: ts('accept_by'), fee: integer('fee'), payout: integer('payout'), payoutStatus: text('payout_status'), payoutRef: text('payout_ref'), refundStatus: text('refund_status'),
+  createdAt: created(), updatedAt: ts('updated_at').notNull().$defaultFn(() => new Date()),
+}, (t) => [index('food_order_biz').on(t.businessId), index('food_order_user').on(t.userId)]);
+export type FoodOrder = typeof foodOrders.$inferSelect;

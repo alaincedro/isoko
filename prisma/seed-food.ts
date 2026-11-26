@@ -8,7 +8,7 @@ import type { FoodSettings } from '../src/lib/food';
  * A demo restaurant with a menu, opening hours and delivery, so Food has something to order from.
  * Owner login: ubuto (dev password). Safe to run twice. Run alone with `npx tsx prisma/seed-food.ts`.
  */
-const FOOD: FoodSettings = { opens: '07:00', closes: '23:00', closedDays: [], pickup: true, delivery: true, districts: ['Gasabo', 'Kicukiro', 'Nyarugenge'], fee: 1500, mins: 35, minOrder: 5000 };
+const FOOD: FoodSettings = { opens: '07:00', closes: '23:00', closedDays: [], pickup: true, delivery: true, districts: ['Gasabo', 'Kicukiro', 'Nyarugenge'], fee: 1500, mins: 35, minOrder: 5000, payNow: true };
 const MENU: [string, string, number, string, boolean?][] = [
   ['Meals', 'Goat brochettes with fries', 4500, 'Three skewers of grilled goat, fries and kachumbari.'],
   ['Meals', 'Isombe with rice', 4000, 'Cassava leaves cooked with peanut and palm oil, served with rice.'],

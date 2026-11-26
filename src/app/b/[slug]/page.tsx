@@ -1,4 +1,6 @@
 import { windowCond } from '@/lib/onlineWindow';
+import { payNowOn } from '@/lib/foodOrders';
+import { FOOD } from '@/lib/config';
 import { getFavIds } from '@/lib/queries';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -83,7 +85,7 @@ export default async function Storefront({ params, searchParams }: { params: Pro
         </div>
 
         {menu ? (
-          <MenuOrder slug={b.slug} name={b.name} items={menuItems} sections={menuSections} s={{ pickup: food!.pickup, delivery: food!.delivery && food!.districts.length > 0, districts: food!.districts, fee: food!.fee, mins: food!.mins, minOrder: food!.minOrder }}
+          <MenuOrder payNow={payNowOn(b) && user?.role !== 'STAFF'} loggedIn={!!user} phone={user?.phone ?? ''} acceptMinutes={FOOD.acceptMinutes} slug={b.slug} name={b.name} items={menuItems} sections={menuSections} s={{ pickup: food!.pickup, delivery: food!.delivery && food!.districts.length > 0, districts: food!.districts, fee: food!.fee, mins: food!.mins, minOrder: food!.minOrder }}
             open={isPublic && openNow!.open} openLabel={isPublic ? openNow!.label : 'Ordering opens when your page is public'} notice={sp.order} add={sp.add}>
             <div className="card p-6"><h2 className="text-lg font-semibold mb-3">Ordering</h2>
               <ul className="flex flex-col gap-2.5 text-sm">

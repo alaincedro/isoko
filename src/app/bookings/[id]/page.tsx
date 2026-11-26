@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { openConversation } from '@/lib/messages';
 import { notFound } from 'next/navigation';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
@@ -50,6 +51,14 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const gr = role === 'host' && ['REQUESTED', 'CONFIRMED'].includes(b.status) ? await guestRating(b.guestId) : null;
   const authors = revs.length ? await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username }).from(schema.users).where(inArray(schema.users.id, revs.map((r) => r.authorId))) : [];
   const authorOf = (id: string) => authors.find((a) => a.id === id) ?? { name: null, username: 'user' };
+  // Guest and host talk on Isoko; once the host has accepted (money held by Isoko), their phones show here too.
+  const chat = role !== 'staff' ? await openConversation({ kind: b.itemKind as 'listing' | 'product', id: b.itemId }, b.guestId) : null;
+  const chatHref = chat && !('error' in chat) ? `/messages/${chat.id}` : null;
+  const accepted = ['CONFIRMED', 'DISPUTED', 'COMPLETED'].includes(b.status);
+  const otherPhone = !accepted || role === 'staff' ? null : role === 'guest'
+    ? (b.itemKind === 'listing' ? (await db.select({ p: schema.listings.contactPhone }).from(schema.listings).where(eq(schema.listings.id, b.itemId)).limit(1))[0]?.p
+      : (await db.select({ p: schema.businesses.phone }).from(schema.products).innerJoin(schema.businesses, eq(schema.businesses.id, schema.products.businessId)).where(eq(schema.products.id, b.itemId)).limit(1))[0]?.p) ?? null
+    : b.guestPhone;
   const btn = 'btn !min-h-[44px]';
   const row = (a: string, v: string, strong = false) => <div className={'flex justify-between gap-4 ' + (strong ? 'font-semibold border-t border-line pt-3 mt-1' : '')}><span>{a}</span><span>{v}</span></div>;
   return (
@@ -62,6 +71,10 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {sp.error === 'payout' && <div role="alert" className="mt-4 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Choose MTN MoMo or Airtel Money and enter a valid number to receive the money.</div>}
       {sp.error === 'reason' && <div role="alert" className="mt-4 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Tell us what is wrong in a sentence or two.</div>}
 
+      {chatHref && <div className="mt-4 card p-4 flex flex-wrap items-center gap-3 justify-between">
+        <span className="text-sm">{otherPhone ? <><b>{role === 'guest' ? 'Host' : 'Guest'}:</b> contact details are unlocked for this stay.</> : <>Questions? Message the {role === 'guest' ? 'host' : 'guest'} on Isoko. Phone numbers unlock once the booking is accepted.</>}</span>
+        <span className="flex flex-wrap gap-2"><Link href={chatHref} className="btn btn-outline !min-h-[40px]"><Icon name="chat" size={16} sw={2} />Message</Link>
+          {otherPhone && <><a href={`tel:${otherPhone}`} className="btn btn-outline !min-h-[40px]"><Icon name="phone" size={16} sw={2} />Call</a><a href={`https://wa.me/${otherPhone.replace(/\D/g, '')}`} className="btn btn-outline !min-h-[40px]">WhatsApp</a></>}</span></div>}
       <div className="grid md:grid-cols-[1fr_340px] gap-8 mt-6 items-start">
         <div className="flex flex-col gap-6 min-w-0">
           <section className="card p-6">

@@ -2,7 +2,10 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getUser, requireCustomer } from '@/lib/session';
-import { acceptOffer, buyNow, declineOffer, getAuction, payAuction, placeBid, relist, sellerConfirmPaid, toggleWatch } from '@/lib/auctions';
+import { and, eq } from 'drizzle-orm';
+import { db, schema } from '@/lib/db';
+import { catBySlug, loadCatalog } from '@/lib/catalog';
+import { acceptOffer, auctionFor, buyNow, createAuction, declineOffer, getAuction, parseTerms, payAuction, placeBid, relist, sellerConfirmPaid, termsProblem, toggleWatch, type Terms } from '@/lib/auctions';
 import { PRICING } from '@/lib/config';
 import { normPhone, rwf } from '@/lib/util';
 
@@ -73,4 +76,21 @@ export async function relistAction(fd: FormData) {
   const { u, a } = await mine(fd);
   const n = await relist(a, u.id);
   redirect(n ? `/auctions/${n.id}?relisted=1` : `/account?mode=hosting&tab=auctions&error=relist`);
+}
+
+/** "Auction it" on a listing you already posted (for sale, in a category with the Auctions tool, no auction under way). */
+export async function auctionListingAction(fd: FormData) {
+  const ref = str(fd, 'ref', 20);
+  const u = await requireCustomer(`/account/listings/${ref}/auction`);
+  await loadCatalog();
+  const [l] = await db.select().from(schema.listings).where(and(eq(schema.listings.ref, ref), eq(schema.listings.ownerId, u.id))).limit(1);
+  if (!l || l.mode !== 'sale' || !catBySlug(l.category)?.tools.includes('auctions') || ['REMOVED', 'CLOSED', 'EXPIRED'].includes(l.status)) redirect('/account?mode=hosting&tab=listings');
+  const open = await auctionFor('listing', l.id);
+  if (open && ['SCHEDULED', 'LIVE', 'AWAITING_PAYMENT', 'OFFERED'].includes(open.status)) redirect(`/auctions/${open.id}`);
+  const t = parseTerms(fd), why = termsProblem(t);
+  if (why) redirect(`/account/listings/${ref}/auction?error=${encodeURIComponent(why)}`);
+  const live = l.status === 'LIVE' && (!l.expiresAt || l.expiresAt > new Date());
+  const a = await createAuction({ kind: 'listing', id: l.id, ref: l.ref, title: l.title, sellerId: u.id, category: l.category, href: `/listings/${l.ref}`, live, sellerPhone: l.contactPhone }, t as Terms);
+  revalidatePath('/account');
+  redirect(`/auctions/${a.id}`);
 }
