@@ -8,3 +8,4 @@ public/uploads/*
 uploads/*
 !uploads/.gitkeep
 .DS_Store
+build.db

@@ -1,0 +1,41 @@
+# Render Blueprint for the Isoko demo at https://demo.crt.rw
+# One Node web service with a persistent disk for the SQLite database and uploaded photos/documents.
+# First start seeds the demo data; later restarts keep it (prisma/boot.ts). Set DEMO_RESEED=1 once to wipe and reseed.
+services:
+  - type: web
+    name: isoko-demo
+    runtime: node
+    plan: starter            # needs a paid plan: free services can't keep a disk
+    region: frankfurt        # closest Render region to Rwanda
+    buildCommand: npm ci && DATABASE_URL=file:./build.db npm run build   # the disk is not attached while building
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    disk:
+      name: isoko-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        value: file:/var/data/isoko.db
+      - key: UPLOAD_DIR
+        value: /var/data/uploads
+      - key: SITE_URL
+        value: https://demo.crt.rw
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CRON_SECRET
+        generateValue: true
+      - key: PAYMENTS_WEBHOOK_SECRET
+        generateValue: true
+      - key: DEMO_PASSWORD     # one shared password for testers; you type it in the Render dashboard
+        sync: false
+      - key: PAYMENTS_PROVIDER # mock gateway: payments approve instantly, no real money
+        value: mock
+      - key: PROTECT_MODE      # live = bookings, auctions, Protect and Pay now work on the mock gateway
+        value: live
+      - key: SMS_PROVIDER      # console = texts are written to the logs, not sent
+        value: console
+      - key: WHATSAPP_NUMBER
+        value: "250780000000"
