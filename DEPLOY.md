@@ -18,7 +18,7 @@ to about 4.5 MB per file (photos are shrunk in the browser first; large PDFs may
 
 ## 2. Site on Vercel
 1. Sign up at vercel.com with GitHub (Hobby). Allow access to the `isoko` repository only.
-2. **Add New › Project**, import `alaincedro/isoko`. Framework: Next.js (detected). Leave the build settings as they are.
+2. **Add New › Project**, import `alaincedro/isoko`. Framework: Next.js (detected). Leave the build settings as they are; `vercel.json` runs the site in Frankfurt, next to the database.
 3. Before **Deploy**, open **Environment Variables** and add:
 
 | Name | Value |
