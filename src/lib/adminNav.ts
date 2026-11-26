@@ -17,6 +17,7 @@ export const ADMIN_NAV = [
   { href: '/admin/people', label: 'Users & agents', icon: 'users', group: 'People', roles: [] },
   { href: '/admin/requests', label: 'Requests', icon: 'chat', group: 'People', roles: ['CALLCENTRE'] },
   { href: '/admin/settings', label: 'Settings', icon: 'sliders', group: 'Settings', roles: [] },
+  { href: '/admin/guide', label: 'Staff guide', icon: 'list', group: 'Settings', roles: ['VERIFIER', 'CALLCENTRE', 'FINANCE'] },
 ] as const;
 
 export const rolesFor = (href: string): string[] => [...(ADMIN_NAV.find((n) => n.href === href)?.roles ?? [])];

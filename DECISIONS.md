@@ -182,3 +182,6 @@ ADMIN (all), VERIFIER (visits, listings, reports), CALLCENTRE (requests), FINANC
 
 ## Pricing page (26 Nov 2026)
 - **`/pricing`, "What Isoko costs"**: every fee by who pays (buyers and guests, sellers hosts and businesses), a fee calculator (auction, stay, food Pay now, Isoko Protect) using the same formulas as checkout (`auctionFee`, `stayFees`, `foodFee`, `protectFee` in config), and a short FAQ. All numbers come from config. Linked from the footer (Support), Help, the posting page and the auction fee note ("See all fees"). Benchmarks: eBay Selling fees, Airbnb Service fees, Etsy Fees & payments.
+
+## Manual (26 Nov 2026)
+- **The manual lives in the site**, so it is always online with it and always matches the numbers: the public guide **How Isoko works** (`/guide`: getting started, finding, contacting and Messages, Isoko Protect, stays, auctions, food, selling, auctions for sellers, hosting, business stores, restaurants, agents, fees) and the **Staff guide** (`/admin/guide`, in the admin sidebar under Settings: roles, Trust, Money, Catalogue and settings, running the platform). Content in `src/content/guide.ts`, numbers from config. Linked from the header menu, footer and Help.

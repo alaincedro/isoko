@@ -70,6 +70,7 @@ export async function Header({ space, search }: { active?: string; space?: Space
               {user.agent?.status === 'APPROVED' ? <Link href="/agent" className={item}>Agent dashboard</Link> : <Link href="/agents" className={item}>Become an agent</Link>}
               {hr}
               <Link href="/account?tab=settings" className={item}>Profile &amp; settings</Link>
+              <Link href="/guide" className={item}>How Isoko works</Link>
               <Link href="/help" className={item}>{t('help')}</Link>
               <form action={logoutAction}><button className={item + ' w-full text-left'}>Log out</button></form>
             </>) : (<>
@@ -80,6 +81,7 @@ export async function Header({ space, search }: { active?: string; space?: Space
               <Link href="/businesses" className={item}>{t('businesses')}</Link>
               <Link href="/agents" className={item}>Become an agent</Link>
               <Link href="/request" className={item}>{t('request')}</Link>
+              <Link href="/guide" className={item}>How Isoko works</Link>
               <Link href="/help" className={item}>{t('help')}</Link>
             </>)}
           </HeaderMenu>
@@ -103,7 +105,7 @@ export function Footer() {
       <div className="max-w-[1280px] mx-auto grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-8">
         {col('Explore', [...SPACES.map((x) => [spaceHref(x.key), x.label] as [string, string]), ['/businesses', 'Businesses']])}
         {col('Sell or rent out', [['/post', 'List for free'], ['/post?format=auction', 'Start an auction'], ['/businesses/new', 'Open a business store'], ['/account?mode=hosting&tab=listings', 'Promote a listing'], ['/agents', 'Become an agent']])}
-        {col('Support', [['/request', 'Request an item'], ['/pricing', 'What Isoko costs'], ['/help', 'Help centre'], ['/account', 'My account']])}
+        {col('Support', [['/request', 'Request an item'], ['/pricing', 'What Isoko costs'], ['/guide', 'How Isoko works'], ['/help', 'Help centre'], ['/account', 'My account']])}
         <div><div className="font-semibold text-sm mb-3">Visit us</div><div className="text-sm text-[#484848] leading-relaxed">Kigali, Rwanda<br />Mon–Sat · 08:00–19:00</div></div>
       </div>
       <div className="max-w-[1280px] mx-auto mt-8 pt-6 border-t border-line flex flex-wrap justify-between gap-3 text-sm text-mute">
