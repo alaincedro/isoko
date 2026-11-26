@@ -1,9 +1,7 @@
-import { mkdir, writeFile } from 'fs/promises';
-import path from 'path';
 import { randomUUID } from 'crypto';
 import sharp from 'sharp';
 import { getUser } from '@/lib/session';
-import { UPLOAD_DIR } from '@/lib/uploads';
+import { saveFile } from '@/lib/uploads';
 
 export const runtime = 'nodejs';
 const MAX = 15 * 1024 * 1024;
@@ -28,8 +26,6 @@ export async function POST(req: Request) {
     catch { return Response.json({ error: 'Upload a PDF or a clear photo (JPG, PNG, WebP).' }, { status: 400 }); }
     name = `${id}.jpg`;
   }
-  const dir = path.join(UPLOAD_DIR, 'private');
-  await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, name), out);
+  await saveFile('private', name, out, name.endsWith('.pdf') ? 'application/pdf' : 'image/jpeg');
   return Response.json({ name });
 }

@@ -50,7 +50,7 @@ if (process.argv[1]?.endsWith('seed-reviews.ts')) {
   (async () => {
     const { createClient } = await import('@libsql/client');
     const { drizzle } = await import('drizzle-orm/libsql');
-    await seedStayReviews(drizzle(createClient({ url: process.env.DATABASE_URL || 'file:./dev.db' }), { schema: s }));
+    await seedStayReviews(drizzle(createClient({ url: process.env.DATABASE_URL || 'file:./dev.db', authToken: process.env.DATABASE_AUTH_TOKEN }), { schema: s }));
     console.log('Demo stays and reviews added.');
   })();
 }

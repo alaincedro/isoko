@@ -185,3 +185,8 @@ ADMIN (all), VERIFIER (visits, listings, reports), CALLCENTRE (requests), FINANC
 
 ## Manual (26 Nov 2026)
 - **The manual lives in the site**, so it is always online with it and always matches the numbers: the public guide **How Isoko works** (`/guide`: getting started, finding, contacting and Messages, Isoko Protect, stays, auctions, food, selling, auctions for sellers, hosting, business stores, restaurants, agents, fees) and the **Staff guide** (`/admin/guide`, in the admin sidebar under Settings: roles, Trust, Money, Catalogue and settings, running the platform). Content in `src/content/guide.ts`, numbers from config. Linked from the header menu, footer and Help.
+
+## Hosting the demo for free (26 Nov 2026)
+- Alain asked for no paid services. The demo at demo.crt.rw runs on **Vercel Hobby** (site), **Turso free** (database) and **cron-job.org** (5-minute timer), all signed in with GitHub and no card; Cloudflare points `demo.crt.rw` at Vercel. Render was dropped (a disk needs a paid plan). Steps in DEPLOY.md.
+- Photos and business documents can be stored in the database (`files` table) with `FILE_STORE=db`, since free hosting has no lasting disk; without it they stay on disk under `UPLOAD_DIR` (`src/lib/uploads.ts`).
+- `npm run vercel-build` updates the tables, seeds demo data on the first deploy only (`prisma/boot.ts`), then builds. `drizzle.config.ts` and the seed scripts use `DATABASE_AUTH_TOKEN` for Turso.

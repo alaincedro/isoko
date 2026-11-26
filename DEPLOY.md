@@ -1,45 +1,60 @@
-# Putting Isoko online at demo.crt.rw
+# Putting Isoko online at demo.crt.rw (free)
 
-Isoko needs a server that keeps running (not static hosting like GitHub Pages), a database file and a disk for photos.
-This sets it up on **Render** with one web service and a 1 GB disk, defined in `render.yaml`. Payments run on the mock
-gateway (no real money), texts are written to the logs, and one shared password keeps the demo private.
+GitHub Pages can only serve fixed files, so Isoko runs on free services that all sign in with GitHub and need no card:
+- **Vercel** (Hobby plan) runs the site and redeploys on every `git push`.
+- **Turso** (free plan) holds the database. Photos and business documents are stored in it too (`FILE_STORE=db`),
+  because free hosting has no lasting disk.
+- **cron-job.org** (free) runs the 5-minute timer. **Cloudflare** (already used for crt.rw) points `demo.crt.rw` at Vercel.
 
-Cost: Render Starter web service (about US$7 a month) plus the disk (about US$0.25 per GB a month). Check render.com/pricing.
+Payments run on the mock gateway (no real money), texts go to the logs, and one shared password keeps the demo private.
+Each deploy creates or updates the database tables and, the first time only, loads the demo data (`vercel-build` in
+package.json). Limits of the free plans: Vercel Hobby is for non-commercial use (fine for a demo) and accepts uploads up
+to about 4.5 MB per file (photos are shrunk in the browser first; large PDFs may be refused).
 
-## 1. Put the code on GitHub (private)
-1. On github.com, create a **private** repository named `isoko` (no README, no .gitignore).
-2. In Terminal, in the isoko folder:
-   ```
-   git remote add origin https://github.com/<your-account>/isoko.git
-   git push -u origin main
-   ```
-   The database, `.env` and uploads are not pushed (they're in `.gitignore`).
+## 1. Database on Turso
+1. Sign up at turso.tech with GitHub.
+2. Create a database named `isoko`, in the location closest to Rwanda (e.g. Frankfurt).
+3. On the database page, copy its **URL** (starts with `libsql://`) and create a **token** (read & write). Keep both for step 2.
 
-## 2. Create the service on Render
-1. Sign up at render.com with your GitHub account and allow it to see the `isoko` repository.
-2. **New › Blueprint**, pick the `isoko` repository. Render reads `render.yaml` and shows one web service, `isoko-demo`, with a disk.
-3. When it asks for **DEMO_PASSWORD**, type the password testers will use. Add a payment card when asked.
-4. Click **Apply**. The first deploy takes a few minutes; the first start creates the database and seeds the demo data.
-5. When it shows **Live**, open the `…onrender.com` address, enter any username and the demo password, and check the site.
+## 2. Site on Vercel
+1. Sign up at vercel.com with GitHub (Hobby). Allow access to the `isoko` repository only.
+2. **Add New › Project**, import `alaincedro/isoko`. Framework: Next.js (detected). Leave the build settings as they are.
+3. Before **Deploy**, open **Environment Variables** and add:
 
-## 3. Point demo.crt.rw at it (Cloudflare)
-1. Render › `isoko-demo` › **Settings › Custom Domains › Add** `demo.crt.rw`. Render shows a target like `isoko-demo.onrender.com`.
-2. Cloudflare › crt.rw › **DNS › Add record**: type `CNAME`, name `demo`, target the Render address, **Proxy status: DNS only** (grey cloud).
-3. Back in Render, click **Verify**. The certificate is issued within minutes. Then open https://demo.crt.rw.
-   (You can switch the Cloudflare record to Proxied later; if you do, set SSL/TLS to **Full (strict)**.)
+| Name | Value |
+|---|---|
+| `DATABASE_URL` | the Turso URL (`libsql://…`) |
+| `DATABASE_AUTH_TOKEN` | the Turso token |
+| `FILE_STORE` | `db` |
+| `SESSION_SECRET` | a long random string (Terminal: `openssl rand -hex 32`) |
+| `CRON_SECRET` | another random string (same command) |
+| `PAYMENTS_WEBHOOK_SECRET` | another random string |
+| `DEMO_PASSWORD` | the password testers will type |
+| `PAYMENTS_PROVIDER` | `mock` |
+| `PROTECT_MODE` | `live` |
+| `SMS_PROVIDER` | `console` |
+| `SITE_URL` | `https://demo.crt.rw` |
+| `WHATSAPP_NUMBER` | `250780000000` |
 
-## 4. Run the timers every 5 minutes
-Refunds for unanswered bookings, deals and food orders, host payouts and auction endings run from one URL.
-1. Render › `isoko-demo` › **Environment**: copy the value of `CRON_SECRET`.
-2. At cron-job.org (free), create a job: URL `https://demo.crt.rw/api/cron/protect`, method **POST**, every **5 minutes**,
-   header `Authorization` = `Bearer <CRON_SECRET>`.
+4. Click **Deploy**. The first build creates the tables and loads the demo data (a few minutes).
+5. Open the `…vercel.app` address, type any username and the demo password, and check the site.
+
+## 3. demo.crt.rw (Cloudflare)
+1. Vercel › project › **Settings › Domains › Add** `demo.crt.rw`. Vercel shows the record to add (a CNAME, usually `cname.vercel-dns.com`).
+2. Cloudflare › crt.rw › **DNS › Add record**: type `CNAME`, name `demo`, target as Vercel says, **Proxy status: DNS only** (grey cloud).
+3. Vercel checks the record and issues the certificate within minutes. Open https://demo.crt.rw.
+
+## 4. Timer every 5 minutes
+Refunds for unanswered bookings, deals and food orders, host payouts and auction endings run from one address.
+At cron-job.org (free), create a job: URL `https://demo.crt.rw/api/cron/protect`, method **POST**, every **5 minutes**,
+header `Authorization` = `Bearer <your CRON_SECRET>`.
 
 ## 5. Use it
 - Logins (password `isoko-dev-2026`): `admin` (staff), `eric` and `aline` (buyers and sellers), `techhub` (store), `ubuto` (restaurant), `lakeview` (hotel).
 - Guide: https://demo.crt.rw/guide · Staff guide: https://demo.crt.rw/admin/guide · Fees: https://demo.crt.rw/pricing
-- Updating: push to GitHub (`git push`) and Render redeploys by itself. The data on the disk is kept.
-- Start again from fresh demo data: add `DEMO_RESEED=1` in Render › Environment, redeploy once, then remove it.
+- Updating: `git push`; Vercel redeploys by itself and the data in Turso is kept.
+- Start again from fresh demo data: add `DEMO_RESEED` = `1` in Vercel's environment variables, redeploy once, then remove it.
 
 ## Before real customers (not for the demo)
-Licensed Mobile Money gateway in `src/lib/payments.ts`, a real SMS provider in `src/lib/sms.ts`, a strong `SESSION_SECRET`
-(Render generates one), the final legal texts, and remove `DEMO_PASSWORD`. See README.md and DECISIONS.md.
+Licensed Mobile Money gateway (`src/lib/payments.ts`), a real SMS provider (`src/lib/sms.ts`), file storage on a proper
+object store for larger volumes, final legal texts, a paid plan that allows commercial use, and remove `DEMO_PASSWORD`.

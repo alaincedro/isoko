@@ -8,7 +8,7 @@ import { seedStayReviews } from './seed-reviews';
 import { seedAuctions } from './seed-auctions';
 import { seedFood } from './seed-food';
 const DEV_PASSWORD = 'isoko-dev-2026';
-const db = drizzle(createClient({ url: process.env.DATABASE_URL || 'file:./dev.db' }), { schema: s });
+const db = drizzle(createClient({ url: process.env.DATABASE_URL || 'file:./dev.db', authToken: process.env.DATABASE_AUTH_TOKEN }), { schema: s });
 const day = 86400000;
 const first = async <T,>(p: Promise<T[]>) => (await p)[0];
 

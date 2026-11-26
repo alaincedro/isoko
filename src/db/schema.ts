@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, primaryKey, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, blob, primaryKey, index, uniqueIndex } from 'drizzle-orm/sqlite-core';
 import { relations } from 'drizzle-orm';
 
 const pk = () => text('id').primaryKey().$defaultFn(() => crypto.randomUUID());
@@ -328,3 +328,8 @@ export const foodOrders = sqliteTable('food_orders', {
   createdAt: created(), updatedAt: ts('updated_at').notNull().$defaultFn(() => new Date()),
 }, (t) => [index('food_order_biz').on(t.businessId), index('food_order_user').on(t.userId)]);
 export type FoodOrder = typeof foodOrders.$inferSelect;
+
+// Uploaded photos and business documents when FILE_STORE=db (free hosting without a disk). name = "public/<file>" or "private/<file>".
+export const files = sqliteTable('files', {
+  name: text('name').primaryKey(), type: text('type').notNull(), data: blob('data', { mode: 'buffer' }).notNull(), createdAt: created(),
+});

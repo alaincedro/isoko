@@ -6,6 +6,7 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p ${PORT:-3000}",
+    "vercel-build": "drizzle-kit push --force && tsx prisma/boot.ts && next build",
     "start:prod": "drizzle-kit push --force && tsx prisma/boot.ts && next start -p ${PORT:-3000}",
     "db:push": "drizzle-kit push --force",
     "db:seed": "tsx prisma/seed.ts",
