@@ -1,7 +1,7 @@
 'use server';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
-import { requireUser } from '@/lib/session';
+import { requireCustomer } from '@/lib/session';
 import { MAX_GUESTS, PRICING, REVIEWS, REVIEW_CATEGORIES, protectMode } from '@/lib/config';
 import { respondToReview, submitReview } from '@/lib/reviews';
 import { normPhone } from '@/lib/util';
@@ -14,7 +14,7 @@ export async function bookStay(fd: FormData) {
   const kind = str(fd, 'kind', 10), ref = str(fd, 'ref', 20);
   const q = parseStay({ checkin: str(fd, 'checkin', 10), checkout: str(fd, 'checkout', 10), guests: str(fd, 'guests', 3) });
   const here = `/stays/book?kind=${kind}&ref=${ref}&checkin=${q.checkin ?? ''}&checkout=${q.checkout ?? ''}&guests=${q.guests ?? 1}`;
-  const u = await requireUser(here);
+  const u = await requireCustomer(here);
   const back = (e: string): never => redirect(`${here}&error=${e}`);
   if (protectMode() !== 'live') back('off');
   const item = await loadStayItem(kind, ref);
@@ -30,7 +30,7 @@ export async function bookStay(fd: FormData) {
 }
 
 async function load(fd: FormData) {
-  const u = await requireUser('/account?tab=trips');
+  const u = await requireCustomer('/account?tab=trips');
   const b = await getBooking(str(fd, 'id', 60));
   if (!b) redirect('/account?tab=trips');
   return { b, role: b.guestId === u.id ? 'guest' : b.hostId === u.id ? 'host' : null } as const;
@@ -57,7 +57,7 @@ export async function guestReport(fd: FormData) {
 
 // ---- reviews
 export async function writeReview(fd: FormData) {
-  const u = await requireUser('/account?tab=trips');
+  const u = await requireCustomer('/account?tab=trips');
   const b = await getBooking(str(fd, 'id', 60));
   if (!b) redirect('/account?tab=trips');
   const by = b.guestId === u.id ? 'guest' : b.hostId === u.id ? 'host' : null;
@@ -76,7 +76,7 @@ export async function writeReview(fd: FormData) {
   redirect(`/bookings/${b.id}?done=${'published' in r && r.published ? 'review-published' : 'review-waiting'}`);
 }
 export async function replyToReview(fd: FormData) {
-  const u = await requireUser('/account?mode=hosting&tab=reviews');
+  const u = await requireCustomer('/account?mode=hosting&tab=reviews');
   const text = str(fd, 'response', 500);
   const back = str(fd, 'back', 200).startsWith('/') ? str(fd, 'back', 200) : '/account?mode=hosting&tab=reviews';
   if (text.length >= 2) await respondToReview(str(fd, 'id', 60), u.id, text);

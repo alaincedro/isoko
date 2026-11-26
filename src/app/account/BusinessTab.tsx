@@ -5,10 +5,10 @@ import { Icon } from '@/components/Icon';
 import { ProductThumb } from '@/components/ProductCard';
 import { ConfirmButton } from '@/components/AdminClient';
 import { myBusiness, productAllowance } from '@/lib/business';
-import { catLabel } from '@/lib/catalog';
+import { catLabel, toolsOf } from '@/lib/catalog';
 import { isNightlyStay } from "@/lib/stays";
 import { Countdown } from '@/components/Countdown';
-import { BUSINESS_STATUS, POLICY, PRICING } from '@/lib/config';
+import { BUSINESS_STATUS, BUSINESS_TOOLS, POLICY, PRICING } from '@/lib/config';
 import { rwf, unitLabel } from '@/lib/util';
 import type { User } from '@/db/schema';
 import { buyBusinessPlan } from '../promote/actions';
@@ -65,6 +65,8 @@ export async function BusinessTab({ u, sp, view = 'store' }: { u: User; sp: { er
     <div className="grid grid-cols-[repeat(auto-fit,minmax(170px,1fr))] gap-4 mb-6">{tiles.map(([a, v, i]) => (
       <div key={a} className="card p-5"><div className="flex justify-between items-center text-sm text-mute font-medium">{a}<Icon name={i} size={20} /></div><div className="text-[28px] font-bold tracking-tight mt-2">{typeof v === 'number' ? v.toLocaleString('en-US') : v}</div></div>))}</div>
 
+    <ToolsCard sector={b.sector} />
+
     <div className="flex items-center justify-between gap-3 mb-3"><h2 className="text-xl font-semibold">Products</h2><Link href="/account?tab=products" className="text-sm font-semibold underline">Manage products</Link></div>
     <ProductTable products={products.slice(0, 5)} slug={b.slug} />
 
@@ -72,6 +74,24 @@ export async function BusinessTab({ u, sp, view = 'store' }: { u: User; sp: { er
       <div className="grid sm:grid-cols-2 gap-3"><select name="method" className="field" aria-label="Payment method">{PRICING.methods.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select><input name="phone" defaultValue={u.phone ?? ''} className="field" aria-label="Mobile Money number" placeholder="Mobile Money number" /></div>
       <button className="btn btn-primary self-start">Pay {rwf(PRICING.businessYear)}</button></form>}
   </>);
+}
+
+/** What this business can do, from its main category's business tools (set by Isoko in Admin → Categories). */
+function ToolsCard({ sector }: { sector: string }) {
+  const tools = toolsOf(sector);
+  const links: Record<string, [string, string]> = { stays: ['/account?mode=hosting&tab=reservations', 'Reservations'], auctions: ['/account?mode=hosting&tab=auctions', 'My auctions'], rentals: ['/account/business/products/new', 'Add a rental'], bulk: ['/account/business/products/new', 'Add a product'] };
+  return (
+    <section id="tools" className="card p-6 mb-6 scroll-mt-4">
+      <h2 className="text-xl font-semibold">Your tools</h2>
+      <p className="text-sm text-mute mt-1 mb-4">Set for {catLabel(sector).toLowerCase()} businesses on Isoko. Every store can list products at a fixed price per item. Need something else? <Link href="/help" className="underline">Ask our team</Link>.</p>
+      <ul className="grid sm:grid-cols-2 gap-3">{[...BUSINESS_TOOLS].sort((x, y) => Number(tools.includes(y.key)) - Number(tools.includes(x.key))).map((t) => { const on = tools.includes(t.key); return (
+        <li key={t.key} className={'rounded-xl border p-4 flex gap-3 ' + (on ? 'border-line' : 'border-dashed border-line opacity-60')}>
+          <Icon name={t.icon} size={22} className="mt-0.5" />
+          <div className="min-w-0 flex-1"><div className="font-semibold flex items-center gap-2 flex-wrap">{t.label}<span className={'chip ' + (on ? 'chip-live' : 'chip-off')}>{on ? 'Included' : 'Not for your sector'}</span></div>
+            <div className="text-sm text-mute mt-0.5">{t.hint}</div>
+            {on && links[t.key] && <Link href={links[t.key][0]} className="text-sm font-semibold underline mt-1.5 inline-flex min-h-[32px] items-center">{links[t.key][1]}</Link>}</div>
+        </li>); })}</ul>
+    </section>);
 }
 
 type ProductRow = typeof schema.products.$inferSelect;

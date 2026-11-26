@@ -33,3 +33,9 @@ export async function requireStaff(roles: string[] = ['ADMIN','VERIFIER','CALLCE
   if (u.role !== 'STAFF' || !u.staffRole || (u.staffRole !== 'ADMIN' && !roles.includes(u.staffRole))) redirect('/');
   return u;
 }
+/** Buying, selling, bidding and booking are for customers only: staff accounts are sent back to the admin console. */
+export async function requireCustomer(next = '/account') {
+  const u = await requireUser(next);
+  if (u.role === 'STAFF') redirect('/admin');
+  return u;
+}

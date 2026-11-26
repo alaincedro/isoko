@@ -11,7 +11,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (await getUser()) redirect(next);
   return (
     <>
-      <header className="flex items-center justify-between px-5 md:px-10 py-4 border-b border-[#EBEBEB]"><Logo /><Link href="/" className="text-sm font-semibold px-3.5 py-3 no-underline">Back to listings</Link></header>
+      <header className="bg-brand flex items-center justify-between px-5 md:px-10 py-4"><Logo light /><Link href="/" className="text-sm font-semibold text-white px-3.5 py-3 rounded-full hover:bg-white/15 no-underline">Back to listings</Link></header>
       <main className="max-w-[1100px] mx-auto px-5 md:px-10 py-14 flex flex-wrap gap-12 items-center justify-center">
         <section className="flex-[0_1_480px] min-w-[300px] border border-line rounded-3xl shadow-card overflow-hidden">
           <div className="p-5 text-center border-b border-line font-semibold">Log in or sign up</div>

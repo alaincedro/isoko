@@ -1,6 +1,6 @@
 import { randomInt } from 'crypto';
 export const rwf = (n?: number | null) => (n == null ? 'Price on request' : 'RWF ' + n.toLocaleString('en-US'));
-const UNITS: Record<string, string> = { month: '/ month', day: '/ day', night: '/ night', piece: '/ piece', kg: '/ kg', bag: '/ bag', sqm: '/ m²', plate: '/ plate' };
+const UNITS: Record<string, string> = { month: '/ month', day: '/ day', night: '/ night', piece: '/ piece', kg: '/ kg', bag: '/ bag', sqm: '/ m²', plate: '/ plate', service: '' };
 export const unitLabel = (u: string) => UNITS[u] ?? '';
 export const slugify = (s: string) => s.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'business';
 export const newProductRef = () => 'P-' + randomInt(10000, 999999);

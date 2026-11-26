@@ -6,7 +6,7 @@ import { LEGAL_DATE, LEGAL_DOCS, LEGAL_VERSION } from '@/content/legal';
 export const metadata = { title: 'Legal · Isoko' };
 export default function Legal() {
   return (
-    <Shell><main className="max-w-[880px] mx-auto px-5 md:px-10 pt-10 pb-16">
+    <Shell staffView><main className="max-w-[880px] mx-auto px-5 md:px-10 pt-10 pb-16">
       <h1 className="text-[36px] font-bold tracking-tight">Legal</h1>
       <p className="text-lg text-[#484848] mt-2">The rules for using Isoko, how we handle your data, and how protected payments work.</p>
       <div role="note" className="rounded-2xl bg-[#FFF1D6] text-[#5C3A00] px-5 py-4 flex gap-3 items-start mt-6 text-sm leading-relaxed"><Icon name="info" size={20} className="shrink-0 mt-0.5" /><span><b>Drafts for review, not yet in force.</b> {LEGAL_VERSION} · {LEGAL_DATE}. To be reviewed by a Rwandan lawyer before launch.</span></div>

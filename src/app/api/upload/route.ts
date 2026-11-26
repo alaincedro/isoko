@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto';
 import sharp from 'sharp';
 import { getUser } from '@/lib/session';
 import { POLICY } from '@/lib/config';
+import { UPLOAD_DIR } from '@/lib/uploads';
 
 export const runtime = 'nodejs';
 
@@ -38,7 +39,7 @@ export async function POST(req: Request) {
   }
 
   const id = randomUUID();
-  const dir = path.join(process.cwd(), 'uploads');
+  const dir = UPLOAD_DIR;
   await mkdir(dir, { recursive: true }); // folder may not exist on a fresh checkout
   await Promise.all([writeFile(path.join(dir, `${id}.webp`), full), writeFile(path.join(dir, `${id}-sm.webp`), thumb)]);
   return Response.json({ url: `/api/img/${id}.webp` });

@@ -5,8 +5,9 @@ import { Icon } from '@/components/Icon';
 import { PhotoUploader } from '@/components/Uploaders';
 import { requireUser } from '@/lib/session';
 import { myBusiness } from '@/lib/business';
-import { STAY_FEE_MODELS } from '@/lib/config';
-import { loadCatalog, spaceOf } from '@/lib/catalog';
+import { DISTRICTS, FOOD, STAY_FEE_MODELS } from '@/lib/config';
+import { foodOf } from '@/lib/food';
+import { hasTool, loadCatalog, spaceOf } from '@/lib/catalog';
 import { updateBusinessProfile } from '../actions';
 
 export default async function EditBusiness({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -37,6 +38,22 @@ export default async function EditBusiness({ searchParams }: { searchParams: Pro
           <div className="flex flex-col gap-3">{STAY_FEE_MODELS.map((m) => (
             <label key={m.key} className="flex items-start gap-3 rounded-xl border border-line p-4 cursor-pointer has-[:checked]:border-ink has-[:checked]:border-2"><input type="radio" name="stayFeeModel" value={m.key} defaultChecked={b.stayFeeModel === m.key} className="mt-1 w-5 h-5 accent-[#222]" /><span><span className="block font-semibold">{m.label}</span><span className="block text-sm text-mute">{m.hint}</span></span></label>))}</div>
         </fieldset>}
+        {hasTool(b.sector, 'menu') && (() => { const f = foodOf(b); const box = 'cursor-pointer rounded-full border border-line px-3.5 min-h-[40px] inline-flex items-center text-sm font-semibold has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:border-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2'; return (
+          <fieldset id="food" className="border-t border-line pt-6 flex flex-col gap-5 scroll-mt-4"><legend className="text-lg font-semibold">Food orders</legend>
+            <p className="text-sm text-mute -mt-3">Customers build an order from your menu and send it to your WhatsApp. You confirm it, deliver with your own rider or have it ready for pickup, and take payment as you do today.</p>
+            <div className="grid grid-cols-2 gap-4">
+              <div><label className="lbl" htmlFor="fo">Opens at</label><input id="fo" name="food_opens" type="time" defaultValue={f.opens} required className="field" /></div>
+              <div><label className="lbl" htmlFor="fc">Closes at</label><input id="fc" name="food_closes" type="time" defaultValue={f.closes} required className="field" /><div className="text-xs text-mute mt-1.5">Earlier than opening means after midnight.</div></div>
+            </div>
+            <div><div className="lbl">Open on</div><div className="flex flex-wrap gap-2">{FOOD.days.map((d, i) => <label key={d} className={box}><input type="checkbox" name="food_open_day" value={i} defaultChecked={!f.closedDays.includes(i)} className="sr-only" />{d}</label>)}</div></div>
+            <div className="flex flex-wrap gap-2"><label className={box}><input type="checkbox" name="food_pickup" defaultChecked={f.pickup} className="sr-only" />Pickup</label><label className={box}><input type="checkbox" name="food_delivery" defaultChecked={f.delivery} className="sr-only" />Delivery</label></div>
+            <div className="grid sm:grid-cols-3 gap-4">
+              <div><label className="lbl" htmlFor="ff">Delivery fee (RWF)</label><input id="ff" name="food_fee" inputMode="numeric" defaultValue={f.fee ?? ''} placeholder="e.g. 1,500" className="field" /></div>
+              <div><label className="lbl" htmlFor="fm">Delivery time (min)</label><input id="fm" name="food_mins" inputMode="numeric" defaultValue={f.mins ?? ''} placeholder="e.g. 40" className="field" /></div>
+              <div><label className="lbl" htmlFor="fn">Minimum order (RWF)</label><input id="fn" name="food_min" inputMode="numeric" defaultValue={f.minOrder ?? ''} placeholder="Optional" className="field" /></div>
+            </div>
+            <div><div className="lbl">Delivers to</div><div className="flex flex-wrap gap-2">{DISTRICTS.map((d) => <label key={d} className={box}><input type="checkbox" name="food_district" value={d} defaultChecked={f.districts.includes(d)} className="sr-only" />{d}</label>)}</div></div>
+          </fieldset>); })()}
         <button className="btn btn-primary self-start">Save store page</button>
       </form></main></Shell>
   );

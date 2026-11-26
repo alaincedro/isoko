@@ -3,19 +3,19 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
-import { requireUser } from '@/lib/session';
+import { requireCustomer } from '@/lib/session';
 import { POLICY } from '@/lib/config';
 import { normPhone } from '@/lib/util';
 import { applyEdit, currentData, diffEdit, needsReview, parseEditForm } from '@/lib/listingEdits';
 
 async function own(ref: string) {
-  const u = await requireUser('/account');
+  const u = await requireCustomer('/account');
   const [l] = await db.select().from(schema.listings).where(and(eq(schema.listings.ref, ref), eq(schema.listings.ownerId, u.id))).limit(1);
   if (!l) redirect('/account');
   return { u, l };
 }
 export async function updateProfile(fd: FormData) {
-  const u = await requireUser('/account?tab=settings');
+  const u = await requireCustomer('/account?tab=settings');
   const phoneRaw = String(fd.get('phone') || '').trim(); const phone = phoneRaw ? normPhone(phoneRaw) : null;
   if (phoneRaw && !phone) redirect('/account?tab=settings&error=phone');
   if (phone && phone !== u.phone) { const [t] = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.phone, phone)).limit(1); if (t) redirect('/account?tab=settings&error=phone-taken'); }

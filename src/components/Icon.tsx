@@ -31,6 +31,7 @@ const P: Record<string, string> = {
   bed: 'M3 19V6 M3 15h18v4 M21 15v-3a3 3 0 0 0-3-3h-7v6 M7 9.5a1.75 1.75 0 1 0 0 3.5 1.75 1.75 0 0 0 0-3.5z',
   calendar: 'M4 6h16v15H4z M4 10h16 M8 3v4 M16 3v4',
   suitcase: 'M4 8h16v12H4z M9 8V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3 M9 8v12 M15 8v12',
+  gavel: 'M14.5 12.5 7 20a2.1 2.1 0 0 1-3-3l7.5-7.5 M16 16l6-6 M8 8l6-6 M9 7l8 8 M21 11l-8-8',
   key: 'M14 4a6 6 0 1 1-4.7 9.7L3 20v1h3v-2h2v-2h2l1.3-1.3A6 6 0 0 1 14 4z M16 8h.01',
   info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 11v5 M12 8h.01',
   chevR: 'M9 6l6 6-6 6', chevL: 'M15 6l-6 6 6 6', chevD: 'M6 9l6 6 6-6', x: 'M6 6l12 12 M18 6 6 18',

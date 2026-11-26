@@ -1,14 +1,14 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { requireUser } from '@/lib/session';
+import { requireCustomer } from '@/lib/session';
 import { STAY_CALENDAR_DAYS } from '@/lib/config';
 import { addDays, ownStay, setNights, todayISO } from '@/lib/stays';
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 export async function saveNights(fd: FormData) {
   const kind = String(fd.get('kind') || ''), ref = String(fd.get('ref') || '');
-  const u = await requireUser(`/account/calendar/${kind}/${ref}`);
+  const u = await requireCustomer(`/account/calendar/${kind}/${ref}`);
   const item = await ownStay(kind, ref, u.id);
   if (!item) redirect('/account?mode=hosting');
   const today = todayISO();

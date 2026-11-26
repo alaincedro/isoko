@@ -2,9 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 body { @apply font-sans text-ink bg-white antialiased; }
+::selection { background: #FDE8EC; color: #222; }
+/* One visible keyboard focus everywhere (ink on white, white on the red header). Mouse clicks show nothing. */
+:focus-visible { outline: 2px solid #222; outline-offset: 2px; border-radius: 6px; }
+header.bg-brand :focus-visible { outline-color: #fff; }
 @layer components {
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 min-h-[48px] text-[15px] font-semibold transition no-underline; }
-  .btn-primary { @apply bg-brand text-white hover:bg-brand-dark; }
+  .btn-primary { @apply bg-brand text-white hover:bg-brand-dark active:scale-[.98]; }
   .btn-dark { @apply bg-ink text-white hover:bg-black; }
   .btn-outline { @apply bg-white text-ink border border-ink hover:bg-wash; }
   .btn-soft { @apply bg-wash text-ink border border-line hover:bg-gray-100; }

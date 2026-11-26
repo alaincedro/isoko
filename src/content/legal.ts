@@ -3,7 +3,7 @@
  * Text in [[double brackets]] is a placeholder to fill in (shown highlighted on the site).
  * Numbers (fees, time limits, product limits) come from src/lib/config.ts so the documents always match how the product works.
  */
-import { CANCEL_POLICIES, POLICY, PRICING, PROTECT, STAY_BOOKING } from '@/lib/config';
+import { AUCTION, BID_INCREMENTS, CANCEL_POLICIES, POLICY, PRICING, PROTECT, STAY_BOOKING } from '@/lib/config';
 
 export type Block = string | { list: string[] };
 export type Section = { id: string; h: string; body: Block[] };
@@ -282,5 +282,60 @@ const sellers: LegalDoc = {
   ],
 };
 
-export const LEGAL_DOCS: LegalDoc[] = [terms, privacy, protect, sellers];
+const inc = BID_INCREMENTS.slice(0, 6).map(([upTo, step], i, all) => `${i === 0 ? 'Under' : `${rwf(all[i - 1][0])} to under`} ${rwf(upTo)}: ${rwf(step)}`);
+const auctions: LegalDoc = {
+  slug: 'auctions', title: 'Auction Rules', short: 'Auctions',
+  summary: 'How auctions on Isoko work: bidding for you up to your maximum, reserve prices, Buy It Now, fixed end times, paying, and what happens when a winner doesn\'t pay.',
+  sections: [
+    { id: 'what', h: '1. What these rules cover', body: [
+      'Some sellers sell an item by auction instead of at a fixed price. These rules apply to every auction on Isoko, in addition to the Terms of Use and the Seller and Business Terms. If they conflict on an auction, these rules apply.',
+      `The seller is selling the item to the winning bidder. Isoko runs the auction and, where payments through Isoko are switched on, collects the payment. Isoko is not the seller and does not own the item. [[LAWYER: confirm whether online auctions need a licence or registration in Rwanda (auctioneer rules, consumer protection) and how a sale by online auction is treated]]`,
+    ] },
+    { id: 'bid', h: '2. Bidding', body: [
+      { list: [
+        'You need an Isoko account to bid. You must be at least 18 and able to pay.',
+        'You enter the most you are willing to pay (your maximum bid). Isoko bids for you, one increment at a time, only as much as needed to keep you in the lead, up to your maximum. Other people never see your maximum.',
+        `The increment depends on the current price: ${inc.join('; ')}; and so on up to ${rwf(BID_INCREMENTS[BID_INCREMENTS.length - 1][1])} on higher prices.`,
+        'If two bidders enter the same maximum, the bid placed first wins.',
+        'A bid is a promise to buy if you win. You can raise your maximum, but you cannot withdraw a bid, except where Isoko agrees (for example a clear typo reported straight away). [[LAWYER: confirm bid-retraction wording and any cooling-off rights for consumers]]',
+        'Sellers must not bid on their own items or ask anyone to bid for them to push the price up (shill bidding). Isoko removes such bids and may cancel the auction and suspend the accounts involved.',
+        'In the bid history, bidders are shown with hidden names (for example "e***c"). Isoko staff can see who bid.',
+      ] },
+    ] },
+    { id: 'reserve', h: '3. Reserve price and Buy It Now', body: [
+      { list: [
+        'A seller may set a reserve: a hidden lowest price. If bidding ends below it, the item does not sell. The page shows only whether the reserve has been met.',
+        `A seller may set a Buy It Now price, at least ${AUCTION.buyNowMinPct}% above the starting bid. Anyone can buy at that price until the first bid is placed, or, on an auction with a reserve, until bids reach the reserve. Buying it ends the auction at once.`,
+      ] },
+    ] },
+    { id: 'end', h: '4. When an auction ends', body: [
+      { list: [
+        `An auction runs for the number of days the seller chose (${AUCTION.durations.join(', ')} days) and ends exactly at the time shown, Kigali time. Bids placed in the last minutes do not extend it.`,
+        'Auctions on homes, land and vehicles start only after our verification visit, when the listing goes live.',
+        'The highest bidder at the end wins, at the current price shown, if the reserve (if any) is met.',
+        `We text the winner and the seller, bidders who have been outbid, and people watching an auction ${AUCTION.endingSoonHours} hours before it ends. Texts are a courtesy: check the auction page, since a text can arrive late.`,
+      ] },
+    ] },
+    { id: 'pay', h: '5. Paying', body: [
+      { list: [
+        `The winner must pay within ${AUCTION.payHours} hours of the end.`,
+        `Homes, land and vehicles are paid through Isoko Protect (see the Isoko Protect Terms): the money is held until the winner confirms the handover. Above ${rwf(PROTECT.maxAmount)}, the winner pays a ${AUCTION.depositPct}% deposit through Isoko Protect and the balance to the seller at handover, after checking the documents (for example the land title or the vehicle registration). [[LAWYER: confirm deposit wording and transfer-of-ownership steps for land and vehicles]]`,
+        `Other items are paid through Isoko to the seller. The buyer pays no fee. The seller pays an auction fee of ${AUCTION.sellerFeePct}% of the price (minimum ${rwf(AUCTION.sellerFeeMin)}), taken from the payout. [[TO BE CONFIRMED BY ALAIN: auction fee]]`,
+        'While payments through Isoko are not yet switched on, the winner pays the seller directly and the seller confirms it in Isoko.',
+      ] },
+    ] },
+    { id: 'unpaid', h: '6. If the winner does not pay', body: [
+      { list: [
+        `If the winner doesn\'t pay in time, Isoko offers the item to the next-highest bidder at that bidder\'s maximum bid (a second-chance offer). They have ${AUCTION.offerHours} hours to accept and then ${AUCTION.payHours} hours to pay. This can happen up to ${AUCTION.secondChanceMax} times.`,
+        'Not paying for an item you won counts against your account. Repeated non-payment can lead to your account being limited or suspended. [[LAWYER: confirm whether Isoko or the seller can claim damages from a non-paying winner]]',
+      ] },
+    ] },
+    { id: 'cancel', h: '7. Cancelled auctions and removed bids', body: [
+      'Isoko may cancel an auction or remove a bid, with a reason, if it suspects fraud, shill bidding, a fake account, an item that is not as described or not available, or a breach of these rules. The seller and the bidders are told by text. A cancelled auction has no winner. Money already paid through Isoko Protect is handled under the Isoko Protect Terms.',
+    ] },
+    { id: 'contact-us', h: '8. Contact', body: [`${CO}: ${CONTACT}.`] },
+  ],
+};
+
+export const LEGAL_DOCS: LegalDoc[] = [terms, privacy, protect, sellers, auctions];
 export const legalDoc = (slug: string) => LEGAL_DOCS.find((d) => d.slug === slug);

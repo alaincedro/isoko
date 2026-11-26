@@ -6,6 +6,8 @@ import type { Listing, Photo } from '@/db/schema';
 
 const L = schema.listings;
 export type SearchParams = { q?: string; category?: string; sub?: string; mode?: string; district?: string; min?: string; max?: string; beds?: string; verified?: string; tag?: string; seller?: string; condition?: string; stock?: string; store?: string; sort?: string; page?: string;
+  /** Restaurants: open=1 (open now), delivery=1 (delivers; to `district` when set), pickup=1. */ open?: string; delivery?: string; pickup?: string;
+  /** Buying format: auction | bin (fixed price, or an auction whose Buy It Now is still open). */ format?: string;
   /** Top tab: stays | rentbuy | shop. Absent = search everything. */ space?: string;
   /** Stays only, YYYY-MM-DD and a head count. Kept in the URL; availability filtering arrives in step 2 (see src/lib/stays.ts). */ checkin?: string; checkout?: string; guests?: string };
 export const PAGE_SIZE = 12;

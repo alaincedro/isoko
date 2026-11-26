@@ -4,12 +4,13 @@ import { redirect } from 'next/navigation';
 import { and, asc, count, eq, isNull } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
 import { requireStaff } from '@/lib/session';
-import { BUSINESS_CHECKS, DEFAULT_SPACE, ONLINE_PACKAGES, POLICY, REQUEST_STATUS, STAFF_ROLES, STAY_BOOKING, isSpace } from '@/lib/config';
+import { BUSINESS_CHECKS, BUSINESS_TOOLS, DEFAULT_SPACE, ONLINE_PACKAGES, POLICY, REQUEST_STATUS, STAFF_ROLES, STAY_BOOKING, isSpace } from '@/lib/config';
 import { markPaid } from '@/lib/payments';
 import { applyEdit, type EditData } from '@/lib/listingEdits';
 import { invalidateCatalog, slugifyCat } from '@/lib/catalog';
 import { confirmTransfer, getDeal, refundDeal, resolveDispute } from '@/lib/protect';
 import { confirmBookingTransfer, getBooking, resolveBooking, staffRefundBooking } from '@/lib/bookings';
+import { rolesFor } from '@/lib/adminNav';
 import { hashPassword, normUsername, PASSWORD_MIN } from '@/lib/password';
 
 const id = (fd: FormData, k = 'id') => String(fd.get(k) || '');
@@ -141,8 +142,9 @@ const ICONS = ['home', 'bed', 'land', 'car', 'tech', 'sofa', 'building', 'shop',
 const catRules = (fd: FormData) => {
   const modes = ['sale', 'rent'].filter((m) => fd.get('mode_' + m) === 'on');
   const icon = String(fd.get('icon') || 'grid'), space = String(fd.get('space') || '');
-  return { icon: ICONS.includes(icon) ? icon : 'grid', space: isSpace(space) ? space : DEFAULT_SPACE, blurb: String(fd.get('blurb') || '').trim().slice(0, 140), allowListings: fd.get('allowListings') === 'on', modes: (modes.length ? modes : ['sale']).join(','), needsVisit: fd.get('needsVisit') === 'on', condition: fd.get('condition') === 'on' };
+  return { icon: ICONS.includes(icon) ? icon : 'grid', space: isSpace(space) ? space : DEFAULT_SPACE, blurb: String(fd.get('blurb') || '').trim().slice(0, 140), allowListings: fd.get('allowListings') === 'on', modes: (modes.length ? modes : ['sale']).join(','), needsVisit: fd.get('needsVisit') === 'on', condition: fd.get('condition') === 'on', tools: catTools(fd) };
 };
+const catTools = (fd: FormData) => BUSINESS_TOOLS.filter((t) => fd.get('tool_' + t.key) === 'on').map((t) => t.key).join(',');
 export async function addCategory(fd: FormData) {
   await requireStaff([]);
   const name = String(fd.get('name') || '').trim().slice(0, 40);
@@ -161,7 +163,7 @@ export async function updateCategory(fd: FormData) {
   if (name.length < 2) catErr('name');
   const rules = catRules(fd);
   // Built-in types keep the rules the code depends on (posting fields, visits); only their look and tab can change.
-  await db.update(C).set(c.builtIn ? { name, icon: rules.icon, blurb: rules.blurb, space: rules.space } : { name, ...rules }).where(eq(C.id, c.id));
+  await db.update(C).set(c.builtIn ? { name, icon: rules.icon, blurb: rules.blurb, space: rules.space, tools: rules.tools } : { name, ...rules }).where(eq(C.id, c.id)); // business tools can change on built-in types too
   catDone('cat-saved');
 }
 export async function addSubcategory(fd: FormData) {
@@ -409,4 +411,23 @@ export async function removeStaff(fd: FormData) {
   const me = await requireStaff([]);
   if (id(fd) !== me.id) await db.update(schema.users).set({ role: 'USER', staffRole: null }).where(and(eq(schema.users.id, id(fd)), eq(schema.users.role, 'STAFF')));
   done('/admin/settings'); redirect('/admin/settings?done=unstaffed');
+}
+
+// ---- auctions
+export async function staffCancelAuction(fd: FormData) {
+  const u = await requireStaff(rolesFor('/admin/auctions'));
+  const reason = String(fd.get('reason') || '').trim().slice(0, 200);
+  if (!reason) redirect('/admin/auctions?error=reason');
+  const { cancelAuction, getAuction } = await import('@/lib/auctions');
+  const a = await getAuction(id(fd));
+  if (a) await cancelAuction(a, reason, u.id);
+  done('/admin/auctions'); back(fd, '/admin/auctions', 'auction-cancelled');
+}
+export async function staffCancelBid(fd: FormData) {
+  await requireStaff(rolesFor('/admin/auctions'));
+  const reason = String(fd.get('reason') || '').trim().slice(0, 200);
+  if (!reason) redirect('/admin/auctions?error=reason');
+  const { cancelBid } = await import('@/lib/auctions');
+  await cancelBid(id(fd), reason);
+  done('/admin/auctions'); back(fd, '/admin/auctions', 'bid-cancelled');
 }

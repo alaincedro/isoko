@@ -53,7 +53,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const btn = 'btn !min-h-[44px]';
   const row = (a: string, v: string, strong = false) => <div className={'flex justify-between gap-4 ' + (strong ? 'font-semibold border-t border-line pt-3 mt-1' : '')}><span>{a}</span><span>{v}</span></div>;
   return (
-    <Shell space="stays"><main className="max-w-[1000px] mx-auto px-4 md:px-10 pt-6 pb-16">
+    <Shell staffView space="stays"><main className="max-w-[1000px] mx-auto px-4 md:px-10 pt-6 pb-16">
       <Link href={back} className="inline-flex items-center gap-1.5 text-sm font-medium min-h-[44px] no-underline"><Icon name="chevL" size={14} sw={2.4} />{role === 'host' ? 'Reservations' : role === 'guest' ? 'Trips' : 'Isoko Protect'}</Link>
       <div className="flex flex-wrap items-center justify-between gap-3 mt-1">
         <h1 className="text-[28px] md:text-[32px] font-bold tracking-tight">{role === 'host' ? `Reservation ${b.ref}` : `Your stay ${b.ref}`}</h1>

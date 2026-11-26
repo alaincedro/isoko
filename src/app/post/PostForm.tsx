@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState, useTransition } from 'react';
-import { CANCEL_POLICIES, DISTRICTS, MAX_GUESTS, NIGHTLY_LISTING_CATS, NIGHTLY_UNITS, POLICY, PRICING } from '@/lib/config';
+import { AUCTION, CANCEL_POLICIES, DISTRICTS, MAX_GUESTS, NIGHTLY_LISTING_CATS, NIGHTLY_UNITS, POLICY, PRICING } from '@/lib/config';
 import type { ClientCat } from '@/lib/catalog';
 import { Icon } from '@/components/Icon';
 import { createListing, type PostInput } from './actions';
@@ -9,11 +9,11 @@ import { compressImage } from '@/lib/compress-image';
 const STEPS = ['Category', 'Details', 'Photos', 'Price & contact', 'Verification visit', 'Publish'];
 type A = Record<string, string>;
 
-export default function PostForm({ name, phone, cats }: { name: string; phone: string; cats: ClientCat[] }) {
+export default function PostForm({ name, phone, cats, auction: startAuction = false }: { name: string; phone: string; cats: ClientCat[]; auction?: boolean }) {
   const [step, setStep] = useState(1);
   const [cat, setCat] = useState<string>(cats[0]?.slug ?? 'home');
-  const [mode, setMode] = useState<'sale' | 'rent'>('rent');
-  const [f, setF] = useState({ title: '', description: '', district: 'Gasabo', sector: '', bedrooms: '', bathrooms: '', sizeSqm: '', price: '', priceUnit: 'month', maxGuests: '', minNights: '1', cancelPolicy: 'moderate', onRequest: false, contactName: name, contactPhone: phone, meetAt: '', visitDate: '', visitSlot: POLICY.visitSlots[0], premium: false, agree: false });
+  const [mode, setMode] = useState<'sale' | 'rent'>(startAuction ? 'sale' : 'rent');
+  const [f, setF] = useState({ title: '', description: '', district: 'Gasabo', sector: '', bedrooms: '', bathrooms: '', sizeSqm: '', price: '', priceUnit: 'month', maxGuests: '', minNights: '1', cancelPolicy: 'moderate', onRequest: false, contactName: name, contactPhone: phone, meetAt: '', visitDate: '', visitSlot: POLICY.visitSlots[0], premium: false, agree: false, format: startAuction ? 'auction' : 'fixed', aStart: '', aReserve: '', aBuyNow: '', aDays: String(AUCTION.defaultDays) });
   const [attrs, setAttrs] = useState<A>({});
   const [photos, setPhotos] = useState<string[]>([]);
   const [err, setErr] = useState(''); const [upErr, setUpErr] = useState('');
@@ -25,7 +25,7 @@ export default function PostForm({ name, phone, cats }: { name: string; phone: s
   const steps = STEPS.filter((_, i) => i + 1 !== 5 || c.needsVisit);
   const idx = (n: number) => (c.needsVisit ? n : n > 5 ? n - 1 : n);
   const total = steps.length;
-  const pick = (k: string) => { setCat(k); const cc = cats.find((x) => x.slug === k)!; if (!cc.modes.includes(mode)) setMode(cc.modes[0]); setAttrs({}); set('priceUnit', 'month'); };
+  const pick = (k: string) => { setCat(k); const cc = cats.find((x) => x.slug === k)!; if (!cc.modes.includes(mode)) setMode(cc.modes[0]); if (!cc.auctions) set('format', 'fixed'); setAttrs({}); set('priceUnit', 'month'); };
 
   async function upload(files: FileList | null) {
     if (!files) return; setUpErr(''); setUploading(true);
@@ -41,14 +41,19 @@ export default function PostForm({ name, phone, cats }: { name: string; phone: s
   function next() {
     setErr('');
     if (step === 2 && f.title.trim().length < 5) return setErr('Give your listing a title of at least 5 characters.');
-    if (step === 4) { if (!f.onRequest && !f.price) return setErr('Enter a price, or tick “Price on request”.'); if (mode === 'rent' && NIGHTLY_LISTING_CATS.includes(cat) && NIGHTLY_UNITS.includes(f.priceUnit) && !f.maxGuests) return setErr('Say how many guests the place sleeps.'); if (!f.contactName.trim() || !f.contactPhone.trim()) return setErr('Enter your name and phone.'); }
+    const auction = mode === 'sale' && c.auctions && f.format === 'auction';
+    if (step === 4 && auction) { const st = n(f.aStart); if (st < AUCTION.minStart) return setErr(`Set a starting bid of at least RWF ${AUCTION.minStart.toLocaleString('en-US')}.`); if (f.aReserve && n(f.aReserve) <= st) return setErr('The reserve must be higher than the starting bid, or leave it empty.'); if (f.aBuyNow && n(f.aBuyNow) < Math.ceil(st * (1 + AUCTION.buyNowMinPct / 100))) return setErr(`Buy It Now must be at least ${AUCTION.buyNowMinPct}% above the starting bid.`); }
+    if (step === 4) { if (!auction && !f.onRequest && !f.price) return setErr('Enter a price, or tick “Price on request”.'); if (mode === 'rent' && NIGHTLY_LISTING_CATS.includes(cat) && NIGHTLY_UNITS.includes(f.priceUnit) && !f.maxGuests) return setErr('Say how many guests the place sleeps.'); if (!f.contactName.trim() || !f.contactPhone.trim()) return setErr('Enter your name and phone.'); }
     if (step === visitStep && (!f.visitDate)) return setErr('Choose a day for the visit.');
     setStep(step + 1 > 6 ? 6 : step + 1 === 5 && !c.needsVisit ? 6 : step + 1);
   }
+  const n = (v: string) => Number(v.replace(/\D/g, '')) || 0;
+  const money = (v: string) => { const x = n(v); return x ? x.toLocaleString('en-US') : ''; };
   const back = () => { setErr(''); setStep(step - 1 === 5 && !c.needsVisit ? 4 : Math.max(1, step - 1)); };
   function publish() {
     if (!f.agree) return setErr('Please confirm you own this or are authorised to list it.');
-    const input: PostInput = { category: cat, mode, title: f.title, description: f.description, district: f.district, sector: f.sector, price: f.price ? Number(f.price.replace(/\D/g, '')) : null, priceUnit: f.priceUnit as 'once', maxGuests: f.maxGuests ? Number(f.maxGuests) : null, minNights: f.minNights ? Number(f.minNights) : null, cancelPolicy: f.cancelPolicy, priceOnRequest: f.onRequest, bedrooms: f.bedrooms ? Number(f.bedrooms) : null, bathrooms: f.bathrooms ? Number(f.bathrooms) : null, sizeSqm: f.sizeSqm ? Number(f.sizeSqm.replace(/\D/g, '')) : null, attrs: Object.fromEntries(Object.entries(attrs).filter(([, v]) => v)), contactName: f.contactName, contactPhone: f.contactPhone, photos, visitDate: f.visitDate, visitSlot: f.visitSlot, meetAt: f.meetAt, wantsPremium: f.premium };
+    const input: PostInput = { category: cat, mode, title: f.title, description: f.description, district: f.district, sector: f.sector, price: f.price ? Number(f.price.replace(/\D/g, '')) : null, priceUnit: f.priceUnit as 'once', maxGuests: f.maxGuests ? Number(f.maxGuests) : null, minNights: f.minNights ? Number(f.minNights) : null, cancelPolicy: f.cancelPolicy, priceOnRequest: f.onRequest, bedrooms: f.bedrooms ? Number(f.bedrooms) : null, bathrooms: f.bathrooms ? Number(f.bathrooms) : null, sizeSqm: f.sizeSqm ? Number(f.sizeSqm.replace(/\D/g, '')) : null, attrs: Object.fromEntries(Object.entries(attrs).filter(([, v]) => v)), contactName: f.contactName, contactPhone: f.contactPhone, photos, visitDate: f.visitDate, visitSlot: f.visitSlot, meetAt: f.meetAt, wantsPremium: f.premium,
+      auction: mode === 'sale' && c.auctions && f.format === 'auction' ? { startPrice: n(f.aStart), reserve: f.aReserve ? n(f.aReserve) : null, buyNow: f.aBuyNow ? n(f.aBuyNow) : null, durationDays: Number(f.aDays) } : undefined };
     start(async () => { const r = await createListing(input); if (r?.error) setErr(r.error); });
   }
   const pill = (on: boolean) => 'flex-1 min-h-[52px] rounded-xl text-base font-semibold border ' + (on ? 'border-2 border-ink bg-wash' : 'border-[#B0B0B0] bg-white');
@@ -66,10 +71,11 @@ export default function PostForm({ name, phone, cats }: { name: string; phone: s
       <div className="flex flex-wrap gap-14 items-start">
         <section className="flex-[1_1_560px] min-w-0 flex flex-col gap-6">
           {step === 1 && (<>
-            <h1 className="text-[32px] font-bold tracking-tight">What are you listing?</h1>
+            <h1 className="text-[32px] font-bold tracking-tight">{startAuction ? 'What are you auctioning?' : 'What are you listing?'}</h1>
+            {startAuction && <p className="text-[15px] text-mute -mt-3">Pick a category. You set the starting bid, reserve and duration under Price.</p>}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">{cats.map((x) => (
-              <button key={x.slug} onClick={() => pick(x.slug)} aria-pressed={cat === x.slug} className={box(cat === x.slug)}><Icon name={x.icon} size={28} sw={1.5} /><div className="mt-3 text-base font-semibold">{x.name}</div><div className="text-[13px] text-mute mt-0.5">{x.modes.length === 2 ? 'Rent or sell' : 'Sell'}</div></button>))}</div>
-            {c.modes.length === 2 && <div><div className="lbl">Is it for…</div><div className="flex gap-3"><button onClick={() => { setMode('sale'); set('priceUnit', 'once'); }} className={pill(mode === 'sale')}>Sale</button><button onClick={() => { setMode('rent'); set('priceUnit', 'month'); }} className={pill(mode === 'rent')}>Rent</button></div></div>}
+              <button key={x.slug} onClick={() => pick(x.slug)} aria-pressed={cat === x.slug} className={box(cat === x.slug)}><Icon name={x.icon} size={28} sw={1.5} /><div className="mt-3 text-base font-semibold">{x.name}</div><div className="text-[13px] text-mute mt-0.5">{startAuction ? 'Sell by auction' : x.modes.length === 2 ? 'Rent or sell' : 'Sell'}</div></button>))}</div>
+            {c.modes.length === 2 && !(startAuction && f.format === 'auction') && <div><div className="lbl">Is it for…</div><div className="flex gap-3"><button onClick={() => { setMode('sale'); set('priceUnit', 'once'); }} className={pill(mode === 'sale')}>Sale</button><button onClick={() => { setMode('rent'); set('priceUnit', 'month'); }} className={pill(mode === 'rent')}>Rent</button></div></div>}
           </>)}
           {step === 2 && (<>
             <h1 className="text-[32px] font-bold tracking-tight">Tell us about it</h1>
@@ -102,10 +108,23 @@ export default function PostForm({ name, phone, cats }: { name: string; phone: s
           </>)}
           {step === 4 && (<>
             <h1 className="text-[32px] font-bold tracking-tight">Price and contact</h1>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
+            {mode === 'sale' && c.auctions && <div><div className="lbl">Selling format</div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <button type="button" onClick={() => set('format', 'fixed')} aria-pressed={f.format === 'fixed'} className={box(f.format === 'fixed')}><div className="font-semibold">Fixed price</div><div className="text-sm text-mute mt-0.5">Buyers call or message you and agree the deal.</div></button>
+                <button type="button" onClick={() => set('format', 'auction')} aria-pressed={f.format === 'auction'} className={box(f.format === 'auction')}><div className="font-semibold flex items-center gap-2"><Icon name="gavel" size={18} sw={2} />Auction</div><div className="text-sm text-mute mt-0.5">Buyers bid until a set end time. The highest bid wins.</div></button>
+              </div></div>}
+            {mode === 'sale' && c.auctions && f.format === 'auction' ? <div className="rounded-2xl border border-line p-5 flex flex-col gap-4">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+                <div><L id="as">Starting bid (RWF)</L><input id="as" inputMode="numeric" className="field" value={f.aStart} onChange={(e) => set('aStart', money(e.target.value))} placeholder="e.g. 200,000" /><div className="text-xs text-mute mt-1.5">A low start brings more bidders.</div></div>
+                <div><L id="ad2">Duration</L><select id="ad2" className="field" value={f.aDays} onChange={(e) => set('aDays', e.target.value)}>{AUCTION.durations.map((d) => <option key={d} value={d}>{d} day{d === 1 ? '' : 's'}</option>)}</select><div className="text-xs text-mute mt-1.5">{c.needsVisit ? 'Starts when your listing goes live after the visit.' : 'Starts when your listing goes live.'} Fixed end, no extension.</div></div>
+                <div><L id="ar">Reserve price (optional)</L><input id="ar" inputMode="numeric" className="field" value={f.aReserve} onChange={(e) => set('aReserve', money(e.target.value))} placeholder="Hidden from buyers" /><div className="text-xs text-mute mt-1.5">The lowest price you&apos;ll accept. Kept secret; below it the item doesn&apos;t sell.</div></div>
+                <div><L id="ab">Buy It Now (optional)</L><input id="ab" inputMode="numeric" className="field" value={f.aBuyNow} onChange={(e) => set('aBuyNow', money(e.target.value))} placeholder={`At least ${AUCTION.buyNowMinPct}% above the start`} /><div className="text-xs text-mute mt-1.5">Lets someone buy at once, until the first bid{f.aReserve ? ' reaches the reserve' : ''}.</div></div>
+              </div>
+              <div className="bg-wash rounded-xl p-4 text-sm leading-relaxed text-[#484848] flex gap-3"><Icon name="info" size={20} />The winner pays within {AUCTION.payHours} hours{['home', 'land', 'vehicle'].includes(cat) ? ' through Isoko Protect, which holds the money until handover' : ''}. If they don&apos;t, we offer it to the next bidder. You can&apos;t bid on your own item.</div>
+            </div> : <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
               <div><L id="pr">Price (RWF)</L><input id="pr" inputMode="numeric" className="field" value={f.price} disabled={f.onRequest} onChange={(e) => set('price', e.target.value)} placeholder="e.g. 650000" /></div>
               {mode === 'rent' && <div><L id="pu">Rate</L><select id="pu" className="field" value={f.priceUnit} onChange={(e) => set('priceUnit', e.target.value)}><option value="month">per month</option>{nightlyCat ? <option value="night">per night (a stay)</option> : <option value="day">per day</option>}</select></div>}
-            </div>
+            </div>}
             {stay && <div className="rounded-2xl border border-line p-5 flex flex-col gap-4">
               <div className="flex gap-3"><Icon name="bed" size={22} /><div><div className="font-semibold">Let by the night</div><div className="text-sm text-mute">Your place shows under Stays. After it goes live, open its calendar from My listings to block nights you are not free.</div></div></div>
               <div className="grid grid-cols-2 gap-4">
@@ -114,7 +133,7 @@ export default function PostForm({ name, phone, cats }: { name: string; phone: s
               </div>
               <div><L id="cx">Cancellation policy</L><select id="cx" className="field" value={f.cancelPolicy} onChange={(e) => set('cancelPolicy', e.target.value)}>{Object.entries(CANCEL_POLICIES).map(([k, p]) => <option key={k} value={k}>{p.label}</option>)}</select>
                 <div className="text-xs text-mute mt-1.5">{CANCEL_POLICIES[f.cancelPolicy as keyof typeof CANCEL_POLICIES]?.summary}</div></div></div>}
-            <label className="flex gap-3 items-center text-[15px]"><input type="checkbox" className="w-[22px] h-[22px]" checked={f.onRequest} onChange={(e) => set('onRequest', e.target.checked)} /> Price on request (don’t show the price)</label>
+            {!(mode === 'sale' && c.auctions && f.format === 'auction') && <label className="flex gap-3 items-center text-[15px]"><input type="checkbox" className="w-[22px] h-[22px]" checked={f.onRequest} onChange={(e) => set('onRequest', e.target.checked)} /> Price on request (don’t show the price)</label>}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
               <div><L id="cn">Name shown to buyers</L><input id="cn" className="field" value={f.contactName} onChange={(e) => set('contactName', e.target.value)} /></div>
               <div><L id="cp">Phone / WhatsApp</L><input id="cp" type="tel" className="field" value={f.contactPhone} onChange={(e) => set('contactPhone', e.target.value)} placeholder="078 …" /></div></div>
@@ -146,9 +165,9 @@ export default function PostForm({ name, phone, cats }: { name: string; phone: s
           <div className="text-sm font-semibold text-mute">Preview</div>
           <article className="border border-line rounded-2xl p-4 flex flex-col gap-3 shadow-card">
             <div className="aspect-[4/3] rounded-xl bg-[#F1ECE6] flex items-center justify-center relative overflow-hidden">{photos[0] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={photos[0]} alt="" className="w-full h-full object-cover" /> : <Icon name={c.icon} size={64} sw={1} className="opacity-35" />}
-              <span className="absolute left-2.5 top-2.5 bg-white rounded-full px-2.5 py-1 text-xs font-semibold">{f.premium ? 'Premium' : 'Verified after visit'}</span></div>
+              <span className="absolute left-2.5 top-2.5 bg-white rounded-full px-2.5 py-1 text-xs font-semibold">{mode === 'sale' && c.auctions && f.format === 'auction' ? 'Auction' : f.premium ? 'Premium' : 'Verified after visit'}</span></div>
             <div><div className="flex justify-between"><span className="text-[15px] font-semibold">{f.district}{f.sector ? `, ${f.sector}` : ''}</span><span className="text-[13px] text-mute">{mode === 'rent' ? 'For rent' : 'For sale'}</span></div>
-              <div className="text-[15px] text-mute">{f.title || c.name}</div><div className="mt-1 text-[15px]"><b className="font-semibold">{f.onRequest ? 'Price on request' : f.price ? 'RWF ' + Number(f.price.replace(/\D/g, '') || 0).toLocaleString('en-US') : 'RWF [price]'}</b> {mode === 'rent' ? (f.priceUnit === 'night' ? '/ night' : f.priceUnit === 'day' ? '/ day' : '/ month') : ''}</div></div>
+              <div className="text-[15px] text-mute">{f.title || c.name}</div><div className="mt-1 text-[15px]"><b className="font-semibold">{mode === 'sale' && c.auctions && f.format === 'auction' ? (f.aStart ? `RWF ${f.aStart}` : 'RWF [starting bid]') : f.onRequest ? 'Price on request' : f.price ? 'RWF ' + Number(f.price.replace(/\D/g, '') || 0).toLocaleString('en-US') : 'RWF [price]'}</b> {mode === 'rent' ? (f.priceUnit === 'night' ? '/ night' : f.priceUnit === 'day' ? '/ day' : '/ month') : ''}</div></div>
           </article>
           <div className="text-[13px] text-mute leading-relaxed">This is how your listing will look in search results.</div>
         </aside>

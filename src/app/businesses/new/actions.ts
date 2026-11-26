@@ -2,7 +2,7 @@
 import { redirect } from 'next/navigation';
 import { and, eq, ne } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
-import { requireUser } from '@/lib/session';
+import { requireCustomer } from '@/lib/session';
 import { normPhone, parseJson } from '@/lib/util';
 import { BUSINESS_TYPES, DISTRICTS } from '@/lib/config';
 import { catBySlug, loadCatalog } from '@/lib/catalog';
@@ -12,7 +12,7 @@ const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) || '').trim
 
 /** New application, or resubmission after staff asked for more information. Always goes back to review. */
 export async function applyBusiness(fd: FormData) {
-  const u = await requireUser('/businesses/new');
+  const u = await requireCustomer('/businesses/new');
   const existing = await myBusiness(u.id);
   if (existing && !['NEEDS_INFO', 'REJECTED'].includes(existing.status)) redirect('/account?tab=business');
   const fail = (e: string): never => redirect('/businesses/new?error=' + e);

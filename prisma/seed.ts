@@ -5,13 +5,15 @@ import * as s from '../src/db/schema';
 import { hashPassword } from '../src/lib/password';
 import { insertDefaultCatalog, LEGACY_SECTOR } from '../src/lib/catalog';
 import { seedStayReviews } from './seed-reviews';
+import { seedAuctions } from './seed-auctions';
+import { seedFood } from './seed-food';
 const DEV_PASSWORD = 'isoko-dev-2026';
 const db = drizzle(createClient({ url: process.env.DATABASE_URL || 'file:./dev.db' }), { schema: s });
 const day = 86400000;
 const first = async <T,>(p: Promise<T[]>) => (await p)[0];
 
 async function main() {
-  for (const t of [s.reviews, s.bookingEvents, s.bookings, s.stayBlocks, s.dealEvents, s.deals, s.listingEdits, s.categories, s.requestEvents, s.reports, s.payments, s.visits, s.favorites, s.photos, s.listings, s.requests, s.agents, s.products, s.businesses, s.users]) await db.delete(t);
+  for (const t of [s.watches, s.auctionEvents, s.bids, s.auctions, s.reviews, s.bookingEvents, s.bookings, s.stayBlocks, s.dealEvents, s.deals, s.listingEdits, s.categories, s.requestEvents, s.reports, s.payments, s.visits, s.favorites, s.photos, s.listings, s.requests, s.agents, s.products, s.businesses, s.users]) await db.delete(t);
   await insertDefaultCatalog(db as never); // category tree (Admin → Categories)
   const passwordHash = await hashPassword(DEV_PASSWORD); // every seeded account shares this dev password
   const staffDefs = [['admin', '+250780000001', 'Admin', 'ADMIN'], ['verifier', '+250780000002', 'Verifier', 'VERIFIER'], ['callcentre', '+250780000003', 'Call centre', 'CALLCENTRE'], ['finance', '+250780000004', 'Finance', 'FINANCE']];
@@ -67,16 +69,16 @@ async function main() {
       ['Cars', 'Toyota RAV4 2017, automatic', 17500000, 'once', { brand: 'Toyota', condition: 'used', featured: true, specs: [['Model', 'RAV4'], ['Year', '2017'], ['Mileage', '74,000 km'], ['Fuel', 'Petrol'], ['Transmission', 'Automatic']] }],
       ['Cars', 'Suzuki Swift 2019', 9800000, 'once', { brand: 'Suzuki', condition: 'used', specs: [['Model', 'Swift'], ['Year', '2019'], ['Mileage', '41,000 km'], ['Fuel', 'Petrol']] }],
       ['Tyres & batteries', 'Car battery 70Ah, fitted', 95000, 'piece', { condition: 'new', specs: [['Warranty', '12 months']] }],
-      ['Servicing & repairs', 'Full service with oil change', 60000, 'once', { description: 'Engine oil, filters, brake check and a 40-point inspection. About 2 hours.' }]] },
+      ['Servicing & repairs', 'Full service with oil change', 60000, 'service', { description: 'Engine oil, filters, brake check and a 40-point inspection. About 2 hours.' }]] },
     { name: 'Urugo Realty', user: 'urugo', sector: 'Real estate', district: 'Nyarugenge', address: 'KN 4 Ave, Kiyovu', plan: 'pro', hours: 'Mon to Fri, 8:30 to 17:30', about: 'Homes, apartments and plots across Kigali. Every property is visited before we list it.', products: [
       ['Apartments', '2-bedroom apartment, Kiyovu', 850000, 'month', { featured: true, specs: [['Bedrooms', '2'], ['Bathrooms', '2'], ['Furnished', 'Yes']] }],
       ['Plots', 'Residential plot, 500 m², Kanombe', 28000000, 'once', { specs: [['Size', '500 m²'], ['Title deed', 'Ready']] }],
-      ['Property management', 'Rent collection and property care', null, 'month', { description: 'We find tenants, collect rent and handle repairs. Fee agreed per property.' }]] },
+      ['Property management', 'Rent collection and property care', null, 'service', { description: 'We find tenants, collect rent and handle repairs. Fee agreed per property.' }]] },
     { name: 'TechHub Rwanda', user: 'techhub', sector: 'Electronics', district: 'Kicukiro', address: 'KK 15 Rd, Sonatubes', hours: 'Every day, 9:00 to 20:00', about: 'Phones, laptops and accessories with official warranty. Repairs in our own workshop.', products: [
       ['Phones & tablets', 'Samsung Galaxy A55, 256 GB', 520000, 'once', { brand: 'Samsung', condition: 'new', featured: true, specs: [['Storage', '256 GB'], ['Warranty', '12 months']] }],
       ['Laptops & computers', 'HP ProBook 450 G10, Core i5', 980000, 'once', { brand: 'HP', condition: 'new', specs: [['RAM', '16 GB'], ['Storage', '512 GB SSD']] }],
       ['Accessories', 'USB-C fast charger 25W', 18000, 'piece', { brand: 'Samsung', condition: 'new', minOrder: 1 }],
-      ['Repairs & services', 'Phone screen replacement', 45000, 'once', { description: 'Same-day replacement for most models. Price depends on the model.' }]] },
+      ['Repairs & services', 'Phone screen replacement', 45000, 'service', { description: 'Same-day replacement for most models. Price depends on the model.' }]] },
     { name: 'Lake View Hotel', user: 'lakeview', sector: 'Hotels', district: 'Rubavu', address: 'Lake Kivu shore, Gisenyi', hours: 'Reception open 24 hours', about: 'Lakeside rooms, a terrace restaurant and conference space on Lake Kivu.', products: [
       ['Rooms', 'Deluxe double room with lake view', 95000, 'night', { featured: true, maxGuests: 2, minNights: 1, description: 'Breakfast for two included.' }],
       ['Conference & events', 'Conference hall, up to 120 guests', 450000, 'day', { description: 'Projector, sound system, coffee breaks and lunch.' }],
@@ -109,6 +111,8 @@ async function main() {
   }
   await seedStayBlocks();
   await seedStayReviews(db);
+  await seedAuctions(db);
+  await seedFood(db);
   // One application waiting in the staff verification queue.
   const applicant = await mk('nshuti', '+250788000030', 'Nshuti Gasana');
   await db.insert(s.businesses).values({ ownerId: applicant.id, slug: 'nyamirambo-hardware', name: 'Nyamirambo Hardware', legalName: 'Nyamirambo Hardware Ltd', businessType: 'company', tin: '108765432', applicantRole: 'Owner', sector: 'construction', district: 'Nyarugenge', address: 'Nyamirambo, KN 2 Ave', phone: '+250788000030', about: 'Tools, paint and plumbing supplies.', status: 'PENDING' });

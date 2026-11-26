@@ -29,7 +29,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
   const name = l.category === 'vehicle' ? listingVehicleName(l) : l.title;
   const btn = 'btn !min-h-[44px]';
   return (
-    <Shell><main className="max-w-[1000px] mx-auto px-5 md:px-10 pt-6 pb-16">
+    <Shell staffView><main className="max-w-[1000px] mx-auto px-5 md:px-10 pt-6 pb-16">
       <Link href="/account?tab=payments" className="inline-flex items-center gap-1.5 text-sm font-medium min-h-[44px] no-underline"><Icon name="chevL" size={14} sw={2.4} />Protected payments</Link>
       <div className="flex flex-wrap items-center justify-between gap-3 mt-1">
         <h1 className="text-[28px] md:text-[32px] font-bold tracking-tight">Protected payment {d.ref}</h1><span className={`chip chip-${st.tone} !text-sm`}>{st.label}</span></div>
@@ -86,7 +86,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
           <Link href={`/listings/${l.ref}`} className="card p-4 flex gap-3 no-underline hover:border-ink"><div className="w-20 h-20 rounded-xl overflow-hidden shrink-0"><Photo l={l} size={28} /></div>
             <div className="min-w-0"><div className="font-semibold leading-snug">{name}</div><div className="text-sm text-mute">{l.district} · Ref {l.ref}</div></div></Link>
           <dl className="card divide-y divide-line text-[15px]">
-            <div className="flex justify-between px-5 py-3"><dt className="text-mute">{d.purpose === 'rent' ? 'Rent and deposit' : 'Reservation deposit'}</dt><dd>{rwf(d.amount)}</dd></div>
+            <div className="flex justify-between px-5 py-3"><dt className="text-mute">{d.purpose === 'rent' ? 'Rent and deposit' : d.purpose === 'auction' ? 'Winning bid' : d.purpose === 'auction_deposit' ? 'Deposit on your winning bid' : 'Reservation deposit'}</dt><dd>{rwf(d.amount)}</dd></div>
             {role !== 'owner' && <div className="flex justify-between px-5 py-3"><dt className="text-mute">Isoko Protect fee</dt><dd>{rwf(d.fee)}</dd></div>}
             <div className="flex justify-between px-5 py-3 font-semibold"><dt>{role === 'owner' ? 'You receive' : 'Paid'}</dt><dd>{rwf(role === 'owner' ? d.amount : d.amount + d.fee)}</dd></div>
             <div className="flex justify-between px-5 py-3"><dt className="text-mute">{d.purpose === 'rent' ? 'Move-in' : 'Handover'}</dt><dd>{d.handoverDate}</dd></div>

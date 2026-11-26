@@ -6,7 +6,7 @@ import { Icon } from '@/components/Icon';
 import { requireStaff } from '@/lib/session';
 import { rolesFor } from '@/lib/adminNav';
 import { allCats, loadCatalog, type Cat } from '@/lib/catalog';
-import { SPACES } from '@/lib/config';
+import { BUSINESS_TOOLS, SPACES } from '@/lib/config';
 import { addCategory, addSubcategory, deleteCategory, moveCategory, renameSubcategory, toggleCategory, updateCategory } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -43,6 +43,17 @@ function Rules({ c }: { c?: Cat }) {
     </div>);
 }
 
+/** What businesses whose main category is this can do. Every business can list products at a fixed price per item. */
+function Tools({ c }: { c?: Cat }) {
+  return (
+    <fieldset><legend className="lbl">Business tools</legend>
+      <p className="text-xs text-mute -mt-1 mb-2.5">What businesses in this category can do, besides fixed prices per item. Auctions also lets private ads here be sold by auction. Products already listed keep their prices and units.</p>
+      <div className="grid sm:grid-cols-2 gap-3">{BUSINESS_TOOLS.map((t) => (
+        <label key={t.key} className="flex items-start gap-2.5 text-sm cursor-pointer"><input type="checkbox" name={'tool_' + t.key} defaultChecked={c ? c.tools.includes(t.key) : t.key === 'auctions'} className="mt-0.5 w-[18px] h-[18px] accent-[#222]" />
+          <span><span className="font-medium flex items-center gap-1.5"><Icon name={t.icon} size={15} />{t.label}</span><span className="block text-xs text-mute">{t.hint}</span></span></label>))}</div>
+    </fieldset>);
+}
+
 export default async function Categories({ searchParams }: { searchParams: Promise<{ error?: string; n?: string }> }) {
   await requireStaff(rolesFor('/admin/categories'));
   const sp = await searchParams;
@@ -72,6 +83,7 @@ export default async function Categories({ searchParams }: { searchParams: Promi
       <div><label className="lbl" htmlFor="nb">Short description <span className="text-mute font-normal">(shown under its home-page section and in the menu)</span></label><input id="nb" name="blurb" maxLength={140} placeholder="e.g. Clothes, shoes and bags from local shops" className="field" /></div>
       <SpacePick />
       <Rules />
+      <Tools />
       <button className="btn btn-dark self-start !min-h-[44px]">Add category</button>
       <p className="text-xs text-mute -mt-1">Add sub-categories below once it is created. A category shows on the site once it has items (the menu and category bar show it straight away).</p>
     </form></Box></div>
@@ -83,6 +95,7 @@ export default async function Categories({ searchParams }: { searchParams: Promi
             <span className="w-10 h-10 rounded-xl bg-wash border border-line grid place-items-center shrink-0"><Icon name={c.icon} size={20} /></span>
             <div className="min-w-0 flex-1"><div className="font-semibold text-[17px] flex items-center gap-2 flex-wrap">{c.name}
               <Chip t={SPACES.find((s) => s.key === c.space)?.label ?? c.space} k="blue" />{!c.active && <Chip t="Hidden" k="off" />}{c.builtIn && <Chip t="Built-in" k="blue" />}{c.allowListings && <Chip t="Private ads" k="live" />}{c.needsVisit && <Chip t="Visit" k="pending" />}</div>
+              <div className="text-xs text-mute mt-0.5">Business tools: {c.tools.length ? BUSINESS_TOOLS.filter((t) => c.tools.includes(t.key)).map((t) => t.label).join(', ') : 'fixed prices only'}</div>
               <div className="text-xs text-mute">/{c.slug} · {topCount(c.slug)} items · {c.subs.length} sub-categories{c.blurb ? ` · ${c.blurb}` : ''}</div></div>
             <div className="flex gap-2 items-center flex-wrap">
               <Move id={c.id} first={i === 0} last={i === cats.length - 1} />
@@ -90,13 +103,14 @@ export default async function Categories({ searchParams }: { searchParams: Promi
               {!c.builtIn && <form action={deleteCategory}><input type="hidden" name="id" value={c.id} /><ConfirmButton message={`Delete ${c.name} and its sub-categories? Only possible when nothing is listed in it.`} className={btn + ' !text-[#8C1D18]'}>Delete</ConfirmButton></form>}
             </div>
           </div>
-          <details><summary className="text-sm font-semibold underline cursor-pointer list-none w-fit">Edit name, icon, tab and rules</summary>
+          <details><summary className="text-sm font-semibold underline cursor-pointer list-none w-fit">Edit name, icon, tab, rules and business tools</summary>
             <form action={updateCategory} className="mt-4 flex flex-col gap-4 border-t border-line pt-4"><input type="hidden" name="id" value={c.id} />
               <div className="grid sm:grid-cols-[1fr_180px] gap-3"><input name="name" defaultValue={c.name} required aria-label="Name" className="field" />
                 <select name="icon" defaultValue={c.icon} aria-label="Icon" className="field">{ICONS.map((x) => <option key={x}>{x}</option>)}</select></div>
               <input name="blurb" defaultValue={c.blurb} maxLength={140} aria-label="Short description" placeholder="Short description" className="field" />
               <SpacePick c={c} />
               <Rules c={c} />
+              <Tools c={c} />
               <button className="btn btn-dark self-start !min-h-[40px]">Save</button></form></details>
 
           <div className="border-t border-line pt-4">

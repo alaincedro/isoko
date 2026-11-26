@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from './Icon';
 
-/** Horizontal row with snap scrolling; arrow buttons on pointer devices (Airbnb-style section rows). */
+/** Horizontal row with snap scrolling; arrow buttons on pointer devices (Airbnb-style section rows, 12px between cards). */
 export function Carousel({ label, children }: { label: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
@@ -12,11 +12,11 @@ export function Carousel({ label, children }: { label: string; children: React.R
   const btn = 'w-8 h-8 rounded-full border border-line bg-white grid place-items-center disabled:opacity-30 disabled:cursor-not-allowed hover:shadow-card transition';
   return (
     <div className="relative">
-      <div className="hidden md:flex gap-2 absolute -top-[46px] right-0">
+      <div className="hidden md:flex gap-2 absolute -top-[44px] right-0">
         <button type="button" aria-label={`Previous ${label}`} onClick={() => go(-1)} disabled={edge.start} className={btn}><Icon name="chevL" size={14} sw={2.4} /></button>
         <button type="button" aria-label={`Next ${label}`} onClick={() => go(1)} disabled={edge.end} className={btn}><Icon name="chevR" size={14} sw={2.4} /></button>
       </div>
-      <div ref={ref} role="list" aria-label={label} className="flex gap-4 md:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-2 -mx-5 px-5 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{children}</div>
+      <div ref={ref} role="list" aria-label={label} className="flex gap-3 overflow-x-auto snap-x snap-mandatory scroll-smooth scroll-px-4 md:scroll-px-0 pb-2 -mx-4 px-4 md:mx-0 md:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{children}</div>
     </div>
   );
 }

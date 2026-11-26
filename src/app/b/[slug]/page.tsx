@@ -1,4 +1,5 @@
 import { windowCond } from '@/lib/onlineWindow';
+import { getFavIds } from '@/lib/queries';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { and, desc, eq, sql } from 'drizzle-orm';
@@ -7,13 +8,17 @@ import { Shell } from '@/components/Chrome';
 import { Icon } from '@/components/Icon';
 import { ListingCard } from '@/components/ListingCard';
 import { ProductCard, cardBiz, sectorTint } from '@/components/ProductCard';
-import { allCats, catIcon, catLabel, loadCatalog } from '@/lib/catalog';
+import { allCats, catIcon, catLabel, hasTool, loadCatalog, spaceOf } from '@/lib/catalog';
+import { MenuOrder } from '@/components/MenuOrder';
+import { deliversTo, foodOf, hoursLabel, openState } from '@/lib/food';
+import { productPhotos } from '@/lib/business';
+import { rwf } from '@/lib/util';
 import { getUser } from '@/lib/session';
 import { liveCond } from '@/lib/listings';
 import { initials } from '@/lib/business';
 
 export const dynamic = 'force-dynamic';
-type SP = { cat?: string };
+type SP = { cat?: string; order?: string; add?: string };
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -32,17 +37,23 @@ export default async function Storefront({ params, searchParams }: { params: Pro
   const isPublic = b.status === 'APPROVED';
   if (isPublic && !isOwner) await db.update(B).set({ views: sql`${B.views} + 1` }).where(eq(B.id, b.id));
 
+  const favs = await getFavIds(user?.role === 'STAFF' ? null : user?.id);
   const all = await db.select().from(P).where(and(eq(P.businessId, b.id), eq(P.status, 'LIVE'), windowCond(P.onlineFrom, P.onlineUntil)));
   // This store's sub-categories, in the site's category order (a business can list in any category).
   const catCounts = allCats().flatMap((c) => c.subs.filter((s) => s.active).map((s) => s.name)).filter((n, i, a) => a.indexOf(n) === i).map((c) => [c, all.filter((p) => p.category === c).length] as const).filter(([, n]) => n > 0);
   const shown = await db.select().from(P).where(and(eq(P.businessId, b.id), eq(P.status, 'LIVE'), windowCond(P.onlineFrom, P.onlineUntil), sp.cat ? eq(P.category, sp.cat) : undefined, undefined)).orderBy(desc(P.featured), desc(P.views));
   const listings = b.ownerId ? await db.query.listings.findMany({ where: and(liveCond(), eq(schema.listings.ownerId, b.ownerId)), with: { photos: { limit: 1 } }, limit: 8 }) : [];
+  // Restaurants (menu tool): a menu with a basket instead of the product grid.
+  const menu = hasTool(b.sector, 'menu');
+  const food = menu ? foodOf(b) : null, openNow = food ? openState(food) : null;
+  const menuSections = menu ? catCounts.map(([c]) => c) : [];
+  const menuItems = menu ? all.sort((x, y) => Number(y.featured) - Number(x.featured) || x.title.localeCompare(y.title)).map((p) => ({ ref: p.ref, title: p.title, desc: p.description, price: p.price, photo: productPhotos(p)[0] ?? null, soldOut: p.stock === 'out_of_stock', section: p.category })) : [];
   const noun = b.businessType === 'cooperative' ? 'cooperative' : b.businessType === 'sole' ? 'business' : 'company';
   const href = (over: Partial<SP>) => { const q = new URLSearchParams(Object.entries({ ...sp, ...over }).filter(([, v]) => v) as [string, string][]); const s = q.toString(); return `/b/${b.slug}${s ? '?' + s : ''}#products`; };
   const chip = (on: boolean) => 'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold min-h-[40px] no-underline whitespace-nowrap ' + (on ? 'bg-ink text-white' : 'border border-line hover:border-ink');
 
   return (
-    <Shell active="Businesses">
+    <Shell staffView active="Businesses" space={spaceOf(b.sector)}>
       {!isPublic && <div className="bg-[#FFF1D6] text-[#5C3A00] text-sm text-center px-5 py-3">Preview. This page is not public yet: {b.status === 'PENDING' ? 'your application is under review.' : 'see My business for what is needed.'}</div>}
       <div className="max-w-[1280px] mx-auto md:px-10 md:pt-6">
         <div className="relative h-[160px] md:h-[260px] md:rounded-3xl overflow-hidden" style={{ background: `linear-gradient(120deg, ${sectorTint(b.sector)}, #fff)` }}>
@@ -52,7 +63,7 @@ export default async function Storefront({ params, searchParams }: { params: Pro
       </div>
       <section className="max-w-[1280px] mx-auto px-5 md:px-10">
         <div className="flex flex-wrap items-start gap-x-5 gap-y-3 md:px-8">
-          <div className="w-24 h-24 md:w-28 md:h-28 -mt-12 md:-mt-14 relative rounded-2xl bg-white border-4 border-white shadow-card overflow-hidden grid place-items-center shrink-0">
+          <div className="w-24 h-24 md:w-28 md:h-28 -mt-12 md:-mt-14 relative z-10 rounded-2xl bg-white border-4 border-white shadow-card overflow-hidden grid place-items-center shrink-0">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {b.logoUrl ? <img src={b.logoUrl} alt={`${b.name} logo`} className="w-full h-full object-cover" /> : <span className="text-3xl font-bold text-ink/70">{initials(b.name)}</span>}
           </div>
@@ -71,6 +82,25 @@ export default async function Storefront({ params, searchParams }: { params: Pro
           </div>}
         </div>
 
+        {menu ? (
+          <MenuOrder slug={b.slug} name={b.name} items={menuItems} sections={menuSections} s={{ pickup: food!.pickup, delivery: food!.delivery && food!.districts.length > 0, districts: food!.districts, fee: food!.fee, mins: food!.mins, minOrder: food!.minOrder }}
+            open={isPublic && openNow!.open} openLabel={isPublic ? openNow!.label : 'Ordering opens when your page is public'} notice={sp.order} add={sp.add}>
+            <div className="card p-6"><h2 className="text-lg font-semibold mb-3">Ordering</h2>
+              <ul className="flex flex-col gap-2.5 text-sm">
+                <li className="flex gap-3"><Icon name="clock" size={18} className="shrink-0 mt-0.5" />{hoursLabel(food!)}</li>
+                {food!.pickup && <li className="flex gap-3"><Icon name="shop" size={18} className="shrink-0 mt-0.5" />Pickup{b.address ? ` at ${b.address}` : ''}</li>}
+                {deliversTo(food!) && <li className="flex gap-3"><Icon name="pin" size={18} className="shrink-0 mt-0.5" />Delivers to {food!.districts.join(', ')}{food!.fee ? ` · ${rwf(food!.fee)}` : ''}{food!.mins ? ` · about ${food!.mins} min` : ''}</li>}
+                {food!.minOrder ? <li className="flex gap-3"><Icon name="wallet" size={18} className="shrink-0 mt-0.5" />Minimum order {rwf(food!.minOrder)}</li> : null}
+              </ul></div>
+
+            <div className="card p-6"><h2 className="text-lg font-semibold mb-2">About</h2><p className="text-[15px] leading-relaxed text-[#484848] whitespace-pre-line">{b.about || 'No description yet.'}</p>
+              <dl className="mt-5 flex flex-col gap-3 text-sm">
+                {b.address && <div className="flex gap-3"><Icon name="pin" size={18} className="shrink-0 mt-0.5" /><dd>{b.address}, {b.district}</dd></div>}
+                {b.hours && <div className="flex gap-3"><Icon name="clock" size={18} className="shrink-0 mt-0.5" /><dd>{b.hours}</dd></div>}
+              </dl></div>
+            {b.verified && <div className="card p-6 flex gap-4"><Icon name="shield" size={28} sw={1.5} className="shrink-0 text-[#0B5D33]" /><div className="text-sm leading-relaxed"><div className="font-semibold text-[15px] mb-1">Registration checked by Isoko</div>Our team checked this {noun}&apos;s registration documents and confirmed its phone number{b.reviewedAt ? ` (${b.reviewedAt.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })})` : ''}. Isoko does not hold payments: agree the price and delivery directly, and pay on delivery where possible.</div></div>}
+          </MenuOrder>
+        ) : (
         <div className="grid lg:grid-cols-[1fr_320px] gap-10 mt-10">
           <div id="products" className="min-w-0 scroll-mt-4">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4"><h2 className="text-[22px] font-semibold tracking-tight">Products and services <span className="text-mute font-normal">({all.length})</span></h2>
@@ -79,9 +109,9 @@ export default async function Storefront({ params, searchParams }: { params: Pro
                 <button className="sr-only">Search</button></form></div>
             {catCounts.length > 1 && <div className="flex gap-2 overflow-x-auto pb-1 mb-6 -mx-5 px-5 md:mx-0 md:px-0"><Link href={href({ cat: undefined })} className={chip(!sp.cat)}>All</Link>{catCounts.map(([c, n]) => <Link key={c} href={href({ cat: c })} className={chip(sp.cat === c)}>{c} <span className="opacity-60">{n}</span></Link>)}</div>}
             {shown.length === 0 ? <div className="card p-12 text-center text-mute">{all.length ? 'No products in this category.' : isOwner ? <>You have no products yet. <Link href="/account/business/products/new" className="font-semibold underline text-ink">Add your first product</Link></> : 'No products listed yet.'}</div>
-              : <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-4 gap-y-7">{shown.map((p) => <ProductCard key={p.id} p={p} biz={cardBiz(b)} />)}</div>}
+              : <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-4 gap-y-7">{shown.map((p) => <ProductCard key={p.id} p={p} biz={cardBiz(b)} fav={favs.has(p.id)} />)}</div>}
             {listings.length > 0 && <div className="mt-14"><h2 className="text-[22px] font-semibold tracking-tight mb-1">Verified listings from {b.name}</h2><p className="text-sm text-mute mb-5">Properties and vehicles our team has visited.</p>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-6">{listings.map((l) => <ListingCard key={l.id} l={l} />)}</div></div>}
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-6">{listings.map((l) => <ListingCard key={l.id} l={l} fav={favs.has(l.id)} />)}</div></div>}
           </div>
 
           <aside className="flex flex-col gap-4 lg:sticky lg:top-4 self-start w-full">
@@ -93,6 +123,7 @@ export default async function Storefront({ params, searchParams }: { params: Pro
             {b.verified && <div className="card p-6 flex gap-4"><Icon name="shield" size={28} sw={1.5} className="shrink-0 text-[#0B5D33]" /><div className="text-sm leading-relaxed"><div className="font-semibold text-[15px] mb-1">Registration checked by Isoko</div>Our team checked this {noun}&apos;s registration documents and confirmed its phone number{b.reviewedAt ? ` (${b.reviewedAt.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })})` : ''}. Isoko does not hold payments: agree the price and delivery directly, and pay on delivery where possible.</div></div>}
           </aside>
         </div>
+        )}
       </section>
     </Shell>
   );

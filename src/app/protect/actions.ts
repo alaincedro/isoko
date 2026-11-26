@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { and, eq } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
-import { requireUser } from '@/lib/session';
+import { requireCustomer } from '@/lib/session';
 import { liveCond } from '@/lib/listings';
 import { PRICING, PROTECT, protectMode } from '@/lib/config';
 import { intOrNull, normPhone } from '@/lib/util';
@@ -13,7 +13,7 @@ const str = (fd: FormData, k: string, max = 200) => String(fd.get(k) ?? '').trim
 
 export async function startDeal(fd: FormData) {
   const ref = str(fd, 'ref', 20);
-  const u = await requireUser(`/protect/new?ref=${ref}`);
+  const u = await requireCustomer(`/protect/new?ref=${ref}`);
   const back = (e: string): never => redirect(`/protect/new?ref=${ref}&error=${e}`);
   if (protectMode() !== 'live') back('off');
   const [l] = await db.select().from(schema.listings).where(and(eq(schema.listings.ref, ref), liveCond())).limit(1);
@@ -34,7 +34,7 @@ export async function startDeal(fd: FormData) {
 }
 
 async function load(fd: FormData) {
-  const u = await requireUser('/account?tab=payments');
+  const u = await requireCustomer('/account?tab=payments');
   const d = await getDeal(str(fd, 'id', 60));
   if (!d) redirect('/account?tab=payments');
   return { u, d, role: d.buyerId === u.id ? 'buyer' : d.ownerId === u.id ? 'owner' : null } as const;

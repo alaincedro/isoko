@@ -1,13 +1,18 @@
 import Link from 'next/link';
 import { Shell } from '@/components/Chrome';
 import { Icon } from '@/components/Icon';
-import { POLICY } from '@/lib/config';
+import { AUCTION, POLICY, PROTECT, STAY_BOOKING } from '@/lib/config';
 
+/** Answers are built from config, so they change when the numbers do. Grouped the way people arrive: buying, staying, selling. */
 const faq = [
-  ['How does verification work?', 'Our team visits the property, confirms the details with the owner and takes the photos before a listing shows the Verified badge.'],
-  ['Do you charge a commission?', 'No. We introduce buyers to owners and step out of the deal.'],
-  ['How do I post an ad?', 'Create an account, choose a category, add details and photos, book a free verification visit, and publish.'],
-  ['How long does my listing stay live?', `Standard listings stay live for ${POLICY.listingLiveDays} days. You can renew from your account for free.`],
+  ['How does verification work?', 'Homes, land and vehicles get a free visit: our team confirms the details with the owner and takes the photos. Electronics, furniture and other items are checked by phone. Businesses show a Verified badge once we have checked their RDB or RCA registration.'],
+  ['Do you charge a commission?', `No commission on homes, land, vehicles or products: you deal with the seller directly. Isoko Protect, which holds your payment until handover, costs the buyer ${PROTECT.feePct}% (at least RWF ${PROTECT.feeMin.toLocaleString('en-US')}).`],
+  ['How does booking a stay work?', `Pick your dates on a stay, then Reserve and pay with Mobile Money. The host has ${STAY_BOOKING.hostAcceptHours} hours to accept, or you get everything back. Guests pay a ${STAY_BOOKING.guestFeePct}% service fee; the host is paid ${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in.`],
+  ['How do auctions work?', `Enter the most you are willing to pay; Isoko bids for you, one step at a time, up to that amount. Auctions end at a fixed time with no extension. If you win, you pay within ${AUCTION.payHours} hours. Buyers pay no auction fee.`],
+  ['How do I order food?', 'Open a restaurant, add dishes to your basket and send the order on WhatsApp. The restaurant confirms it with you and you pay them directly.'],
+  ['How do I post an ad?', 'Create an account, tap Post an ad, choose a category, add details and photos, and book a free verification visit for homes, land and vehicles.'],
+  ['How long does my listing stay live?', `Listings stay live for ${POLICY.listingLiveDays} days and you can renew them from your account for free.`],
+  ['Can I sell as a business?', 'Yes. Open a business account with your TIN and registration certificate. Once approved you get a store page and can list products.'],
   ['What does a request cost?', `Requests are free. We search our owner network and call you back within ${POLICY.requestCallbackHours} hours.`],
   ['Can I get a refund on a promotion?', `Yes, within ${POLICY.refundWindowHours} hours of payment, or any time if we reject or remove your listing.`],
   ['How do I report a listing?', 'Open the listing and choose Report this listing. Our team reviews every report.'],

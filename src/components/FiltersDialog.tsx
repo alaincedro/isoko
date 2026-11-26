@@ -6,9 +6,10 @@ type SP = Record<string, string | undefined>;
 const KEEP = ['q', 'category', 'sub', 'mode', 'sort', 'tag', 'district', 'store', 'space', 'checkin', 'checkout', 'guests'];
 
 /** Airbnb-style "Filters" button and panel. The one place to filter search results. */
-export function FiltersDialog({ sp, base, showBeds, showCondition, showStock = true }: { sp: SP; base: string; showBeds: boolean; showCondition: boolean; showStock?: boolean }) {
+export function FiltersDialog({ sp, base, showBeds, showCondition, showStock = true, showFormat = true, showFood = false }: { sp: SP; base: string; showBeds: boolean; showCondition: boolean; showStock?: boolean; showFormat?: boolean; showFood?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const active = ['seller', 'min', 'max', 'beds', 'condition', 'verified', 'stock'].filter((k) => sp[k]).length;
+  // Buying format has its own switch above the results, so it doesn't count here (the button would change size).
+  const active = ['open', 'delivery', 'pickup', 'seller', 'min', 'max', 'beds', 'condition', 'verified', 'stock'].filter((k) => sp[k]).length;
   const pill = 'cursor-pointer rounded-full border border-line px-4 py-2.5 text-sm font-semibold min-h-[44px] inline-flex items-center has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:border-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2';
   const Radio = ({ name, opts }: { name: string; opts: [string, string][] }) => (
     <div className="flex flex-wrap gap-2">{opts.map(([v, l]) => <label key={v} className={pill}><input type="radio" name={name} value={v} defaultChecked={(sp[name] || '') === v} className="sr-only" />{l}</label>)}</div>);
@@ -28,12 +29,20 @@ export function FiltersDialog({ sp, base, showBeds, showCondition, showStock = t
           </div>
           <div className="overflow-y-auto px-6 divide-y divide-line">
             <section className="py-7"><H>Sold by</H><Radio name="seller" opts={[['', 'Anyone'], ['private', 'Private owners'], ['business', 'Verified businesses']]} /></section>
+            {showFormat && <section className="py-7"><H>Buying format</H><Radio name="format" opts={[['', 'All'], ['auction', 'Auction'], ['bin', 'Buy It Now']]} />
+              <p className="text-sm text-mute mt-3">Buy It Now includes fixed prices and auctions you can still buy outright.</p></section>}
             <section className="py-7"><H>Price range</H>
               <div className="flex items-center gap-3"><label className="flex-1 border border-[#B0B0B0] rounded-xl px-4 py-2"><span className="block text-xs text-mute">Minimum (RWF)</span><input name="min" defaultValue={sp.min} inputMode="numeric" placeholder="0" className="w-full outline-none text-base" /></label>
                 <span className="text-mute">–</span>
                 <label className="flex-1 border border-[#B0B0B0] rounded-xl px-4 py-2"><span className="block text-xs text-mute">Maximum (RWF)</span><input name="max" defaultValue={sp.max} inputMode="numeric" placeholder="Any" className="w-full outline-none text-base" /></label></div></section>
             {showBeds && <section className="py-7"><H>Bedrooms</H><Radio name="beds" opts={[['', 'Any'], ['1', '1+'], ['2', '2+'], ['3', '3+'], ['4', '4+'], ['5', '5+']]} /></section>}
             {showCondition && <section className="py-7"><H>Condition</H><Radio name="condition" opts={[['', 'Any'], ['new', 'New'], ['used', 'Used'], ['refurbished', 'Refurbished']]} /></section>}
+            {showFood && <section className="py-7 flex flex-col gap-5"><H>Food orders</H>
+              {([['open', 'Open now', 'Restaurants taking orders right now (Kigali time)'], ['delivery', 'Delivers', sp.district ? `Delivers to ${sp.district}` : 'Pick your district under Where to see who delivers there'], ['pickup', 'Pickup', 'Order ahead and collect it']] as const).map(([n, l, d]) => (
+                <label key={n} className="flex items-center justify-between gap-6 cursor-pointer"><span><span className="block text-base">{l}</span><span className="block text-sm text-mute">{d}</span></span>
+                  <input type="checkbox" name={n} value="1" defaultChecked={sp[n] === '1'} className="peer sr-only" />
+                  <span className="relative w-12 h-8 shrink-0 rounded-full bg-[#B0B0B0] peer-checked:bg-ink transition after:absolute after:top-1 after:left-1 after:w-6 after:h-6 after:rounded-full after:bg-white after:transition peer-checked:after:translate-x-4 peer-focus-visible:outline peer-focus-visible:outline-2" /></label>))}
+            </section>}
             <section className="py-7 flex flex-col gap-5"><H>Trust and availability</H>
               {([['verified', 'Verified only', 'Listings our team visited, and businesses whose registration we checked'], ...(showStock ? [['stock', 'In stock', 'Business products available now']] as const : [])] as const).map(([n, l, d]) => (
                 <label key={n} className="flex items-center justify-between gap-6 cursor-pointer"><span><span className="block text-base">{l}</span><span className="block text-sm text-mute">{d}</span></span>

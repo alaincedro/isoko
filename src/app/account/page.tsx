@@ -2,9 +2,12 @@ import Link from 'next/link';
 import { and, desc, eq, inArray, ne } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
 import { Shell } from '@/components/Chrome';
+import { ScrollToActive } from '@/components/ScrollToActive';
 import { Icon } from '@/components/Icon';
 import { catIcon, loadCatalog } from '@/lib/catalog';
 import { ListingCard, tintFor } from '@/components/ListingCard';
+import { ProductCard, cardBiz } from '@/components/ProductCard';
+import { myBusiness } from '@/lib/business';
 import { requireUser } from '@/lib/session';
 import { LISTING_STATUS, PRICING, REQUEST_LABEL, REQUEST_STATUS } from '@/lib/config';
 import { rwf, unitLabel } from '@/lib/util';
@@ -18,28 +21,40 @@ import { ReviewCard } from '@/components/ReviewCard';
 import { Star } from '@/components/Stars';
 import { STAY_BOOKING } from '@/lib/config';
 import { PaymentsTab } from './PaymentsTab';
+import { BidsTab, SellerAuctionsTab } from './AuctionsTab';
 import { closeListing, removeListing, renewListing, updateProfile } from './actions';
 
 export const dynamic = 'force-dynamic';
 /** Airbnb-style account modes: what you do as a buyer or guest, and what you do as an owner, host or seller. */
 const MODES = {
-  using: { label: 'Using Isoko', tabs: [['trips', 'Trips', 'suitcase'], ['payments', 'Protected payments', 'shield'], ['favorites', 'Favourites', 'heart'], ['requests', 'My requests', 'chat']] },
-  hosting: { label: 'Hosting & selling', tabs: [['reservations', 'Reservations', 'calendar'], ['listings', 'My listings', 'list'], ['edits', 'Edits in review', 'clock'], ['business', 'Business & store', 'shop'], ['products', 'Products', 'grid'], ['reviews', 'Reviews', 'chat']] },
+  using: { label: 'Using Isoko', tabs: [['trips', 'Trips', 'suitcase'], ['bids', 'Bids & watchlist', 'gavel'], ['payments', 'Protected payments', 'shield'], ['favorites', 'Favourites', 'heart'], ['requests', 'My requests', 'chat']] },
+  hosting: { label: 'Hosting & selling', tabs: [['reservations', 'Reservations', 'calendar'], ['listings', 'My listings', 'list'], ['products', 'Products', 'grid'], ['auctions', 'Auctions', 'gavel'], ['edits', 'Edits in review', 'clock'], ['reviews', 'Reviews', 'chat'], ['business', 'Business & store', 'shop']] },
 } as const;
 type Mode = keyof typeof MODES;
 const SHARED = [['settings', 'Profile & settings', 'user']] as const;
 const modeOf = (tab: string): Mode | undefined => (Object.keys(MODES) as Mode[]).find((m) => MODES[m].tabs.some((t) => t[0] === tab));
 
-export default async function Account({ searchParams }: { searchParams: Promise<{ tab?: string; mode?: string; posted?: string; paid?: string; payment?: string; saved?: string; error?: string; applied?: string; edit?: string }> }) {
+export default async function Account({ searchParams }: { searchParams: Promise<{ tab?: string; view?: string; mode?: string; posted?: string; paid?: string; payment?: string; saved?: string; error?: string; applied?: string; edit?: string }> }) {
   await loadCatalog();
   const sp = await searchParams;
   const u = await requireUser('/account');
   const note = sp.edit ? `Changes to ${sp.edit} sent. Our team will check them; buyers see the current version until then.` : sp.applied ? 'Application received. We will check your documents and let you know, usually within 48 hours.' : sp.posted ? `Listing ${sp.posted} submitted. Our team will verify it${''} and publish it.` : sp.paid ? `Payment received. ${sp.paid} is now promoted.` : sp.payment === 'pending' ? 'Payment started. We will activate your promotion once it is confirmed.' : sp.saved && sp.tab !== 'settings' ? 'Changes saved.' : '';
   const my = await db.query.listings.findMany({ where: eq(schema.listings.ownerId, u.id), with: { photos: { limit: 1 }, edits: { orderBy: (e, { desc }) => [desc(e.createdAt)], limit: 1 } }, orderBy: desc(schema.listings.createdAt) });
+  // Hosting tabs that don't apply stay out of the way: Reservations and Reviews only for hosts with stays, Products
+  // only for a business, Auctions only once you have run one, Edits only while a change is waiting or was refused.
+  const biz = await myBusiness(u.id);
+  const [hostsStays, ranAuction] = await Promise.all([
+    my.some((l) => isNightlyStay(l.category, l.priceUnit)) || db.select({ id: schema.bookings.id }).from(schema.bookings).where(eq(schema.bookings.hostId, u.id)).limit(1).then((r) => r.length > 0)
+      || (biz ? db.select({ id: schema.products.id }).from(schema.products).where(and(eq(schema.products.businessId, biz.id), inArray(schema.products.priceUnit, ['night', 'day']))).limit(1).then((r) => r.length > 0) : false),
+    db.select({ id: schema.auctions.id }).from(schema.auctions).where(eq(schema.auctions.sellerId, u.id)).limit(1).then((r) => r.length > 0),
+  ]);
+  const editsAny = my.some((l) => l.edits[0] && l.edits[0].status !== 'APPROVED');
+  const show: Record<string, boolean> = { reservations: hostsStays, reviews: hostsStays, products: biz?.status === 'APPROVED', auctions: ranAuction || sp.tab === 'auctions', edits: editsAny || sp.tab === 'edits' };
+  const tabsOf = (m: Mode) => MODES[m].tabs.filter(([k]) => show[k] ?? true);
   // Tab: ?tab= wins; else ?mode= opens that mode's first tab; else hosting for people who list, using for everyone else.
   const known = modeOf(sp.tab ?? '') || sp.tab === 'settings';
   const hintMode: Mode | undefined = sp.mode === 'hosting' || sp.mode === 'using' ? sp.mode : sp.posted || sp.paid || sp.payment || sp.edit ? 'hosting' : undefined;
-  const tab: string = known ? sp.tab! : sp.applied ? 'business' : sp.posted || sp.paid || sp.payment || sp.edit ? 'listings' : MODES[hintMode ?? (my.length ? 'hosting' : 'using')].tabs[0][0];
+  const tab: string = known ? sp.tab! : sp.applied ? 'business' : sp.posted || sp.paid || sp.payment || sp.edit ? 'listings' : tabsOf(hintMode ?? (my.length || biz ? 'hosting' : 'using'))[0][0];
   const mode: Mode = modeOf(tab) ?? (sp.mode === 'hosting' ? 'hosting' : 'using');
   const edits = my.filter((l) => l.edits[0] && l.edits[0].status !== 'APPROVED');
   await sweepBookings();
@@ -57,6 +72,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const myRating = tab === 'reviews' && aboutMe.length ? aboutMe.reduce((a, r) => a + r.rating, 0) / aboutMe.length : null;
   const reqs = tab === 'requests' ? await db.query.requests.findMany({ where: eq(schema.requests.userId, u.id), with: { events: true }, orderBy: desc(schema.requests.createdAt) }) : [];
   const favs = tab === 'favorites' ? await db.query.favorites.findMany({ where: eq(schema.favorites.userId, u.id), with: { listing: { with: { photos: { limit: 1 } } } } }) : [];
+  const favProducts = tab === 'favorites' ? await db.select({ p: schema.products, b: schema.businesses }).from(schema.productFavorites).innerJoin(schema.products, eq(schema.products.id, schema.productFavorites.productId)).innerJoin(schema.businesses, eq(schema.businesses.id, schema.products.businessId)).where(and(eq(schema.productFavorites.userId, u.id), eq(schema.products.status, 'LIVE'), eq(schema.businesses.status, 'APPROVED'))) : [];
   const sum = (k: 'views' | 'calls' | 'whatsapps') => my.reduce((a, l) => a + l[k], 0);
   return (
     <Shell>
@@ -65,11 +81,12 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           {/* Mode switch */}
           <div role="tablist" aria-label="Account mode" className="grid grid-cols-2 bg-wash rounded-full p-1 mb-3">
             {(Object.keys(MODES) as Mode[]).map((m) => (
-              <Link key={m} role="tab" aria-selected={mode === m} href={`/account?mode=${m}&tab=${MODES[m].tabs[0][0]}`}
+              <Link key={m} role="tab" aria-selected={mode === m} href={`/account?mode=${m}&tab=${tabsOf(m)[0][0]}`}
                 className={'rounded-full min-h-[40px] px-3 flex items-center justify-center text-sm font-semibold no-underline text-center ' + (mode === m ? 'bg-white shadow-[0_1px_4px_rgba(0,0,0,.12)] text-ink' : 'text-mute hover:text-ink')}>{MODES[m].label}</Link>))}
           </div>
-          <nav aria-label={MODES[mode].label} className="flex md:flex-col gap-1 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0">
-            {[...MODES[mode].tabs, ...SHARED].map(([k, l, i]) => (<Link key={k} href={`/account?mode=${mode}&tab=${k}`} aria-current={tab === k ? 'page' : undefined}
+          <ScrollToActive key={tab} selector="#account-tabs" />
+          <nav id="account-tabs" aria-label={MODES[mode].label} className="flex md:flex-col gap-1 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0">
+            {[...tabsOf(mode), ...SHARED].map(([k, l, i]) => (<Link key={k} href={`/account?mode=${mode}&tab=${k}`} aria-current={tab === k ? 'page' : undefined}
               className={'flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-3 text-[15px] min-h-[44px] no-underline whitespace-nowrap ' + (tab === k ? 'bg-wash font-semibold' : 'font-medium hover:bg-wash') + (k === 'settings' ? ' md:mt-3 md:border-t md:border-line md:rounded-t-none md:pt-4' : '')}>
               <Icon name={i} size={20} sw={1.8} />{l}{k === 'reservations' && requests > 0 && <span className="ml-auto bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${requests} waiting`}>{requests}</span>}{k === 'edits' && edits.some((l) => l.edits[0].status === 'PENDING') && <span className="ml-auto bg-ink text-white rounded-full text-xs font-semibold px-2 py-0.5">{edits.filter((l) => l.edits[0].status === 'PENDING').length}</span>}</Link>))}
           </nav>
@@ -100,13 +117,13 @@ export default async function Account({ searchParams }: { searchParams: Promise<
 
           {tab === 'requests' && (<>
             <div className="flex flex-wrap justify-between items-center gap-3 mt-1 mb-6"><h1 className="text-[32px] font-bold tracking-tight">My requests</h1><Link href="/request" className="btn btn-dark"><Icon name="plus" size={18} stroke="#fff" sw={2} />New request</Link></div>
-            {reqs.length === 0 ? <div className="card p-12 text-center text-mute">No requests yet.</div> : <div className="flex flex-col gap-4">{reqs.map((r) => { const at = REQUEST_STATUS.indexOf(r.status as (typeof REQUEST_STATUS)[number]); return (
+            {reqs.length === 0 ? <div className="card p-10 md:p-12 text-center"><p className="text-mute mb-5">Can&apos;t find what you need? Describe it and our team calls you back within 24 hours.</p><Link href="/request" className="btn btn-dark">Make a request</Link></div> : <div className="flex flex-col gap-4">{reqs.map((r) => { const at = REQUEST_STATUS.indexOf(r.status as (typeof REQUEST_STATUS)[number]); return (
               <div key={r.id} className="card p-6"><div className="flex flex-wrap justify-between gap-3"><div><div className="text-xs text-mute">Request {r.ref} · sent {r.createdAt.toLocaleDateString('en-GB')}</div><div className="text-lg font-semibold mt-1">{r.mode === 'rent' ? 'Rent' : 'Buy'}: {r.description || r.category}</div><div className="text-sm text-mute mt-0.5">{r.district || 'Anywhere'}{r.budgetMax ? ` · up to ${rwf(r.budgetMax)}` : ''}</div></div><span className={'chip h-fit ' + (r.status === 'CLOSED' ? 'chip-off' : r.status === 'NEW' ? 'chip-pending' : 'chip-live')}>{REQUEST_LABEL[r.status]}</span></div>
                 <ol className="mt-5 flex flex-wrap gap-x-6 gap-y-2">{REQUEST_STATUS.map((s, i) => <li key={s} className={'flex items-center gap-2 text-sm ' + (i <= at ? 'font-semibold' : 'text-mute')}><span className={'w-3.5 h-3.5 rounded-full border-2 ' + (i <= at ? 'bg-ink border-ink' : 'border-[#B0B0B0]')} />{REQUEST_LABEL[s]}</li>)}</ol></div>); })}</div>}
           </>)}
 
-          {tab === 'favorites' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">Favorites</h1>
-            {favs.length === 0 ? <div className="card p-12 text-center text-mute">Tap the heart on a listing to save it here.</div> : <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-5 gap-y-7">{favs.map((f) => <ListingCard key={f.listingId} l={f.listing} fav />)}</div>}</>)}
+          {tab === 'favorites' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">Favourites</h1>
+            {favs.length + favProducts.length === 0 ? <div className="card p-10 md:p-12 text-center"><Icon name="heart" size={36} sw={1.4} className="mx-auto" /><p className="text-mute mt-3 mb-5">Tap the heart on any home, car, product or stay to save it here.</p><Link href="/" className="btn btn-dark">Start exploring</Link></div> : <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-4 sm:gap-x-5 gap-y-7">{favs.map((f) => <ListingCard key={f.listingId} l={f.listing} fav />)}{favProducts.map(({ p, b }) => <ProductCard key={p.id} p={p} biz={cardBiz(b)} fav />)}</div>}</>)}
 
           {tab === 'trips' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">Trips</h1>
             {trips.length === 0 ? <div className="card p-8 md:p-12 max-w-[760px]"><Icon name="suitcase" size={40} sw={1.4} />
@@ -146,6 +163,8 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           {tab === 'business' && <BusinessTab u={u} sp={sp} />}
           {tab === 'products' && <BusinessTab u={u} sp={sp} view="products" />}
           {tab === 'payments' && <PaymentsTab userId={u.id} />}
+          {tab === 'bids' && <BidsTab userId={u.id} view={sp.view} />}
+          {tab === 'auctions' && <SellerAuctionsTab userId={u.id} error={sp.error} />}
 
           {tab === 'settings' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">Profile and settings</h1>
             {sp.saved && <div role="status" className="mb-4 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm">Saved.</div>}

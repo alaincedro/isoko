@@ -28,9 +28,35 @@ export const MAX_GUESTS = 16;
 export const STAY_CALENDAR_DAYS = 365; // how far ahead hosts manage and guests see availability
 export const MAX_MIN_NIGHTS = 30;
 
+/**
+ * Business tools: what businesses in a top category can do, set per category in Admin → Categories ("Business tools").
+ * Every business can list products at a fixed price per item. A business gets the tools of its main category.
+ * Auctions also decide whether private ads in that category can be sold by auction.
+ */
+export const BUSINESS_TOOLS = [
+  { key: 'stays', label: 'Rooms and stays', hint: 'Prices per night, a booking calendar, paid bookings and guest reviews', icon: 'bed', units: ['night', 'day'] },
+  { key: 'rentals', label: 'Rentals', hint: 'Prices per day or per month: cars, equipment, spaces', icon: 'calendar', units: ['day', 'month'] },
+  { key: 'auctions', label: 'Auctions', hint: 'Sell one item to the highest bidder, with a reserve and Buy It Now', icon: 'gavel', units: [] as string[] },
+  { key: 'menu', label: 'Food menu and orders', hint: 'A menu page, opening hours, delivery or pickup, and orders sent straight to your WhatsApp', icon: 'chat', units: ['plate'] },
+  { key: 'bulk', label: 'Units and minimum orders', hint: 'Prices per kg, bag, m², plate or piece, with a minimum order for trade buyers', icon: 'list', units: ['piece', 'kg', 'bag', 'sqm', 'plate'] },
+] as const;
+export type BusinessTool = (typeof BUSINESS_TOOLS)[number]['key'];
+export const isBusinessTool = (v: unknown): v is BusinessTool => BUSINESS_TOOLS.some((t) => t.key === v);
+/** Units a business may price in, from its tools ("once" = per item is always allowed). */
+export const unitsFor = (tools: readonly string[]) => ['once', 'service', ...BUSINESS_TOOLS.filter((t) => tools.includes(t.key)).flatMap((t) => t.units)];
+
+// Food orders (businesses with the "menu" tool). Orders go to the restaurant's WhatsApp; the restaurant delivers with its own riders.
+export const FOOD = {
+  tz: 2,                    // Kigali is UTC+2, no daylight saving
+  defaultOpens: '08:00', defaultCloses: '22:00',
+  maxItems: 30,             // lines in one order
+  maxQty: 50,               // of one dish
+  days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+};
+
 export const RENT_UNITS = ['night', 'day', 'month']; // a product priced per night / day / month counts as "Rent"
 export const PRODUCT_UNITS = [
-  { key: 'once', label: 'Per item' }, { key: 'piece', label: 'Per piece' }, { key: 'kg', label: 'Per kg' }, { key: 'bag', label: 'Per bag' },
+  { key: 'once', label: 'Per item' }, { key: 'service', label: 'Service (repair, installation, management…)' }, { key: 'piece', label: 'Per piece' }, { key: 'kg', label: 'Per kg' }, { key: 'bag', label: 'Per bag' },
   { key: 'sqm', label: 'Per m²' }, { key: 'plate', label: 'Per plate' }, { key: 'night', label: 'Per night' }, { key: 'day', label: 'Per day' }, { key: 'month', label: 'Per month' },
 ];
 export const STOCK_LABEL: Record<string, string> = { in_stock: 'In stock', made_to_order: 'Made to order', out_of_stock: 'Out of stock' };
@@ -115,6 +141,30 @@ export const REVIEW_CATEGORIES = {
   guest: [['cleanliness', 'Cleanliness'], ['accuracy', 'Accuracy'], ['checkin', 'Check-in'], ['communication', 'Communication'], ['location', 'Location'], ['value', 'Value']],
   host: [['cleanliness', 'Left it tidy'], ['communication', 'Communication'], ['rules', 'Respected the house rules']],
 } as const;
+
+// ---- Auctions (eBay-style). Timings follow eBay where they fit Mobile Money. Fees decided 26 Nov 2026 at Alain's request (see DECISIONS.md).
+export const AUCTION = {
+  durations: [1, 3, 5, 7, 10],  // days, as on eBay
+  defaultDays: 7,
+  minStart: 1000,               // lowest starting bid (RWF)
+  buyNowMinPct: 30,             // Buy It Now must be at least 30% above the starting bid (eBay rule)
+  payHours: 48,                 // the winner pays within this (eBay asks for 4 days; Mobile Money is instant)
+  offerHours: 24,               // a second-chance offer to the next bidder stays open this long
+  secondChanceMax: 2,           // how many times the item moves down the bid list when a winner doesn't pay
+  endingSoonHours: 3,           // watchers get one "ending soon" SMS this long before the end
+  handoverHours: 7 * 24,        // Isoko Protect auctions: handover date this long after payment
+  depositPct: 10,               // Protect auctions above PROTECT.maxAmount: the winner pays this deposit through Isoko, the balance at handover
+  sellerFeePct: 5,              // final value fee (eBay ~13%, Catawiki 12.5%, Etsy 6.5%; kept low to win sellers at launch) on auctions paid directly through Isoko, taken from the seller's payout
+  sellerFeeMin: 1000,           // covers the Mobile Money cost on small sales
+  listingFee: 0,                // free to start an auction (eBay gives most sellers free listings too)
+};
+/** eBay-style bid increments, in RWF: [up to (exclusive), increment]. The next bid must be the current price plus the increment. */
+export const BID_INCREMENTS: [number, number][] = [
+  [5_000, 100], [25_000, 500], [100_000, 1_000], [250_000, 2_500], [500_000, 5_000], [1_000_000, 10_000],
+  [2_500_000, 25_000], [5_000_000, 50_000], [10_000_000, 100_000], [25_000_000, 250_000], [50_000_000, 500_000], [Infinity, 1_000_000],
+];
+export const bidIncrement = (price: number) => BID_INCREMENTS.find(([upTo]) => price < upTo)![1];
+export const auctionFee = (price: number) => Math.max(AUCTION.sellerFeeMin, Math.round((price * AUCTION.sellerFeePct) / 100));
 
 export const protectMode = (): 'live' | 'preview' | 'off' => { const m = process.env.PROTECT_MODE; return m === 'live' || m === 'off' ? m : 'preview'; };
 export const protectFee = (amount: number) => Math.max(PROTECT.feeMin, Math.round((amount * PROTECT.feePct) / 100));

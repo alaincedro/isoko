@@ -9,6 +9,7 @@ export const ADMIN_NAV = [
   { href: '/admin/businesses', label: 'Businesses', icon: 'shop', group: 'Trust', roles: ['VERIFIER'] },
   { href: '/admin/listings', label: 'Listings & reports', icon: 'flag', group: 'Trust', roles: ['VERIFIER'] },
   { href: '/admin/reviews', label: 'Reviews', icon: 'chat', group: 'Trust', roles: ['VERIFIER'] },
+  { href: '/admin/auctions', label: 'Auctions', icon: 'gavel', group: 'Trust', roles: ['VERIFIER'] }, // live auctions, bid histories, cancel an auction or a bid
   { href: '/admin/protect', label: 'Isoko Protect', icon: 'shield', group: 'Money', roles: ['FINANCE'] },
   { href: '/admin/revenue', label: 'Revenue & payments', icon: 'wallet', group: 'Money', roles: ['FINANCE'] },
   { href: '/admin/timers', label: 'Online timers', icon: 'clock', group: 'Money', roles: [] }, // ADMIN only: periods paid packages stay online
@@ -60,4 +61,6 @@ export const DONE_MSG: Record<string, string> = {
   timer: 'Online timer saved. The item shows only inside this period.',
   'timer-cleared': 'Timer removed. Normal listing rules apply again.',
   unstaffed: 'Staff access removed.',
+  'auction-cancelled': 'Auction cancelled. The seller and bidders were told by SMS.',
+  'bid-cancelled': 'Bid removed. The price and highest bidder were recalculated.',
 };

@@ -31,7 +31,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <div className="min-w-0"><div className="text-sm font-semibold truncate">{u.name || 'Staff'}</div><div className="text-xs text-mute truncate">@{u.username} · {u.staffRole}</div></div>
           </div>
           <div className="flex gap-2 text-sm">
-            <Link href="/" className="flex-1 text-center border border-line rounded-[10px] py-2 font-semibold no-underline hover:bg-wash">View site</Link>
             <form action={logoutAction} className="flex-1"><button className="w-full border border-line rounded-[10px] py-2 font-semibold hover:bg-wash">Log out</button></form>
           </div>
         </div>

@@ -14,6 +14,7 @@ export async function createRequest(_: { error?: string } | undefined, fd: FormD
   const phone = normPhone(parsed.data.phone);
   if (!phone) return { error: 'Enter a valid Rwandan mobile number so we can call you back.' };
   const u = await getUser();
+  if (u?.role === 'STAFF') return { error: 'Staff accounts can’t send requests. Log in with a customer account.' };
   const code = String(fd.get('agent') || '').trim().toUpperCase();
   const [agent] = code ? await db.select().from(schema.agents).where(eq(schema.agents.code, code)).limit(1) : [];
   const valid = agent && agent.status === 'APPROVED' && agent.userId !== u?.id;

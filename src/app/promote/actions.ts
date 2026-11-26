@@ -2,14 +2,14 @@
 import { redirect } from 'next/navigation';
 import { and, eq } from 'drizzle-orm';
 import { db, schema } from '@/lib/db';
-import { requireUser } from '@/lib/session';
+import { requireCustomer } from '@/lib/session';
 import { PRICING } from '@/lib/config';
 import { initiatePayment, markPaid, priceFor } from '@/lib/payments';
 import { normPhone } from '@/lib/util';
 
 export async function buyPremium(fd: FormData) {
   const ref = String(fd.get('ref') || '');
-  const u = await requireUser(`/promote/${ref}`);
+  const u = await requireCustomer(`/promote/${ref}`);
   const [l] = await db.select().from(schema.listings).where(and(eq(schema.listings.ref, ref), eq(schema.listings.ownerId, u.id))).limit(1);
   if (!l) redirect('/account');
   const days = Number(fd.get('days')); const amount = priceFor(days);
@@ -24,7 +24,7 @@ export async function buyPremium(fd: FormData) {
 }
 
 export async function buyBusinessPlan(fd: FormData) {
-  const u = await requireUser('/account?tab=business');
+  const u = await requireCustomer('/account?tab=business');
   const method = String(fd.get('method')); const phone = normPhone(String(fd.get('phone') || ''));
   const [biz] = await db.select().from(schema.businesses).where(eq(schema.businesses.ownerId, u.id)).limit(1);
   if (!biz || !phone || !PRICING.methods.some((m) => m.key === method)) redirect('/account?tab=business');

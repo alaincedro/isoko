@@ -44,7 +44,7 @@ async function contacts(d: Deal) {
 const notify = async (phone: string | null | undefined, msg: string) => { if (phone) await sendSms(phone, msg).catch(() => {}); };
 export const getDeal = async (id: string) => (await db.select().from(D).where(eq(D.id, id)).limit(1))[0];
 
-export async function createDeal(p: { listingId: string; buyerId: string; ownerId: string; amount: number; purpose: 'rent' | 'sale_deposit'; handoverDate: string; message: string; method: string; phone: string }) {
+export async function createDeal(p: { listingId: string; buyerId: string; ownerId: string; amount: number; purpose: 'rent' | 'sale_deposit' | 'auction' | 'auction_deposit'; handoverDate: string; message: string; method: string; phone: string }) {
   const fee = protectFee(p.amount);
   let ref = newDealRef();
   while ((await db.select({ id: D.id }).from(D).where(eq(D.ref, ref)).limit(1)).length) ref = newDealRef();

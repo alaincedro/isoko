@@ -26,6 +26,7 @@ export const categories = sqliteTable('categories', {
   needsVisit: integer('needs_visit', { mode: 'boolean' }).notNull().default(false),
   condition: integer('condition', { mode: 'boolean' }).notNull().default(false), // new / used / refurbished applies
   prefix: text('prefix').notNull().default('X'), // listing reference prefix
+  tools: text('tools').notNull().default('auctions'), // business tools: comma list of BUSINESS_TOOLS keys (config)
   space: text('space').notNull().default('shop'), // top-level tab it belongs to: stays | rentbuy | shop (see SPACES in config)
   createdAt: created(),
 }, (t) => [index('cat_parent').on(t.parentId, t.position)]);
@@ -69,6 +70,11 @@ export const favorites = sqliteTable('favorites', {
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   listingId: text('listing_id').notNull().references(() => listings.id, { onDelete: 'cascade' }), createdAt: created(),
 }, (t) => [primaryKey({ columns: [t.userId, t.listingId] })]);
+/** Saved business products (Favourites holds listings and products side by side). */
+export const productFavorites = sqliteTable('product_favorites', {
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  productId: text('product_id').notNull().references(() => products.id, { onDelete: 'cascade' }), createdAt: created(),
+}, (t) => [primaryKey({ columns: [t.userId, t.productId] })]);
 
 export const requests = sqliteTable('requests', {
   id: pk(), ref: text('ref').notNull().unique(), userId: text('user_id').references(() => users.id),
@@ -99,7 +105,7 @@ export const visits = sqliteTable('verification_visits', {
 export const payments = sqliteTable('payments', {
   id: pk(), userId: text('user_id').notNull().references(() => users.id), listingId: text('listing_id').references(() => listings.id),
   kind: text('kind').notNull(), // PREMIUM | BUSINESS | PROTECT (money held for a deal; only the fee is revenue)
-  dealId: text('deal_id'), bookingId: text('booking_id'),
+  dealId: text('deal_id'), bookingId: text('booking_id'), auctionId: text('auction_id'), // AUCTION: a winner paying directly through Isoko
   days: integer('days'), tag: text('tag'), amount: integer('amount').notNull(), currency: text('currency').notNull().default('RWF'),
   method: text('method').notNull(), payerPhone: text('payer_phone'),
   status: text('status').notNull().default('PENDING'), // PENDING | PAID | FAILED | REFUNDED
@@ -111,7 +117,7 @@ export const deals = sqliteTable('protect_deals', {
   buyerId: text('buyer_id').notNull().references(() => users.id), ownerId: text('owner_id').notNull().references(() => users.id),
   amount: integer('amount').notNull(), // paid to the owner on release
   fee: integer('fee').notNull(), // Isoko's service fee, paid by the buyer on top
-  currency: text('currency').notNull().default('RWF'), purpose: text('purpose').notNull(), // rent | sale_deposit
+  currency: text('currency').notNull().default('RWF'), purpose: text('purpose').notNull(), // rent | sale_deposit | auction (winning bid) | auction_deposit (deposit on a winning bid above PROTECT.maxAmount)
   handoverDate: text('handover_date').notNull(), message: text('message').notNull().default(''),
   buyerPhone: text('buyer_phone').notNull(), method: text('method').notNull(), payoutPhone: text('payout_phone'), payoutMethod: text('payout_method'),
   status: text('status').notNull().default('AWAITING_PAYMENT'), // AWAITING_PAYMENT | HELD | ACCEPTED | DISPUTED | RELEASED | REFUNDED | CANCELLED
@@ -134,6 +140,7 @@ export const reports = sqliteTable('reports', {
 export const businesses = sqliteTable('businesses', {
   id: pk(), ownerId: text('owner_id').references(() => users.id), slug: text('slug').notNull().unique(),
   name: text('name').notNull(), sector: text('sector').notNull(), district: text('district').notNull(), address: text('address').notNull().default(''),
+  food: text('food').notNull().default('{}'), // restaurants (menu tool): JSON FoodSettings in src/lib/food.ts
   stayFeeModel: text('stay_fee_model').notNull().default('split'), // stays: split (guest + host fee) | host_only (hotels absorb the whole fee)
   phone: text('phone').notNull(), about: text('about').notNull().default(''), hours: text('hours').notNull().default(''),
   logoUrl: text('logo_url'), coverUrl: text('cover_url'),
@@ -247,3 +254,42 @@ export const bookingsRel = relations(bookings, ({ one, many }) => ({ guest: one(
 export const bookingEventsRel = relations(bookingEvents, ({ one }) => ({ booking: one(bookings, { fields: [bookingEvents.bookingId], references: [bookings.id] }) }));
 
 export const reviewsRel = relations(reviews, ({ one }) => ({ booking: one(bookings, { fields: [reviews.bookingId], references: [bookings.id] }), author: one(users, { fields: [reviews.authorId], references: [users.id] }) }));
+
+// ---- Auctions (eBay-style): a listing or business product sold to the highest bidder at a fixed end time.
+// Proxy bidding: each bid stores the bidder's hidden maximum; the visible price is derived from all active bids (src/lib/auctions.ts).
+export const auctions = sqliteTable('auctions', {
+  id: pk(), ref: text('ref').notNull().unique(), // A-123456
+  itemKind: text('item_kind').notNull(), itemId: text('item_id').notNull(), // listing | product
+  sellerId: text('seller_id').notNull().references(() => users.id), title: text('title').notNull(), // title snapshot for lists and SMS
+  startPrice: integer('start_price').notNull(), reserve: integer('reserve'), buyNow: integer('buy_now'), // reserve is never shown to anyone but the seller and staff
+  durationDays: integer('duration_days').notNull(), startsAt: ts('starts_at'), endsAt: ts('ends_at'), // set when the item goes live (listings wait for verification)
+  status: text('status').notNull().default('SCHEDULED'), // SCHEDULED | LIVE | AWAITING_PAYMENT | OFFERED (second chance) | PAID | ENDED (no sale) | CANCELLED
+  outcome: text('outcome'), // sold | buy_now | second_chance | reserve_not_met | no_bids | unpaid | cancelled
+  price: integer('price').notNull(), bidCount: integer('bid_count').notNull().default(0), bidders: integer('bidders').notNull().default(0),
+  leaderId: text('leader_id'), leaderMax: integer('leader_max'), // the current high bidder and their hidden maximum
+  winnerId: text('winner_id'), winningPrice: integer('winning_price'), payBy: ts('pay_by'), // payBy: payment deadline, or the second-chance offer deadline while OFFERED
+  offerRound: integer('offer_round').notNull().default(0), passedOver: text('passed_over').notNull().default('[]'), // JSON user ids who didn't pay or declined
+  payVia: text('pay_via'), // protect | direct | offline (Protect not live: winner pays the seller, the seller confirms)
+  dealId: text('deal_id'), paymentId: text('payment_id'), fee: integer('fee'),
+  payoutAmount: integer('payout_amount'), payoutStatus: text('payout_status'), payoutRef: text('payout_ref'),
+  endingSoonSent: integer('ending_soon_sent', { mode: 'boolean' }).notNull().default(false),
+  cancelReason: text('cancel_reason'), cancelledBy: text('cancelled_by'), endedAt: ts('ended_at'),
+  createdAt: created(), updatedAt: ts('updated_at').notNull().$defaultFn(() => new Date()),
+}, (t) => [index('auction_status').on(t.status, t.endsAt), index('auction_item').on(t.itemKind, t.itemId), index('auction_seller').on(t.sellerId)]);
+export const bids = sqliteTable('bids', {
+  id: pk(), auctionId: text('auction_id').notNull().references(() => auctions.id, { onDelete: 'cascade' }),
+  bidderId: text('bidder_id').notNull().references(() => users.id), maxAmount: integer('max_amount').notNull(),
+  status: text('status').notNull().default('ACTIVE'), // ACTIVE | CANCELLED (by staff)
+  cancelReason: text('cancel_reason'), createdAt: created(),
+}, (t) => [index('bid_auction').on(t.auctionId, t.status), index('bid_bidder').on(t.bidderId)]);
+export const auctionEvents = sqliteTable('auction_events', {
+  id: pk(), auctionId: text('auction_id').notNull().references(() => auctions.id, { onDelete: 'cascade' }),
+  status: text('status').notNull(), note: text('note').notNull().default(''), actor: text('actor').notNull().default('system'), // seller | bidder | staff | system
+  createdAt: created(),
+});
+export const watches = sqliteTable('auction_watches', {
+  userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  auctionId: text('auction_id').notNull().references(() => auctions.id, { onDelete: 'cascade' }), createdAt: created(),
+}, (t) => [primaryKey({ columns: [t.userId, t.auctionId] }), index('watch_auction').on(t.auctionId)]);
+export type Auction = typeof auctions.$inferSelect;
+export type Bid = typeof bids.$inferSelect;

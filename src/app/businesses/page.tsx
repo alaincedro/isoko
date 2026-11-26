@@ -42,7 +42,7 @@ export default async function Businesses({ searchParams }: { searchParams: Promi
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {b.coverUrl && <img src={b.coverUrl + (b.coverUrl.startsWith('/api/img/') ? '?s=sm' : '')} alt="" loading="lazy" className="w-full h-full object-cover" />}</div>
               <div className="px-5 pb-5 -mt-8">
-                <div className="w-16 h-16 rounded-2xl bg-white border-4 border-white shadow-sm overflow-hidden grid place-items-center">
+                <div className="relative z-10 w-16 h-16 rounded-2xl bg-white border-4 border-white shadow-sm overflow-hidden grid place-items-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {b.logoUrl ? <img src={b.logoUrl} alt="" className="w-full h-full object-cover" /> : <span className="text-xl font-bold text-ink/70">{initials(b.name)}</span>}</div>
                 <div className="mt-3 flex items-center gap-1.5"><span className="text-[17px] font-semibold truncate group-hover:underline">{b.name}</span>{b.verified && <Icon name="shield" size={16} sw={2.2} className="text-[#0B5D33] shrink-0" />}{b.plan === 'pro' && <span className="chip chip-brand ml-auto">Pro</span>}</div>

@@ -17,8 +17,8 @@ export function HeaderMenu({ label, ariaLabel, children }: { label: React.ReactN
   }, []);
   return (
     <details ref={ref} className="relative group">
-      <summary aria-label={ariaLabel} className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-2.5 border border-line rounded-full pl-3.5 pr-1.5 py-1.5 min-h-[44px] hover:shadow-pill transition-shadow">{label}</summary>
-      <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-[260px] max-w-[calc(100vw-32px)] bg-white rounded-2xl border border-line shadow-[0_8px_28px_rgba(0,0,0,.16)] py-2 text-[15px]">{children}</div>
+      <summary aria-label={ariaLabel} className="list-none [&::-webkit-details-marker]:hidden cursor-pointer flex items-center gap-2.5 bg-white text-ink border border-white rounded-full pl-3.5 pr-1.5 py-1.5 min-h-[44px] hover:shadow-pill transition-shadow">{label}</summary>
+      <div className="absolute right-0 top-[calc(100%+8px)] z-50 text-ink w-[260px] max-w-[calc(100vw-32px)] bg-white rounded-2xl border border-line shadow-[0_8px_28px_rgba(0,0,0,.16)] py-2 text-[15px] max-h-[calc(100dvh-96px)] overflow-y-auto">{children}</div>
     </details>
   );
 }

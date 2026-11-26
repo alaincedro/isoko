@@ -4,6 +4,7 @@ import { ListingCard } from './ListingCard';
 import { ProductCard } from './ProductCard';
 import { FiltersDialog } from './FiltersDialog';
 import { Carousel } from './Carousel';
+import { RestaurantCard, restaurantsIn, type Restaurant } from './RestaurantCard';
 import { DISTRICTS, MAX_GUESTS, SPACES, type Space } from '@/lib/config';
 import { StaySearch } from './StaySearch';
 import { parseStay } from '@/lib/stays';
@@ -45,7 +46,7 @@ export function SearchPill({ sp, space }: { sp: SearchParams; space: Space }) {
       <LookingFor cats={clientCats(space).map(({ slug, space, name, icon, blurb, subs }) => ({ slug, space, name, icon, blurb, subs }))} defaultQ={sp.q} placeholder={space === 'shop' ? 'Phone, sofa, cement…' : 'House, plot, car…'} />
       <label className="px-5 py-1.5 hidden sm:block"><span className="block text-xs font-semibold">Where</span>
         <select name="district" defaultValue={sp.district || ''} className="text-sm outline-none bg-white text-mute"><option value="">Any district</option>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}</select></label>
-      <button aria-label="Search" className="w-11 h-11 rounded-full bg-brand flex items-center justify-center shrink-0"><Icon name="search" size={18} stroke="#fff" sw={2.4} /></button>
+      <button aria-label="Search" className="w-11 h-11 rounded-full bg-brand hover:bg-brand-dark transition-colors flex items-center justify-center shrink-0"><Icon name="search" size={18} stroke="#fff" sw={2.4} /></button>
     </form>
   );
 }
@@ -67,7 +68,7 @@ export function CategoryBar({ sp, base, space }: { sp: SearchParams; base: strin
           {modes.map(([k, l]) => { const on = (sp.mode || '') === k; return (
             <Link key={k} href={base + qs(sp, { space, mode: k || undefined })} className={'rounded-full px-4 py-2.5 text-sm font-semibold min-h-[40px] flex items-center no-underline ' + (on ? 'bg-ink text-white' : 'text-ink')}>{l}</Link>); })}
         </div>}
-        <FiltersDialog sp={{ ...sp, space }} base={base} showBeds={cat ? cat.slug === 'home' : tabCats(space).some((c) => c.slug === 'home')} showCondition={space !== 'stays' && (!cat || cat.condition)} showStock={space !== 'stays'} />
+        <FiltersDialog sp={{ ...sp, space }} base={base} showBeds={cat ? cat.slug === 'home' : tabCats(space).some((c) => c.slug === 'home')} showCondition={space !== 'stays' && (!cat || cat.condition)} showStock={space !== 'stays'} showFormat={space !== 'stays'} showFood={cat ? cat.tools.includes('menu') : space === 'shop' && tabCats(space).some((c) => c.tools.includes('menu'))} />
       </div>
     </div>
   );
@@ -94,14 +95,15 @@ export async function Results({ sp, base, sortBar = false }: { sp: SearchParams;
   if (!res.total) {
     // Nothing in this tab: say how many matches the rest of Isoko has.
     const elsewhere = tab ? (await searchAll({ ...sp, ...wide, page: undefined })).total : 0;
-    return (
+    return (<>
+      {sortBar && sp.space !== 'stays' && <div className="flex flex-col gap-3 mb-5 text-sm"><span className="text-mute">0 results</span><div className="flex"><FormatSwitch sp={sp} base={base} /></div></div>}
       <div className="border border-line rounded-2xl p-8 sm:p-12 text-center">
         <div className="text-lg font-semibold">{tab ? `Nothing in ${tab.label} matches yet` : 'Nothing matches yet'}</div>
         <p className="mt-2 mb-5 text-mute text-[15px]">Try fewer filters, or tell us what you need and we will search our network of owners and businesses.</p>
         <div className="flex gap-3 justify-center flex-wrap">
           {elsewhere > 0 && <Link href={base + qs(sp, wide)} className="btn btn-dark">See {elsewhere} result{elsewhere === 1 ? '' : 's'} across Isoko</Link>}
           <Link href={base + qs({}, { space: sp.space })} className="btn btn-soft">Clear filters</Link><Link href="/request" className="btn btn-primary">Make a request</Link></div>
-      </div>);
+      </div></>);
   }
   const store = sp.store ? res.storeName : null;
   const chip = 'inline-flex items-center gap-2 rounded-full bg-wash border border-line px-4 min-h-[40px] text-sm font-semibold no-underline';
@@ -111,9 +113,11 @@ export async function Results({ sp, base, sortBar = false }: { sp: SearchParams;
       {(store || (tab && sp.q)) && <div className="mb-4 flex flex-wrap gap-2">
         {store && <Link href={base + qs(sp, { store: undefined })} className={chip}>Only {store}<Icon name="x" size={14} sw={2.4} /></Link>}
         {tab && sp.q && <Link href={base + qs(sp, wide)} className={chip} title="Search all of Isoko">In {tab.label}<Icon name="x" size={14} sw={2.4} /></Link>}</div>}
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-5 text-sm">
+      <div className="flex flex-col gap-3 mb-5 text-sm">
         <span className="text-mute">{res.total.toLocaleString('en-US')} {sp.space === 'stays' ? `stay${res.total === 1 ? '' : 's'}` : `result${res.total === 1 ? '' : 's'}`}{sp.q ? <> for <b className="text-ink">&ldquo;{sp.q}&rdquo;</b></> : null} {sp.space !== 'stays' && <span className="hidden sm:inline">({parts})</span>}</span>
-        {sortBar && <div className="flex gap-1.5 flex-wrap">{[['', 'Best match'], ['new', 'Newest'], ['price_asc', 'Lowest price'], ['price_desc', 'Highest price']].map(([k, l]) => <Link key={k} href={base + qs(sp, { sort: k || undefined })} className={'rounded-full px-3.5 py-2 font-semibold no-underline ' + ((sp.sort || '') === k ? 'bg-ink text-white' : 'border border-line')}>{l}</Link>)}</div>}
+        {sortBar && <div className="flex gap-x-4 gap-y-2 flex-wrap items-center justify-between">
+          <FormatSwitch sp={sp} base={base} />
+          <div className="flex gap-1.5 flex-wrap">{[['', 'Best match'], ...(sp.space === 'stays' || (catBySlug(sp.category) && !catBySlug(sp.category)!.tools.includes('auctions')) ? [] : [['ending', 'Ending soonest']]), ['new', 'Newest'], ['price_asc', 'Lowest price'], ['price_desc', 'Highest price']].map(([k, l]) => <Link key={k} href={base + qs(sp, { sort: k || undefined })} className={'rounded-full px-3.5 py-2 font-semibold no-underline ' + ((sp.sort || '') === k ? 'bg-ink text-white' : 'border border-line')}>{l}</Link>)}</div></div>}
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 sm:gap-x-6 gap-y-8">{res.items.map((h) => <HitCard key={hitKey(h)} h={h} favs={favs} stay={stayCtx(sp)} ratings={ratings} />)}</div>
       {res.pages > 1 && (
@@ -124,6 +128,17 @@ export async function Results({ sp, base, sortBar = false }: { sp: SearchParams;
         </nav>)}
     </>
   );
+}
+
+/** eBay-style All · Auction · Buy It Now. Fixed width (every option always shown, same weight) so it never moves when picked. */
+function FormatSwitch({ sp, base }: { sp: SearchParams; base: string }) {
+  const cat = catBySlug(sp.category);
+  if (sp.space === 'stays' || (cat && !cat.tools.includes('auctions') && !sp.format)) return null; // no auctions in this category (e.g. Food)
+  const opts = [['', 'All'], ['auction', 'Auction'], ['bin', 'Buy It Now']];
+  return (
+    <div role="group" aria-label="Buying format" className="inline-flex shrink-0 border border-line rounded-full p-[3px]">{opts.map(([k, l]) => { const on = (sp.format || '') === k; return (
+      <Link key={k} href={base + qs(sp, { format: k || undefined, sort: k === 'auction' && !sp.sort ? 'ending' : k !== 'auction' && sp.sort === 'ending' ? undefined : sp.sort })} aria-current={on ? 'true' : undefined}
+        className={'rounded-full px-3.5 min-h-[38px] flex items-center font-semibold no-underline whitespace-nowrap ' + (on ? 'bg-ink text-white' : 'hover:bg-wash')}>{l}</Link>); })}</div>);
 }
 
 /** Dates from the Stays search, carried onto stay cards (total price) and their pages. */
@@ -138,11 +153,14 @@ const stayCtx = (sp: SearchParams): StayCtx => {
 const hitRatings = (hits: Hit[]) => ratingsFor(hits.map((h) => (h.kind === 'listing' ? { kind: 'listing', id: h.l.id } : { kind: 'product', id: h.p.id })));
 const hitKey = (h: Hit) => (h.kind === 'listing' ? h.l.id : h.p.id);
 type StayCtx = { qs: string; nights: number } | undefined;
-function HitCard({ h, favs, stay, ratings }: { h: Hit; favs: Set<string>; stay?: StayCtx; ratings?: Map<string, Rating> }) {
-  return h.kind === 'listing' ? <ListingCard l={h.l} fav={favs.has(h.l.id)} stay={stay} rating={ratings?.get('listing:' + h.l.id)} /> : <ProductCard p={h.p} biz={h.biz} stay={stay} rating={ratings?.get('product:' + h.p.id)} />;
+function HitCard({ h, favs, stay, ratings, compact }: { h: Hit; favs: Set<string>; stay?: StayCtx; ratings?: Map<string, Rating>; compact?: boolean }) {
+  return h.kind === 'listing' ? <ListingCard l={h.l} fav={favs.has(h.l.id)} stay={stay} rating={ratings?.get('listing:' + h.l.id)} compact={compact} auction={h.auction} /> : <ProductCard p={h.p} biz={h.biz} fav={favs.has(h.p.id)} stay={stay} rating={ratings?.get('product:' + h.p.id)} compact={compact} auction={h.auction} />;
 }
 
 const PER_ROW = 10;
+/** Airbnb home-page card widths: 2 per screen on phones (the next one peeks), then 4 / 5 / 6 / 7 as the screen
+ *  grows (744 / 950 / 1128 / 1440px), 12px apart, so a card stays about 160-185px wide. */
+const ROW_ITEM = 'snap-start shrink-0 w-[calc((100%-12px)/2)] min-[744px]:w-[calc((100%-36px)/4)] min-[950px]:w-[calc((100%-48px)/5)] min-[1128px]:w-[calc((100%-60px)/6)] min-[1440px]:w-[calc((100%-72px)/7)]';
 
 /** Landing page: one horizontal row per category in the active tab, each linking to its full results. Empty categories are skipped. */
 export async function CategorySections({ space }: { space: Space }) {
@@ -150,24 +168,42 @@ export async function CategorySections({ space }: { space: Space }) {
   await loadCatalog();
   const [favs, rows] = await Promise.all([getFavIds(user?.id), Promise.all(tabCats(space).map(async (c) => ({ c, res: await searchAll({ category: c.slug, space }) })))]);
   const shown = rows.filter(({ res }) => res.total > 0);
+  // Food categories (menu tool) show restaurants, not single dishes: one place shouldn't fill the row with its menu.
+  const places = new Map<string, Restaurant[]>(await Promise.all(shown.filter(({ c }) => c.tools.includes('menu')).map(async ({ c }) => [c.slug, await restaurantsIn(c.slug)] as [string, Restaurant[]])));
+  // eBay-style "Ending soon": the tab's live auctions, closest to the end first.
+  const ending = space === 'stays' ? null : await searchAll({ space, format: 'auction', sort: 'ending' });
   const ratings = await hitRatings(shown.flatMap(({ res }) => res.items.slice(0, PER_ROW)));
   if (!shown.length) return <div className="border border-line rounded-2xl p-12 text-center text-mute">Nothing here yet. New places and products appear as soon as they are approved.</div>;
   return (
-    <div className="flex flex-col gap-12">
+    <div className="flex flex-col gap-10">
+      {ending && ending.total > 0 && (
+        <section aria-labelledby="sec-ending">
+          <div className="flex items-end justify-between gap-4 mb-4 md:pr-[88px]">
+            <div className="min-w-0"><h2 id="sec-ending" className="text-lg md:text-xl font-semibold tracking-tight flex items-center gap-2"><Icon name="gavel" size={20} sw={2} /><Link href={`/search?space=${space}&format=auction&sort=ending`} className="no-underline hover:underline">Ending soon</Link></h2>
+              <p className="text-sm text-mute mt-0.5 truncate">Auctions closing first. Bid before the clock runs out.</p></div>
+            <Link href={`/search?space=${space}&format=auction&sort=ending`} className="text-sm font-semibold underline whitespace-nowrap shrink-0 min-h-[44px] md:min-h-0 flex items-end">Show all {ending.total > PER_ROW ? `(${ending.total})` : ''}</Link>
+          </div>
+          <Carousel label="Ending soon">{ending.items.slice(0, PER_ROW).map((h) => (
+            <div key={hitKey(h)} role="listitem" className={ROW_ITEM}><HitCard h={h} favs={favs} compact /></div>))}
+          </Carousel>
+        </section>)}
       {shown.map(({ c, res }) => {
         // A category borrowed from another tab (homes in Stays) only shows its nightly lets.
         const borrowed = c.space !== space;
         const title = borrowed ? `${c.name} by the night` : c.name, sub = borrowed ? 'Flats and houses let by the night or day' : c.blurb;
-        const href = `/search?space=${space}&category=${c.slug}`;
+        const rest = places.get(c.slug);
+        const href = rest?.length ? `/businesses?sector=${c.slug}` : `/search?space=${space}&category=${c.slug}`;
+        const total = rest?.length ? rest.length : res.total;
         return (
           <section key={c.slug} aria-labelledby={`sec-${c.slug}`}>
             <div className="flex items-end justify-between gap-4 mb-4 md:pr-[88px]">
-              <div className="min-w-0"><h2 id={`sec-${c.slug}`} className="text-[22px] font-semibold tracking-tight"><Link href={href} className="no-underline hover:underline">{title}</Link></h2>
-                {sub && <p className="text-[15px] text-mute mt-0.5">{sub}</p>}</div>
-              <Link href={href} className="text-sm font-semibold underline whitespace-nowrap shrink-0">Show all {res.total > PER_ROW ? `(${res.total})` : ''}</Link>
+              <div className="min-w-0"><h2 id={`sec-${c.slug}`} className="text-lg md:text-xl font-semibold tracking-tight"><Link href={href} className="no-underline hover:underline">{title}</Link></h2>
+                {sub && <p className="text-sm text-mute mt-0.5 truncate">{sub}</p>}</div>
+              <Link href={href} className="text-sm font-semibold underline whitespace-nowrap shrink-0 min-h-[44px] md:min-h-0 flex items-end">Show all {total > PER_ROW ? `(${total})` : ''}</Link>
             </div>
-            <Carousel label={title}>{res.items.slice(0, PER_ROW).map((h) => (
-              <div key={hitKey(h)} role="listitem" className="snap-start shrink-0 w-[72%] sm:w-[calc(50%-8px)] md:w-[calc(33.333%-16px)] lg:w-[calc(25%-18px)] xl:w-[calc(20%-19.2px)]"><HitCard h={h} favs={favs} ratings={ratings} /></div>))}
+            <Carousel label={title}>{rest?.length ? rest.slice(0, PER_ROW).map((r) => <div key={r.slug} role="listitem" className={ROW_ITEM}><RestaurantCard r={r} /></div>)
+              : res.items.slice(0, PER_ROW).map((h) => (
+              <div key={hitKey(h)} role="listitem" className={ROW_ITEM}><HitCard h={h} favs={favs} ratings={ratings} compact /></div>))}
             </Carousel>
           </section>);
       })}

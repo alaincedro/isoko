@@ -3,10 +3,10 @@ import { redirect } from 'next/navigation';
 import { eq } from 'drizzle-orm';
 import { randomInt } from 'crypto';
 import { db, schema } from '@/lib/db';
-import { requireUser } from '@/lib/session';
+import { requireCustomer } from '@/lib/session';
 
 export async function applyAgent(fd: FormData) {
-  const u = await requireUser('/agents');
+  const u = await requireCustomer('/agents');
   const [ex] = await db.select().from(schema.agents).where(eq(schema.agents.userId, u.id)).limit(1);
   if (!ex) {
     const name = String(fd.get('name') || '').trim();

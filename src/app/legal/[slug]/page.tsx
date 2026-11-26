@@ -24,7 +24,7 @@ export default async function LegalPage({ params }: { params: Promise<{ slug: st
   const d = legalDoc((await params).slug);
   if (!d) notFound();
   return (
-    <Shell>
+    <Shell staffView>
       <main className="max-w-[1120px] mx-auto px-5 md:px-10 pt-8 pb-16">
         <nav aria-label="Legal documents" className="flex gap-2 overflow-x-auto pb-1 mb-6 -mx-5 px-5 md:mx-0 md:px-0">{LEGAL_DOCS.map((x) => (
           <Link key={x.slug} href={`/legal/${x.slug}`} aria-current={x.slug === d.slug ? 'page' : undefined} className={'rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap no-underline min-h-[40px] inline-flex items-center ' + (x.slug === d.slug ? 'bg-ink text-white' : 'border border-line hover:border-ink')}>{x.short}</Link>))}</nav>
