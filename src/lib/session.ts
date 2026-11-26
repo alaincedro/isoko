@@ -5,7 +5,12 @@ import { eq } from 'drizzle-orm';
 import { db } from './db';
 
 const COOKIE = 'isoko_session';
-const key = () => new TextEncoder().encode(process.env.SESSION_SECRET || 'dev-only-secret');
+// In production a missing SESSION_SECRET would let anyone forge a login (the dev fallback is public), so refuse to run.
+const key = () => {
+  const secret = process.env.SESSION_SECRET;
+  if (!secret && process.env.NODE_ENV === 'production' && process.env.NEXT_PHASE !== 'phase-production-build') throw new Error('SESSION_SECRET is not set. Add it in the hosting settings.');
+  return new TextEncoder().encode(secret || 'dev-only-secret');
+};
 
 export async function createSession(userId: string) {
   const token = await new SignJWT({ uid: userId }).setProtectedHeader({ alg: 'HS256' }).setExpirationTime('30d').sign(key());
