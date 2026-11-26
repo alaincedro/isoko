@@ -3,7 +3,7 @@ import { and, asc, desc, eq, inArray, lt, lte, sql } from 'drizzle-orm';
 import { db, schema } from './db';
 import { gateway, markPaid } from './payments';
 import { sendSms } from './sms';
-import { AUCTION, PROTECT, auctionFee, bidIncrement, protectMode } from './config';
+import { AUCTION, PROTECT, auctionFee, bidIncrement, inAuctionLaunchOffer, protectMode } from './config';
 import { liveCond } from './listings';
 import { liveProductCond } from './business';
 import { rwf } from './util';
@@ -69,6 +69,13 @@ export async function loadItem(kind: string, id: string): Promise<AuctionItem | 
   if (!r || !r.owner) return null;
   const live = !!(await db.select({ id: P.id }).from(P).where(and(eq(P.id, id), liveProductCond())).limit(1))[0];
   return { kind: 'product', id, ref: r.p.ref, title: r.p.title, sellerId: r.owner, category: r.p.sector, href: `/b/${r.slug}/p/${r.p.ref}`, live, sellerPhone: r.phone };
+}
+/** Fee terms for an auction: free if it started during the launch offer; Business Pro stores get the discount. */
+export async function feeTerms(a: Pick<Auction, 'itemKind' | 'itemId' | 'startsAt' | 'createdAt'>) {
+  const free = inAuctionLaunchOffer(a.startsAt ?? a.createdAt);
+  if (a.itemKind !== 'product') return { free, pro: false };
+  const [r] = await db.select({ plan: schema.businesses.plan }).from(schema.products).innerJoin(schema.businesses, eq(schema.businesses.id, schema.products.businessId)).where(eq(schema.products.id, a.itemId)).limit(1);
+  return { free, pro: r?.plan === 'pro' };
 }
 /** Homes, land and vehicles listed by private people go through Isoko Protect (held until handover). */
 export const usesProtect = (a: Pick<Auction, 'itemKind'>, item: Pick<AuctionItem, 'category'>) => a.itemKind === 'listing' && PROTECT.categories.includes(item.category);
@@ -258,13 +265,13 @@ export async function payAuction(a: Auction, userId: string, p: { method: string
 export async function onAuctionPaid(id: string) {
   const a = await getAuction(id);
   if (!a || a.status !== 'AWAITING_PAYMENT') return;
-  const price = a.winningPrice ?? a.price, fee = auctionFee(price), payout = price - fee;
+  const price = a.winningPrice ?? a.price, fee = auctionFee(price, await feeTerms(a)), payout = price - fee;
   const item = await loadItem(a.itemKind, a.itemId);
   let po: { status: string; providerRef: string | null } = { status: 'PENDING', providerRef: null };
   if (item?.sellerPhone) { try { po = await gateway().payout({ amount: payout, method: 'MTN_MOMO', phone: item.sellerPhone, reference: 'apayout:' + a.id, description: `Isoko auction payout ${a.ref}` }); } catch { /* staff retry from the admin page */ } }
-  await set(a, { status: 'PAID', fee, payoutAmount: payout, payoutStatus: po.status, payoutRef: po.providerRef }, `Paid ${rwf(price)}. ${rwf(payout)} ${po.status === 'PAID' ? 'paid' : 'being paid'} to the seller after the ${rwf(fee)} fee.`, 'system');
+  await set(a, { status: 'PAID', fee, payoutAmount: payout, payoutStatus: po.status, payoutRef: po.providerRef }, `Paid ${rwf(price)}. ${rwf(payout)} ${po.status === 'PAID' ? 'paid' : 'being paid'} to the seller ${fee ? `after the ${rwf(fee)} fee` : 'with no fee (launch offer)'}.`, 'system');
   await closeItem(a);
-  await (await notifySeller(a))(`Isoko: the buyer paid for "${a.title}". ${rwf(payout)} is on its way to you (after the ${rwf(fee)} Isoko fee). Arrange the handover: ${link(a)}`);
+  await (await notifySeller(a))(`Isoko: the buyer paid for "${a.title}". ${rwf(payout)} is on its way to you (${fee ? `after the ${rwf(fee)} Isoko fee` : 'no Isoko fee: launch offer'}). Arrange the handover: ${link(a)}`);
   await notifyUser(a.winnerId, `Isoko: payment received for "${a.title}". The seller will contact you to arrange collection.`);
 }
 /** Called when the Isoko Protect deal for an auction is paid (money held until handover). */

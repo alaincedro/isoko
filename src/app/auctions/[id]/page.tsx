@@ -9,7 +9,7 @@ import { ConfirmButton } from '@/components/AdminClient';
 import { requireUser } from '@/lib/session';
 import { AUCTION, PRICING, PROTECT, auctionFee, protectMode } from '@/lib/config';
 import { rwf } from '@/lib/util';
-import { AUCTION_STATUS, OUTCOME, fmtEnd, getAuction, loadItem, reserveMet, sweepAuctions, usesProtect } from '@/lib/auctions';
+import { AUCTION_STATUS, OUTCOME, feeTerms, fmtEnd, getAuction, loadItem, reserveMet, sweepAuctions, usesProtect } from '@/lib/auctions';
 import { acceptOfferAction, confirmPaidAction, declineOfferAction, payAuctionAction, relistAction } from '../actions';
 
 export const dynamic = 'force-dynamic';
@@ -28,6 +28,7 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
   const events = await db.select().from(schema.auctionEvents).where(eq(schema.auctionEvents.auctionId, a.id)).orderBy(asc(schema.auctionEvents.createdAt));
   const st = AUCTION_STATUS[a.status];
   const price = a.winningPrice ?? a.price;
+  const terms = await feeTerms(a), fee = auctionFee(price, terms);
   const protect = !!item && usesProtect(a, item);
   const live = protectMode() === 'live';
   const deposit = protect && price > PROTECT.maxAmount ? Math.min(PROTECT.maxAmount, Math.ceil((price * AUCTION.depositPct) / 100)) : null;
@@ -99,7 +100,8 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
           <div className="flex justify-between"><span className="text-mute">Starting bid</span><span>{rwf(a.startPrice)}</span></div>
           {role === 'seller' && a.reserve != null && <div className="flex justify-between"><span className="text-mute">Your reserve</span><span>{rwf(a.reserve)}</span></div>}
           {a.endsAt && <div className="flex justify-between gap-3"><span className="text-mute">{a.status === 'LIVE' ? 'Ends' : 'Ended'}</span><span className="text-right">{fmtEnd(a.endedAt ?? a.endsAt)}</span></div>}
-          {role === 'seller' && a.status === 'AWAITING_PAYMENT' && a.payVia !== 'protect' && live && !protect && <div className="flex justify-between border-t border-line pt-3"><span className="text-mute">Isoko fee ({AUCTION.sellerFeePct}%)</span><span>{rwf(auctionFee(price))}</span></div>}
+          {role === 'seller' && a.status === 'AWAITING_PAYMENT' && a.payVia !== 'protect' && live && !protect && <div className="flex justify-between border-t border-line pt-3"><span className="text-mute">Isoko fee{terms.free ? ' (launch offer)' : terms.pro ? ` (Pro, ${AUCTION.proDiscountPct}% off)` : ''}</span><span>{fee ? rwf(fee) : 'Free'}</span></div>}
+          {role === 'seller' && a.status === 'AWAITING_PAYMENT' && a.payVia !== 'protect' && live && !protect && <div className="flex justify-between font-semibold"><span>You receive</span><span>{rwf(price - fee)}</span></div>}
           {item && <Link href={item.href} className="btn btn-soft w-full mt-2">View item</Link>}
         </aside>
       </div>

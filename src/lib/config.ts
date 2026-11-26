@@ -154,9 +154,14 @@ export const AUCTION = {
   endingSoonHours: 3,           // watchers get one "ending soon" SMS this long before the end
   handoverHours: 7 * 24,        // Isoko Protect auctions: handover date this long after payment
   depositPct: 10,               // Protect auctions above PROTECT.maxAmount: the winner pays this deposit through Isoko, the balance at handover
-  sellerFeePct: 5,              // final value fee (eBay ~13%, Catawiki 12.5%, Etsy 6.5%; kept low to win sellers at launch) on auctions paid directly through Isoko, taken from the seller's payout
+  // Final value fee on auctions paid directly through Isoko, taken from the seller's payout, only when the item sells and is
+  // paid. Sliding scale: each rate applies to the part of the price inside its band, like income tax, so there is no jump at
+  // a threshold. Decided 26 Nov 2026 with Alain (DECISIONS.md, "Auction fees").
+  feeBands: [[500_000, 5], [5_000_000, 3], [Infinity, 1.5]] as [number, number][], // [up to RWF, %]
   sellerFeeMin: 1000,           // covers the Mobile Money cost on small sales
-  listingFee: 0,                // free to start an auction (eBay gives most sellers free listings too)
+  sellerFeeMax: 250_000,        // a cap so big-ticket sellers have no reason to close the deal off Isoko
+  proDiscountPct: 20,           // Business Pro stores pay this much less
+  listingFee: 0,                // free to start an auction
 };
 /** eBay-style bid increments, in RWF: [up to (exclusive), increment]. The next bid must be the current price plus the increment. */
 export const BID_INCREMENTS: [number, number][] = [
@@ -164,7 +169,23 @@ export const BID_INCREMENTS: [number, number][] = [
   [2_500_000, 25_000], [5_000_000, 50_000], [10_000_000, 100_000], [25_000_000, 250_000], [50_000_000, 500_000], [Infinity, 1_000_000],
 ];
 export const bidIncrement = (price: number) => BID_INCREMENTS.find(([upTo]) => price < upTo)![1];
-export const auctionFee = (price: number) => Math.max(AUCTION.sellerFeeMin, Math.round((price * AUCTION.sellerFeePct) / 100));
+/** Launch offer: no auction fee on auctions started before this date (YYYY-MM-DD, Kigali). Set AUCTION_FREE_UNTIL to launch day + 90. */
+export const auctionFreeUntil = () => (/^\d{4}-\d{2}-\d{2}$/.test(process.env.AUCTION_FREE_UNTIL ?? '') ? process.env.AUCTION_FREE_UNTIL! : null);
+export const inAuctionLaunchOffer = (at: Date = new Date(), until = auctionFreeUntil()) => !!until && at < new Date(until + 'T00:00:00+02:00');
+/** The seller's fee for a sale at `price`. `free`: started during the launch offer; `pro`: a Business Pro store. */
+export function auctionFee(price: number, o: { pro?: boolean; free?: boolean } = {}) {
+  if (o.free || price <= 0) return 0;
+  let fee = 0, from = 0;
+  for (const [upTo, pct] of AUCTION.feeBands) { if (price > from) fee += ((Math.min(price, upTo) - from) * pct) / 100; from = upTo; }
+  fee = Math.min(AUCTION.sellerFeeMax, Math.max(AUCTION.sellerFeeMin, fee));
+  return Math.round(o.pro ? fee * (1 - AUCTION.proDiscountPct / 100) : fee);
+}
+const short = (n: number) => (n >= 1_000_000 ? `${n / 1_000_000}M` : n.toLocaleString('en-US'));
+/** "5% of the first RWF 500,000, 3% up to RWF 5M, 1.5% above (min RWF 1,000, max RWF 250,000)". */
+export const auctionFeeText = () => {
+  const b = AUCTION.feeBands;
+  return `${b.map(([upTo, pct], i) => (i === 0 ? `${pct}% of the first RWF ${short(upTo)}` : upTo === Infinity ? `${pct}% above` : `${pct}% up to RWF ${short(upTo)}`)).join(', ')} (min RWF ${AUCTION.sellerFeeMin.toLocaleString('en-US')}, max RWF ${AUCTION.sellerFeeMax.toLocaleString('en-US')})`;
+};
 
 export const protectMode = (): 'live' | 'preview' | 'off' => { const m = process.env.PROTECT_MODE; return m === 'live' || m === 'off' ? m : 'preview'; };
 export const protectFee = (amount: number) => Math.max(PROTECT.feeMin, Math.round((amount * PROTECT.feePct) / 100));

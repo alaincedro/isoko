@@ -3,7 +3,7 @@
  * Text in [[double brackets]] is a placeholder to fill in (shown highlighted on the site).
  * Numbers (fees, time limits, product limits) come from src/lib/config.ts so the documents always match how the product works.
  */
-import { AUCTION, BID_INCREMENTS, CANCEL_POLICIES, POLICY, PRICING, PROTECT, STAY_BOOKING } from '@/lib/config';
+import { AUCTION, BID_INCREMENTS, auctionFeeText, CANCEL_POLICIES, POLICY, PRICING, PROTECT, STAY_BOOKING } from '@/lib/config';
 
 export type Block = string | { list: string[] };
 export type Section = { id: string; h: string; body: Block[] };
@@ -320,7 +320,7 @@ const auctions: LegalDoc = {
       { list: [
         `The winner must pay within ${AUCTION.payHours} hours of the end.`,
         `Homes, land and vehicles are paid through Isoko Protect (see the Isoko Protect Terms): the money is held until the winner confirms the handover. Above ${rwf(PROTECT.maxAmount)}, the winner pays a ${AUCTION.depositPct}% deposit through Isoko Protect and the balance to the seller at handover, after checking the documents (for example the land title or the vehicle registration). [[LAWYER: confirm deposit wording and transfer-of-ownership steps for land and vehicles]]`,
-        `Other items are paid through Isoko to the seller. The buyer pays no fee. The seller pays an auction fee of ${AUCTION.sellerFeePct}% of the price (minimum ${rwf(AUCTION.sellerFeeMin)}), taken from the payout. [[TO BE CONFIRMED BY ALAIN: auction fee]]`,
+        `Other items are paid through Isoko to the seller. The buyer pays no fee. Starting an auction is free; the seller pays an auction fee only when the item sells and the buyer pays, taken from the payout: ${auctionFeeText()}. Business Pro stores pay ${AUCTION.proDiscountPct}% less. Auctions started during a launch offer announced on Isoko pay no fee. No fee is charged when there are no bids, the reserve is not met or the buyer does not pay.`,
         'While payments through Isoko are not yet switched on, the winner pays the seller directly and the seller confirms it in Isoko.',
       ] },
     ] },

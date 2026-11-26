@@ -3,7 +3,8 @@ import { Shell } from '@/components/Chrome';
 import { Icon } from '@/components/Icon';
 import { PhotoUploader } from '@/components/Uploaders';
 import { productPhotos, productSpecs } from '@/lib/business';
-import { AUCTION, BUSINESS_TOOLS, MAX_GUESTS, POLICY, PRODUCT_UNITS, unitsFor } from '@/lib/config';
+import { AUCTION, BUSINESS_TOOLS, MAX_GUESTS, POLICY, PRODUCT_UNITS, auctionFreeUntil, inAuctionLaunchOffer, unitsFor } from '@/lib/config';
+import { AuctionFeeNote } from '@/components/AuctionFeeNote';
 import { activeCats, activeSubs, catBySlug, catLabel, spaceCats, toolsOf } from '@/lib/catalog';
 import type { Auction, Business, Product } from '@/db/schema';
 import { AUCTION_STATUS, fmtEnd } from '@/lib/auctions';
@@ -72,7 +73,8 @@ export function ProductForm({ b, p, error, auction }: { b: Business; p?: Product
             <div><label className="lbl" htmlFor="ad">Duration</label><select id="ad" name="auctionDays" defaultValue={AUCTION.defaultDays} className="field">{AUCTION.durations.map((d) => <option key={d} value={d}>{d} day{d === 1 ? '' : 's'}</option>)}</select><div className="text-xs text-mute mt-1.5">Starts when you save. Fixed end, no extension.</div></div>
             <div><label className="lbl" htmlFor="ar">Reserve price <span className="text-mute font-normal">(optional, hidden)</span></label><input id="ar" name="auctionReserve" inputMode="numeric" placeholder="Lowest price you accept" className="field" /></div>
             <div><label className="lbl" htmlFor="ab">Buy It Now <span className="text-mute font-normal">(optional)</span></label><input id="ab" name="auctionBuyNow" inputMode="numeric" placeholder={`${AUCTION.buyNowMinPct}%+ above the start`} className="field" /></div>
-            <p className="sm:col-span-2 text-sm text-mute">The winner pays through Isoko within {AUCTION.payHours} hours; you receive the price less the {AUCTION.sellerFeePct}% auction fee. If they don&apos;t pay, it goes to the next bidder.</p>
+            <p className="sm:col-span-2 text-sm text-mute">The winner pays through Isoko within {AUCTION.payHours} hours; you receive the price less the Isoko fee below. If they don&apos;t pay, it goes to the next bidder.</p>
+            <AuctionFeeNote ids={{ start: 'as', reserve: 'ar' }} pro={b.plan === 'pro'} freeUntil={inAuctionLaunchOffer() ? auctionFreeUntil() : null} />
           </div>
           </>) : null}
           <div className={(running ? 'hidden ' : 'fixed-only ') + 'grid gap-4 ' + (bulk ? 'sm:grid-cols-[1fr_1fr_1fr]' : 'sm:grid-cols-2')}>

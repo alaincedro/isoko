@@ -3,13 +3,14 @@ import { useMemo, useState, useTransition } from 'react';
 import { AUCTION, CANCEL_POLICIES, DISTRICTS, MAX_GUESTS, NIGHTLY_LISTING_CATS, NIGHTLY_UNITS, POLICY, PRICING } from '@/lib/config';
 import type { ClientCat } from '@/lib/catalog';
 import { Icon } from '@/components/Icon';
+import { AuctionFeeNote } from '@/components/AuctionFeeNote';
 import { createListing, type PostInput } from './actions';
 import { compressImage } from '@/lib/compress-image';
 
 const STEPS = ['Category', 'Details', 'Photos', 'Price & contact', 'Verification visit', 'Publish'];
 type A = Record<string, string>;
 
-export default function PostForm({ name, phone, cats, auction: startAuction = false }: { name: string; phone: string; cats: ClientCat[]; auction?: boolean }) {
+export default function PostForm({ name, phone, cats, auction: startAuction = false, freeUntil = null }: { name: string; phone: string; cats: ClientCat[]; auction?: boolean; freeUntil?: string | null }) {
   const [step, setStep] = useState(1);
   const [cat, setCat] = useState<string>(cats[0]?.slug ?? 'home');
   const [mode, setMode] = useState<'sale' | 'rent'>(startAuction ? 'sale' : 'rent');
@@ -121,6 +122,7 @@ export default function PostForm({ name, phone, cats, auction: startAuction = fa
                 <div><L id="ab">Buy It Now (optional)</L><input id="ab" inputMode="numeric" className="field" value={f.aBuyNow} onChange={(e) => set('aBuyNow', money(e.target.value))} placeholder={`At least ${AUCTION.buyNowMinPct}% above the start`} /><div className="text-xs text-mute mt-1.5">Lets someone buy at once, until the first bid{f.aReserve ? ' reaches the reserve' : ''}.</div></div>
               </div>
               <div className="bg-wash rounded-xl p-4 text-sm leading-relaxed text-[#484848] flex gap-3"><Icon name="info" size={20} />The winner pays within {AUCTION.payHours} hours{['home', 'land', 'vehicle'].includes(cat) ? ' through Isoko Protect, which holds the money until handover' : ''}. If they don&apos;t, we offer it to the next bidder. You can&apos;t bid on your own item.</div>
+              {['home', 'land', 'vehicle'].includes(cat) ? <div className="text-sm text-mute">No auction fee for you: the buyer pays Isoko Protect&apos;s fee on top of the price.</div> : <AuctionFeeNote start={f.aStart} reserve={f.aReserve} freeUntil={freeUntil} />}
             </div> : <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
               <div><L id="pr">Price (RWF)</L><input id="pr" inputMode="numeric" className="field" value={f.price} disabled={f.onRequest} onChange={(e) => set('price', e.target.value)} placeholder="e.g. 650000" /></div>
               {mode === 'rent' && <div><L id="pu">Rate</L><select id="pu" className="field" value={f.priceUnit} onChange={(e) => set('priceUnit', e.target.value)}><option value="month">per month</option>{nightlyCat ? <option value="night">per night (a stay)</option> : <option value="day">per day</option>}</select></div>}
