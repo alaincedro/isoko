@@ -225,7 +225,7 @@ export async function endAuction(a0: Auction) {
 }
 
 /** The winner (or a second-chance buyer) pays. Isoko Protect for homes, land and vehicles; direct for the rest; offline when payments aren't live. */
-export async function payAuction(a: Auction, userId: string, p: { method: string; phone: string }): Promise<{ error?: string; dealId?: string }> {
+export async function payAuction(a: Auction, userId: string, p: { method: string; phone: string }): Promise<{ error?: string; dealId?: string; checkout?: string }> {
   if (a.status !== 'AWAITING_PAYMENT' || a.winnerId !== userId) return { error: 'There is nothing to pay on this auction.' };
   if (a.payBy && a.payBy < new Date()) return { error: 'The time to pay has passed.' };
   if (protectMode() !== 'live') return { error: 'Paying through Isoko is not available yet. Contact the seller to pay them directly.' };
@@ -245,20 +245,22 @@ export async function payAuction(a: Auction, userId: string, p: { method: string
     const fresh = await (await import('./protect')).getDeal(deal.id);
     if (fresh?.status === 'HELD') await onAuctionDealPaid(deal.id);
     if (fresh?.status === 'CANCELLED') return { error: 'The payment didn’t go through. Try again.' };
-    return { dealId: deal.id };
+    return { dealId: deal.id, checkout: deal.checkout };
   }
   const [pay] = await db.insert(schema.payments).values({ userId, auctionId: a.id, kind: 'AUCTION', amount: price, method: p.method, payerPhone: p.phone }).returning();
   await db.update(A).set({ payVia: 'direct', paymentId: pay.id, updatedAt: new Date() }).where(eq(A.id, a.id));
   await log(a.id, a.status, `Winner started a payment of ${rwf(price)}.`, 'bidder');
+  let checkout: string | undefined;
   try {
     const res = await gateway().collect({ amount: price, method: p.method, phone: p.phone, reference: pay.id, description: `Isoko auction ${a.ref}` });
+    checkout = res.redirectUrl;
     await db.update(schema.payments).set({ providerRef: res.providerRef }).where(eq(schema.payments.id, pay.id));
     if (res.status === 'PAID') await markPaid(pay.id);
   } catch {
     await db.update(schema.payments).set({ status: 'FAILED' }).where(eq(schema.payments.id, pay.id));
     return { error: 'The payment didn’t go through. Try again.' };
   }
-  return {};
+  return { checkout };
 }
 
 /** Called by markPaid (kind AUCTION): the item is paid, so pay the seller less the final value fee. */

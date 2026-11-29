@@ -51,15 +51,17 @@ export async function createDeal(p: { listingId: string; buyerId: string; ownerI
   const [deal] = await db.insert(D).values({ ref, listingId: p.listingId, buyerId: p.buyerId, ownerId: p.ownerId, amount: p.amount, fee, purpose: p.purpose, handoverDate: p.handoverDate, message: p.message, buyerPhone: p.phone, method: p.method }).returning();
   await log(deal.id, 'AWAITING_PAYMENT', `Buyer started a protected payment of ${rwf(p.amount + fee)}`, 'buyer');
   const [pay] = await db.insert(schema.payments).values({ userId: p.buyerId, listingId: p.listingId, dealId: deal.id, kind: 'PROTECT', amount: p.amount + fee, method: p.method, payerPhone: p.phone }).returning();
+  let checkout: string | undefined;
   try {
     const res = await gateway().collect({ amount: p.amount + fee, method: p.method, phone: p.phone, reference: pay.id, description: `Isoko Protect ${ref}` });
+    checkout = res.redirectUrl;
     await db.update(schema.payments).set({ providerRef: res.providerRef }).where(eq(schema.payments.id, pay.id));
     if (res.status === 'PAID') await markPaid(pay.id);
   } catch {
     await db.update(schema.payments).set({ status: 'FAILED' }).where(eq(schema.payments.id, pay.id));
     await set(deal, { status: 'CANCELLED' }, 'Payment could not be started', 'system');
   }
-  return deal;
+  return Object.assign(deal, { checkout }); // checkout: card payments, send the buyer there
 }
 
 /** Called by markPaid when the buyer's money arrives. */

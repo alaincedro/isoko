@@ -26,7 +26,7 @@ export async function bookStay(fd: FormData) {
   if (!PRICING.methods.some((m) => m.key === method) || !phone) back('phone');
   if (fd.get('agree') !== 'on') back('agree');
   const b = await createBooking(item!, { guestId: u.id, checkin: q.checkin!, checkout: q.checkout!, guests: q.guests!, message: str(fd, 'message', 500), method, phone: phone! });
-  redirect(`/bookings/${b.id}?done=sent`);
+  redirect(b.checkout ?? `/bookings/${b.id}?done=sent`);
 }
 
 async function load(fd: FormData) {
