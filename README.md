@@ -42,3 +42,12 @@ Everything is built and runs today on the mock gateway (`PAYMENTS_PROVIDER="mock
 6. Have the Protect terms written (compliance work is deferred), then set `PROTECT_MODE="live"`.
 
 Open this folder in Claude Code to keep building.
+
+### UrubutoPay (MTN MoMo / Airtel Money through BK)
+The gateway is in `src/lib/urubutopay.ts`. Set `PAYMENTS_PROVIDER="urubutopay"` and the `UPG_*` values from `.env.example`.
+On the UrubutoPay onboarding form (Webhooks) enter:
+- **Authentication URL:** `https://<your-domain>/api/payments/urubutopay/auth`, plus the username and password from `UPG_WEBHOOK_USER` / `UPG_WEBHOOK_PASSWORD`
+- **Callback URL:** `https://<your-domain>/api/payments/webhook`
+- **Validation URL** (optional, for payments started outside Isoko, e.g. USSD with a payer code): `https://<your-domain>/api/payments/urubutopay/validate`
+
+Collections are confirmed with UrubutoPay's status API before an order is marked paid. Payouts and refunds go out from the merchant wallet (`UPG_WALLET_ID`); UrubutoPay only accepts these from a whitelisted server IP, which Vercel doesn't have by default. Card payments (hosted checkout) are not wired in yet, so with UrubutoPay a card payment fails cleanly and the customer can pick MoMo or Airtel.
