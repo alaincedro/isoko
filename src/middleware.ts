@@ -6,7 +6,7 @@ import { SPACE_COOKIE, isSpace } from '@/lib/config';
  *    any username). The payment webhook and the cron stay open; they check their own secrets.
  * 2. Remember the visitor's last top tab (Stays / Rent & buy / Shop) so the home page opens on it next time.
  */
-const OPEN = ['/api/payments/webhook', '/api/cron/', '/api/health'];
+const OPEN = ['/api/payments/webhook', '/api/payments/urubutopay/', '/api/cron/', '/api/health'];
 const same = (a: string, b: string) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 function gated(req: NextRequest) {
   const pass = process.env.DEMO_PASSWORD;

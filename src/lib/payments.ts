@@ -2,6 +2,7 @@ import { createHmac, timingSafeEqual } from 'crypto';
 import { eq } from 'drizzle-orm';
 import { db, schema } from './db';
 import { PRICING } from './config';
+import { urubutopay } from './urubutopay';
 
 /**
  * Payment gateway seam. Everything that moves money goes through gateway():
@@ -18,7 +19,8 @@ export type Gateway = {
   collect(p: Move): Promise<MoneyResult>;
   payout(p: Move): Promise<MoneyResult>;
   refund(p: Move & { originalRef: string | null }): Promise<MoneyResult>;
-  parseWebhook(req: Request, raw: string): Promise<{ reference: string; providerRef: string; status: 'PAID' | 'FAILED' } | null>;
+  /** null = reject (401). IGNORE = authentic but nothing to settle yet (acknowledge with 200). ack = body to answer with. */
+  parseWebhook(req: Request, raw: string): Promise<{ reference: string; providerRef: string; status: 'PAID' | 'FAILED' | 'IGNORE'; ack?: unknown } | null>;
 };
 
 /** Default webhook check: HMAC-SHA256 of the raw body with PAYMENTS_WEBHOOK_SECRET, hex, in X-Signature. Adjust to the gateway's scheme. */
@@ -46,7 +48,7 @@ const GATEWAYS: Record<string, Gateway> = {
     refund: async (p) => ({ status: 'PENDING', providerRef: 'MANUAL-RF-' + p.reference }),
     parseWebhook: jsonWebhook,
   },
-  // licensed: { collect, payout, refund, parseWebhook } ← add the gateway here when the licence is granted
+  urubutopay, // UrubutoPay (BK): src/lib/urubutopay.ts
 };
 export function gateway(): Gateway {
   const key = process.env.PAYMENTS_PROVIDER || 'mock';
