@@ -20,7 +20,7 @@ export async function buyPremium(fd: FormData) {
   try { res = await initiatePayment({ amount, method, phone, reference: pay.id }); } catch { await db.update(schema.payments).set({ status: 'FAILED' }).where(eq(schema.payments.id, pay.id)); redirect(`/promote/${ref}?error=pay`); }
   await db.update(schema.payments).set({ providerRef: res.providerRef }).where(eq(schema.payments.id, pay.id));
   if (res.status === 'PAID') await markPaid(pay.id);
-  redirect(res.status === 'PAID' ? `/account?paid=${ref}` : `/account?payment=pending`);
+  redirect(res.redirectUrl ?? (res.status === 'PAID' ? `/account?paid=${ref}` : `/account?payment=pending`));
 }
 
 export async function buyBusinessPlan(fd: FormData) {
@@ -29,10 +29,12 @@ export async function buyBusinessPlan(fd: FormData) {
   const [biz] = await db.select().from(schema.businesses).where(eq(schema.businesses.ownerId, u.id)).limit(1);
   if (!biz || !phone || !PRICING.methods.some((m) => m.key === method)) redirect('/account?tab=business');
   const [pay] = await db.insert(schema.payments).values({ userId: u.id, kind: 'BUSINESS', amount: PRICING.businessYear, method, payerPhone: phone }).returning();
+  let checkout: string | undefined;
   try {
     const res = await initiatePayment({ amount: pay.amount, method, phone, reference: pay.id });
+    checkout = res.redirectUrl;
     await db.update(schema.payments).set({ providerRef: res.providerRef }).where(eq(schema.payments.id, pay.id));
     if (res.status === 'PAID') await markPaid(pay.id);
   } catch { await db.update(schema.payments).set({ status: 'FAILED' }).where(eq(schema.payments.id, pay.id)); }
-  redirect('/account?tab=business');
+  redirect(checkout ?? '/account?tab=business');
 }

@@ -59,7 +59,7 @@ export async function payAuctionAction(fd: FormData) {
   if (!method || !phone) redirect(`/auctions/${id}?error=phone`);
   const r = await payAuction(a, u.id, { method, phone });
   if (r.error) redirect(`/auctions/${id}?error=pay`);
-  redirect(r.dealId ? `/protect/${r.dealId}` : `/auctions/${id}?paid=1`);
+  redirect(r.checkout ?? (r.dealId ? `/protect/${r.dealId}` : `/auctions/${id}?paid=1`));
 }
 
 async function mine(fd: FormData) {

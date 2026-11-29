@@ -13,7 +13,8 @@ import { urubutopay } from './urubutopay';
  * Set PAYMENTS_PROVIDER. "mock" approves instantly (dev). "manual" leaves everything PENDING for staff to confirm.
  * To go live: add the licensed gateway as one more entry in GATEWAYS (same four functions) and set PAYMENTS_PROVIDER to its key.
  */
-export type MoneyResult = { status: 'PAID' | 'PENDING'; providerRef: string };
+/** redirectUrl: a hosted checkout (card) the payer must be sent to; the payment is confirmed later by the webhook. */
+export type MoneyResult = { status: 'PAID' | 'PENDING'; providerRef: string; redirectUrl?: string };
 type Move = { amount: number; method: string; phone: string; reference: string; description: string };
 export type Gateway = {
   collect(p: Move): Promise<MoneyResult>;

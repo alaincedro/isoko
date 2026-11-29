@@ -6,7 +6,8 @@ import type { Gateway, MoneyResult } from './payments';
 
 /**
  * UrubutoPay (BK TecHouse) gateway: https://developers.urubutopay.rw/reference
- *  - collect -> POST /payment/initiate (MTN MoMo / Airtel Money prompt on the payer's phone)
+ *  - collect -> POST /payment/initiate: MTN MoMo / Airtel Money prompt on the payer's phone, or for CARD a hosted
+ *    checkout (redirectUrl) that sends the payer back to /api/payments/urubutopay/return
  *  - payout / refund -> POST /bulk-disbursement/initiate from the merchant wallet (UrubutoPay has no refund API,
  *    so a refund is a transfer back to the payer). Needs this server's IP whitelisted by UrubutoPay.
  *  - parseWebhook -> callbacks to /api/payments/webhook, authenticated with the Bearer token UrubutoPay gets from
@@ -101,11 +102,58 @@ export function checkWebhookLogin(user: unknown, password: unknown) {
 
 const PAID_STATES = ['SUCCESSFUL', 'VALID', 'PENDING_SETTLEMENT'];
 
+/**
+ * Ask UrubutoPay how a collection ended and check it against the Isoko payment it is for.
+ * transactionId: our transaction id or UrubutoPay's. PAID only when UrubutoPay says so and the amount and currency match.
+ */
+async function checkCollection(transactionId: string, paymentId: string): Promise<'PAID' | 'FAILED' | 'PENDING'> {
+  const st = await call('/payment/transaction/status', { merchant_code: env('UPG_MERCHANT_CODE'), transaction_id: transactionId });
+  const s = String(st.data?.transaction_status ?? '').toUpperCase();
+  if (s === 'FAILED') return 'FAILED';
+  if (!PAID_STATES.includes(s)) return 'PENDING';
+  const [pay] = await db.select().from(schema.payments).where(eq(schema.payments.id, paymentId)).limit(1);
+  if (!pay || Number(st.data?.amount) < pay.amount || String(st.data?.currency ?? 'RWF') !== pay.currency) {
+    console.error('UrubutoPay: paid transaction does not match an Isoko payment', { paymentId, amount: st.data?.amount, expected: pay?.amount });
+    return 'PENDING';
+  }
+  return 'PAID';
+}
+
+/** The payer came back from the card checkout: settle the payment now if UrubutoPay already has the result. */
+export async function confirmCollection(paymentId: string) {
+  const [pay] = await db.select().from(schema.payments).where(eq(schema.payments.id, paymentId)).limit(1);
+  if (!pay || pay.status !== 'PENDING' || !pay.providerRef) return pay;
+  try {
+    const result = await checkCollection(pay.providerRef, pay.id);
+    const { markPaid, markFailed } = await import('./payments');
+    if (result === 'PAID') await markPaid(pay.id);
+    if (result === 'FAILED') await markFailed(pay.id);
+  } catch (e) { console.error('UrubutoPay: status check after card checkout failed', e); /* the webhook settles it */ }
+  return pay;
+}
+const siteUrl = () => env('SITE_URL').replace(/\/+$/, '');
+
 export const urubutopay: Gateway = {
   async collect(p) {
-    if (p.method === 'CARD') throw new Error('Card payments need the UrubutoPay hosted checkout, which is not wired into Isoko yet');
     const payer = await payerOf(p.reference);
     const id = attempt(p.reference);
+    if (p.method === 'CARD') {
+      const r = await call('/payment/initiate', {
+        merchant_code: env('UPG_MERCHANT_CODE'),
+        service_code: env('UPG_SERVICE_CODE'),
+        payer_code: p.reference,
+        payer_names: payer.names,
+        payer_email: payer.email,
+        amount: p.amount,
+        channel_name: 'CARD',
+        phone_number: p.phone.replace(/\D/g, ''), // cards accept local and international numbers
+        transaction_id: id,
+        redirection_url: `${siteUrl()}/api/payments/urubutopay/return?p=${encodeURIComponent(p.reference)}`,
+      });
+      const url = r.data?.card_processing_url;
+      if (typeof url !== 'string' || !url.startsWith('https://')) throw new Error('UrubutoPay returned no card checkout URL');
+      return { status: 'PENDING', providerRef: String(r.data?.internal_transaction_ref_number ?? id), redirectUrl: url };
+    }
     const r = await call('/payment/initiate', {
       merchant_code: env('UPG_MERCHANT_CODE'),
       service_code: env('UPG_SERVICE_CODE'),
@@ -136,16 +184,8 @@ export const urubutopay: Gateway = {
       if (state === 'FAILED') return { reference, providerRef, status: 'FAILED', ack };
       if (!PAID_STATES.includes(state)) return ignore;
       // Don't take the callback's word for money in: ask UrubutoPay, and check the amount against what we asked for.
-      const st = await call('/payment/transaction/status', { merchant_code: env('UPG_MERCHANT_CODE'), transaction_id: String(b.transaction_id) });
-      const s = String(st.data?.transaction_status ?? '').toUpperCase();
-      if (s === 'FAILED') return { reference, providerRef, status: 'FAILED', ack };
-      if (!PAID_STATES.includes(s)) return ignore;
-      const [pay] = await db.select().from(schema.payments).where(eq(schema.payments.id, reference)).limit(1);
-      if (!pay || Number(st.data?.amount) < pay.amount || String(st.data?.currency ?? 'RWF') !== pay.currency) {
-        console.error('UrubutoPay: paid callback does not match an Isoko payment', { reference, amount: st.data?.amount, expected: pay?.amount });
-        return ignore;
-      }
-      return { reference, providerRef, status: 'PAID', ack };
+      const result = await checkCollection(String(b.transaction_id), reference);
+      return result === 'PENDING' ? ignore : { reference, providerRef, status: result, ack };
     }
     // One beneficiary per transfer, so the individual transfer result settles the payout or refund.
     if (b.callback_type === 'BULK_DISBURSEMENT_PAYMENT' && b.beneficiary_code) {

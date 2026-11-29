@@ -30,7 +30,7 @@ export async function startDeal(fd: FormData) {
   if (!PRICING.methods.some((m) => m.key === method) || !phone) back('phone');
   if (fd.get('agree') !== 'on') back('agree');
   const deal = await createDeal({ listingId: l.id, buyerId: u.id, ownerId: l.ownerId, amount: amount!, purpose: l.mode === 'rent' ? 'rent' : 'sale_deposit', handoverDate, message: str(fd, 'message', 500), method, phone: phone! });
-  redirect(`/protect/${deal.id}`);
+  redirect(deal.checkout ?? `/protect/${deal.id}`);
 }
 
 async function load(fd: FormData) {

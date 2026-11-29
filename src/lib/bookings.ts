@@ -130,15 +130,17 @@ export async function createBooking(item: StayItem, p: { guestId: string; checki
   await db.insert(schema.stayBlocks).values({ itemKind: item.kind, itemId: item.id, start: p.checkin, end: p.checkout, kind: 'booked', bookingId: b.id, note: ref });
   await log(b.id, 'AWAITING_PAYMENT', `Guest started a booking: ${q.nights} night${q.nights === 1 ? '' : 's'}, ${rwf(q.total)}`, 'guest');
   const [pay] = await db.insert(schema.payments).values({ userId: p.guestId, bookingId: b.id, kind: 'BOOKING', amount: q.total, method: p.method, payerPhone: p.phone }).returning();
+  let checkout: string | undefined;
   try {
     const res = await gateway().collect({ amount: q.total, method: p.method, phone: p.phone, reference: pay.id, description: `Isoko stay ${ref}` });
+    checkout = res.redirectUrl;
     await db.update(schema.payments).set({ providerRef: res.providerRef }).where(eq(schema.payments.id, pay.id));
     if (res.status === 'PAID') await markPaid(pay.id);
   } catch {
     await db.update(schema.payments).set({ status: 'FAILED' }).where(eq(schema.payments.id, pay.id));
     await onBookingPaymentFailed(b.id);
   }
-  return b;
+  return Object.assign(b, { checkout }); // checkout: card payments, send the guest there
 }
 
 /** Called by markPaid when the guest's money arrives. */
