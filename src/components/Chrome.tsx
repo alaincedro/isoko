@@ -8,28 +8,19 @@ import { SPACES, type Space } from '@/lib/config';
 import { HeaderMenu } from './HeaderMenu';
 import { unreadCount } from '@/lib/messages';
 
-/** IsokoX wordmark (source files: public/brand). `light`: all-white for the red header, where a red X would vanish;
- *  otherwise black letters with the red woven X. */
+/** IsokoX wordmark (sources: public/brand). The X is two arrowheads meeting, buyer ▶ and seller ◀, in imigongo's
+ *  chevron, red, black and white. `light`: for the red header (white letters, black seller arrow); otherwise ink + red. */
+const WORD_D = 'M0 0H18V100H0ZM69.5 0H140V18H69.5Z M69.5 41H110.5V59H69.5Z M40 82H110.5V100H40ZM69.5 0A29.5 29.5 0 0 0 69.5 59V41A11.5 11.5 0 0 1 69.5 18ZM110.5 41A29.5 29.5 0 0 1 110.5 100V82A11.5 11.5 0 0 0 110.5 59ZM212 0H216A50 50 0 0 1 266 50V50A50 50 0 0 1 216 100H212A50 50 0 0 1 162 50V50A50 50 0 0 1 212 0ZM212 18H216A32 32 0 0 1 248 50V50A32 32 0 0 1 216 82H212A32 32 0 0 1 180 50V50A32 32 0 0 1 212 18ZM288 0H306V100H288ZM368.11 0H347.0L313.0 50L347.0 100H368.11L334.11 50ZM433.11 0H437.11A50 50 0 0 1 487.11 50V50A50 50 0 0 1 437.11 100H433.11A50 50 0 0 1 383.11 50V50A50 50 0 0 1 433.11 0ZM433.11 18H437.11A32 32 0 0 1 469.11 50V50A32 32 0 0 1 437.11 82H433.11A32 32 0 0 1 401.11 50V50A32 32 0 0 1 433.11 18Z';
 export function Logo({ size = 26, light = false }: { size?: number; light?: boolean }) {
   const ink = light ? '#fff' : '#111';
-  const red = light ? '#fff' : '#D9103F';
-  const h = Math.round(size * 0.8);
+  const seller = light ? '#111' : '#D9103F';
   return (
     <Link href="/" aria-label="IsokoX home" className="flex items-center min-h-[44px] no-underline">
       {/* Phones get a smaller wordmark so the Sell pill and menu still fit on a 375px screen. */}
-      <svg viewBox="0 0 805 100" style={{ height: h }} className="w-auto max-sm:!h-[15px]" aria-hidden="true" focusable="false">
-        <g fill={ink}>
-          <rect width="13" height="100" />
-          <rect x="359" width="13" height="100" />
-          <path d="M382.72 50L462.87 0H487.43L407.28 50L487.43 100H462.87Z" />
-          <path d="M674.79 0H694.21L736.26 37.89L726.55 46.64ZM753.45 53.36L805 100H785.79L743.74 62.11Z" />
-        </g>
-        <g fill="none" stroke={ink} strokeWidth="13">
-          <path d="M167 6.5H67.25A21.75 21.75 0 0 0 45.5 28.25A21.75 21.75 0 0 0 67.25 50H138.75A21.75 21.75 0 0 1 160.5 71.75A21.75 21.75 0 0 1 138.75 93.5H39" />
-          <rect x="199.5" y="6.5" width="127" height="87" rx="30" />
-          <rect x="515.5" y="6.5" width="127" height="87" rx="30" />
-        </g>
-        <path fill={red} d="M674.79 100H694.21L805 0H785.79Z" />
+      <svg viewBox="0 0 619.33 100" style={{ height: Math.round(size * 0.92) }} className="w-auto max-sm:!h-[18px]" aria-hidden="true" focusable="false">
+        <path fill={ink} fillRule="evenodd" d={WORD_D} />
+        <path fill={ink} d="M501.11 0H522.22L556.22 50L522.22 100H501.11L535.11 50Z" />
+        <path fill={seller} d="M619.33 0H598.22L564.22 50L598.22 100H619.33L585.33 50Z" />
       </svg>
     </Link>
   );

@@ -1,6 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="IsokoX">
-  <title>IsokoX</title>
-  <defs><clipPath id="band"><rect x="-5" y="0" width="200" height="100"/></clipPath></defs>
-  
-  <g transform="translate(112.64 145.72) scale(2.2055)"><g transform="translate(0 0)"><path fill="#111111" d="M-0.21 0.00L19.21 0.00L61.26 37.89L51.55 46.64ZM78.45 53.36L130.21 100.00L110.79 100.00L68.74 62.11Z"/><path fill="#D9103F" d="M-0.21 100.00L19.21 100.00L130.21 0.00L110.79 0.00Z"/></g></g>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="IsokoX"><title>IsokoX</title><g transform="translate(13.89 51.20) scale(4.0960)"><path fill="#111111" d="M0 0H21.11L55.11 50L21.11 100H0L34 50Z"/><path fill="#D9103F" d="M118.22 0H97.11L63.11 50L97.11 100H118.22L84.22 50Z"/></g></svg>
