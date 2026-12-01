@@ -45,11 +45,18 @@ const PHONE = /(?:\+?\s?250|\b0)?[\s.-]?7[\s.-]?[2389](?:[\s.-]?\d){7}\b|(?:\d[\
 const EMAIL = /[\w.+-]+@[\w-]+\.[\w.]+/g;
 const LINK = /\b(?:https?:\/\/|www\.)\S+|\b(?:wa\.me|chat\.whatsapp\.com|t\.me|instagram\.com|facebook\.com|fb\.com)\/\S*/gi;
 const HANDLE = /(?:^|\s)@[a-z0-9_.]{3,}/gi;
+// Numbers spelled out to dodge the filter ("zero seven eight…", "zeru karindwi umunani…", "zéro sept huit…"), mixed
+// with digits too: 7 or more number words / digits in a row count as a phone number.
+const DIGIT_WORDS = ['zero', 'oh', 'o', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'double', 'triple',
+  'zeru', 'zero', 'rimwe', 'kabiri', 'gatatu', 'kane', 'gatanu', 'gatandatu', 'karindwi', 'umunani', 'icyenda',
+  'zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'sept', 'huit', 'neuf'];
+const SPELLED = new RegExp(`(?:\\b(?:${DIGIT_WORDS.join('|')}|\\d)\\b[\\s,.\\-]*){7,}`, 'gi');
 /** Hide contact details. Returns the cleaned text and whether anything was hidden. */
 export function maskContacts(text: string) {
   let masked = false;
   const out = text.replace(LINK, () => { masked = true; return '[link hidden]'; }).replace(EMAIL, () => { masked = true; return '[email hidden]'; })
-    .replace(PHONE, (m) => (m.replace(/\D/g, '').length >= 9 ? ((masked = true), '[number hidden]') : m)).replace(HANDLE, (m) => { masked = true; return m.replace(/@\S+/, '[handle hidden]'); });
+    .replace(PHONE, (m) => (m.replace(/\D/g, '').length >= 9 ? ((masked = true), '[number hidden]') : m)).replace(HANDLE, (m) => { masked = true; return m.replace(/@\S+/, '[handle hidden]'); })
+    .replace(SPELLED, () => { masked = true; return '[number hidden] '; });
   return { text: out, masked };
 }
 

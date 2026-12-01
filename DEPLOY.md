@@ -30,6 +30,7 @@ to about 4.5 MB per file (photos are shrunk in the browser first; large PDFs may
 | `CRON_SECRET` | another random string (same command) |
 | `PAYMENTS_WEBHOOK_SECRET` | another random string |
 | `DEMO_PASSWORD` | the password testers will type |
+| `STAFF_PASSWORD` | the password for staff accounts (12+ characters) |
 | `PAYMENTS_PROVIDER` | `mock` |
 | `PROTECT_MODE` | `live` |
 | `SMS_PROVIDER` | `console` |
@@ -50,7 +51,8 @@ At cron-job.org (free), create a job: URL `https://isokox.crt.rw/api/cron/protec
 header `Authorization` = `Bearer <your CRON_SECRET>`.
 
 ## 5. Use it
-- Logins (password `isoko-dev-2026`): `admin` (staff), `eric` and `aline` (buyers and sellers), `techhub` (store), `ubuto` (restaurant), `lakeview` (hotel).
+- Customer logins (password `isoko-dev-2026`): `eric` and `aline` (buyers and sellers), `techhub` (store), `ubuto` (restaurant), `lakeview` (hotel).
+- Staff logins (`admin`, `verifier`, `callcentre`, `finance`) use `STAFF_PASSWORD` once it is set in Vercel (12+ characters, applied on the next deploy), so testers who know the demo password can't open the admin console.
 - Guide: https://isokox.crt.rw/guide · Staff guide: https://isokox.crt.rw/admin/guide · Fees: https://isokox.crt.rw/pricing
 - Updating: `git push`; Vercel redeploys by itself and the data in Turso is kept.
 - Start again from fresh demo data: add `DEMO_RESEED` = `1` in Vercel's environment variables, redeploy once, then remove it.

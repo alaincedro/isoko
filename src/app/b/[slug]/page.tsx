@@ -1,6 +1,6 @@
 import { windowCond } from '@/lib/onlineWindow';
 import { payNowOn } from '@/lib/foodOrders';
-import { FOOD } from '@/lib/config';
+import { FOOD, protectMode } from '@/lib/config';
 import { getFavIds } from '@/lib/queries';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -77,7 +77,13 @@ export default async function Storefront({ params, searchParams }: { params: Pro
               <span>{catLabel(b.sector)}</span><span aria-hidden>·</span><span>{b.district}</span><span aria-hidden>·</span><span>On IsokoX since {b.createdAt.getFullYear()}</span>
             </div>
           </div>
-          {isPublic && <div className="flex gap-2 pt-3 w-full sm:w-auto">
+          {/* Hotels while bookings are paid on IsokoX: guests pick a room and book or message about it (Booking.com
+              shows a property's phone only after booking). Direct Call / WhatsApp would bypass the protection. */}
+          {isPublic && hasTool(b.sector, 'stays') && protectMode() === 'live' ? <div className="flex flex-col gap-1.5 pt-3 w-full sm:w-auto sm:items-end">
+            <div className="flex gap-2 w-full sm:w-auto"><a href="#products" className="btn btn-primary flex-1 sm:flex-none"><Icon name="bed" size={18} stroke="#fff" sw={2} />See rooms and book</a>
+              {isOwner && <Link href="/account?tab=business" className="btn btn-soft">Manage</Link>}</div>
+            <span className="text-xs text-mute">Questions? Use &ldquo;Message the hotel&rdquo; on any room. Contact details show once you&apos;ve booked.</span>
+          </div> : isPublic && <div className="flex gap-2 pt-3 w-full sm:w-auto">
             <a href={`/api/contact/business/${b.slug}?type=call`} className="btn btn-primary flex-1 sm:flex-none"><Icon name="phone" size={18} stroke="#fff" sw={2} />Call</a>
             <a href={`/api/contact/business/${b.slug}?type=whatsapp`} className="btn btn-outline flex-1 sm:flex-none"><Icon name="chat" size={18} sw={2} />WhatsApp</a>
             {isOwner && <Link href="/account?tab=business" className="btn btn-soft">Manage</Link>}

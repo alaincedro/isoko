@@ -12,7 +12,7 @@ import { unreadCount } from '@/lib/messages';
 export function Logo({ size = 26, light = false }: { size?: number; light?: boolean }) {
   return (
     <Link href="/" className={'flex items-center gap-2 font-bold no-underline ' + (light ? 'text-white' : 'text-brand')} style={{ fontSize: size, letterSpacing: -0.5 }}>
-      <Icon name="home" size={size + 8} stroke={light ? '#fff' : '#D9103F'} sw={2} /> isoko<span className={light ? "text-white" : "text-ink"}>X</span>
+      <Icon name="home" size={size + 8} stroke={light ? '#fff' : '#D9103F'} sw={2} /><span>isoko<span className={light ? "text-white" : "text-ink"}>X</span></span>
     </Link>
   );
 }
@@ -45,6 +45,8 @@ export async function Header({ space, search }: { active?: string; space?: Space
         <div className="md:flex-1"><Logo light /></div>
         <SpaceTabs active={tab} className="hidden md:flex gap-2 self-end" />
         <div className="md:flex-1 flex items-center justify-end gap-1">
+          {/* Phones: a compact "Sell" pill (Jiji keeps Sell in reach on every screen); wider screens show the full label. */}
+          <Link href="/post" aria-label={t(tab === 'stays' ? 'postStays' : tab === 'shop' ? 'postShop' : 'post')} className="sm:hidden flex items-center gap-1 text-sm font-semibold text-brand bg-white px-3 min-h-[36px] rounded-full no-underline"><Icon name="plus" size={14} sw={2.6} />{tab === 'stays' ? 'Host' : 'Sell'}</Link>
           <Link href="/post" className="hidden sm:flex items-center text-[15px] font-semibold text-white px-3.5 min-h-[44px] rounded-full hover:bg-white/15 no-underline">{t(tab === 'stays' ? 'postStays' : tab === 'shop' ? 'postShop' : 'post')}</Link>
           <form action={setLang}><input type="hidden" name="lang" value={l === 'en' ? 'rw' : 'en'} /><button className="text-sm font-semibold text-white px-3 min-h-[44px] min-w-[44px] rounded-full hover:bg-white/15" aria-label="Switch language">{l === 'en' ? 'RW' : 'EN'}</button></form>
           <HeaderMenu ariaLabel={user ? 'Account menu' : 'Menu'} label={<><Icon name="menu" size={16} sw={2} />

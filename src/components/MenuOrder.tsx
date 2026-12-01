@@ -21,7 +21,17 @@ export function MenuOrder({ slug: store, name, items, sections, s, open, openLab
   const [mode, setMode] = useState<'delivery' | 'pickup'>(s.delivery ? 'delivery' : 'pickup');
   const [sheet, setSheet] = useState(false);
   const dlg = useRef<HTMLDialogElement>(null);
-  useEffect(() => { if (add && items.some((i) => i.ref === add && !i.soldOut && i.price)) setQty({ [add]: 1 }); }, [add, items]);
+  // The basket survives a trip to log in (Pay now) or a reload: kept in this tab's session storage, per restaurant.
+  const KEY = `isokox_basket_${store}`;
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    let saved: Record<string, number> = {};
+    try { saved = JSON.parse(sessionStorage.getItem(KEY) || '{}'); } catch { /* storage blocked */ }
+    const ok = Object.fromEntries(Object.entries(saved).filter(([r, n]) => typeof n === 'number' && n > 0 && items.some((i) => i.ref === r && !i.soldOut && i.price)));
+    if (add && items.some((i) => i.ref === add && !i.soldOut && i.price)) ok[add] = Math.max(1, ok[add] ?? 0);
+    setQty(ok); setRestored(true);
+  }, [add, items, KEY]);
+  useEffect(() => { if (!restored) return; try { sessionStorage.setItem(KEY, JSON.stringify(qty)); } catch { /* storage blocked */ } }, [qty, restored, KEY]);
   useEffect(() => { const d = dlg.current; if (!d) return; if (sheet && !d.open) d.showModal(); if (!sheet && d.open) d.close(); }, [sheet]);
   const bump = (ref: string, by: number) => setQty((q) => { const n = Math.max(0, Math.min(50, (q[ref] ?? 0) + by)); const c = { ...q }; if (n) c[ref] = n; else delete c[ref]; return c; });
   const lines = useMemo(() => items.filter((i) => qty[i.ref]).map((i) => ({ ...i, qty: qty[i.ref], total: (i.price ?? 0) * qty[i.ref] })), [items, qty]);

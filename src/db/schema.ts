@@ -333,3 +333,10 @@ export type FoodOrder = typeof foodOrders.$inferSelect;
 export const files = sqliteTable('files', {
   name: text('name').primaryKey(), type: text('type').notNull(), data: blob('data', { mode: 'buffer' }).notNull(), createdAt: created(),
 });
+
+// Password reset by text-message code (/login/reset). The code is stored hashed, expires, and allows a few tries.
+export const passwordResets = sqliteTable('password_resets', {
+  id: pk(), userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  codeHash: text('code_hash').notNull(), expiresAt: ts('expires_at').notNull(), attempts: integer('attempts').notNull().default(0),
+  usedAt: ts('used_at'), createdAt: created(),
+}, (t) => [index('reset_user').on(t.userId)]);

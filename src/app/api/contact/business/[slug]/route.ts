@@ -5,6 +5,8 @@ import { db, schema } from '@/lib/db';
 import { publicBizCond } from '@/lib/business';
 import { getUser } from '@/lib/session';
 import { guardOf, unlocked } from '@/lib/messages';
+import { protectMode } from '@/lib/config';
+import { hasTool, loadCatalog } from '@/lib/catalog';
 
 // Tracked contact for a business (and optionally one of its products). The phone never appears in page HTML.
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
@@ -14,6 +16,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const B = schema.businesses, P = schema.products;
   const [b] = await db.select().from(B).where(and(eq(B.slug, slug), publicBizCond())).limit(1);
   if (!b) return new Response('Business not available', { status: 404 });
+  // Hotels while bookings are paid on IsokoX: no store-wide phone; the room pages lead to booking and Messages.
+  await loadCatalog();
+  if (!url.searchParams.get('p') && hasTool(b.sector, 'stays') && protectMode() === 'live') return new Response(null, { status: 302, headers: { Location: `/b/${b.slug}#products` } });
   await db.update(B).set(type === 'call' ? { calls: sql`${B.calls} + 1` } : { whatsapps: sql`${B.whatsapps} + 1` }).where(eq(B.id, b.id));
   const pref = url.searchParams.get('p');
   const [p] = pref ? await db.select().from(P).where(and(eq(P.ref, pref), eq(P.businessId, b.id), eq(P.status, 'LIVE'), windowCond(P.onlineFrom, P.onlineUntil))).limit(1) : [];

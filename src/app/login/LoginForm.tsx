@@ -60,7 +60,7 @@ export default function LoginForm({ next }: { next: string }) {
 
       <div className="text-sm text-center text-mute">
         {mode === 'login'
-          ? <>Forgot your password? <Link href="/help" className="font-semibold text-ink underline">Contact support</Link></>
+          ? <>Forgot your password? <Link href="/login/reset" className="font-semibold text-ink underline">Reset it by text message</Link></>
           : <>Already have an account? <button type="button" onClick={() => switchTo('login')} className="font-semibold text-ink underline">Log in</button></>}
       </div>
     </form>

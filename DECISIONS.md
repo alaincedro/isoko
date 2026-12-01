@@ -195,3 +195,11 @@ ADMIN (all), VERIFIER (visits, listings, reports), CALLCENTRE (requests), FINANC
 - **The platform is called IsokoX** everywhere people see it: pages, logo (isoko + a bold X), text messages, guide, legal drafts and product names (IsokoX Protect, IsokoX Messages). Internal names (cookies, storage keys, folder, database) keep "isoko", so nobody is logged out. Entries above written before this date say "Isoko".
 - **The selling button** reads **"Sell or Rent on IsokoX"** on Rent & buy and pages outside the tabs (Stays keeps "Host your place", Shop "Sell on IsokoX"); the footer column and guide use the same words. Kinyarwanda: "Gurisha cyangwa ukodeshe kuri IsokoX".
 - **Live address: https://isokox.crt.rw** (Vercel, `SITE_URL` updated), behind the demo password.
+
+## Fixes after launch (1 Dec 2026)
+- **Staff password on the live site:** `STAFF_PASSWORD` (Vercel, 12+ characters) is applied to every staff account on each deploy (`prisma/boot.ts`), so the shared demo password only opens customer test accounts.
+- **Password reset by text message** (`/login/reset`): username, a 6-digit code to the phone on the account (15 minutes, 5 tries, 3 codes an hour, stored hashed, same answer whether or not the account exists), then a new password. Works once a real SMS provider is set; until then codes go to the server log.
+- **Food basket kept** in the browser tab (session storage, per restaurant) through logging in to pay or a reload; cleared once the order is placed.
+- **Hotels while bookings are paid on IsokoX:** the store page shows "See rooms and book" instead of Call and WhatsApp, and the store-wide contact link leads to the rooms; questions go through "Message the hotel" on a room (Booking.com pattern). Restaurants and other stores keep Call and WhatsApp.
+- **Sell button on phones:** a compact white "Sell" pill ("Host" in Stays) next to the menu.
+- **Contact filter** also hides phone numbers spelled out in words (English, French, Kinyarwanda) or mixed with digits: 7+ in a row.

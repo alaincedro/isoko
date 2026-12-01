@@ -132,7 +132,8 @@ async function main() {
   if (f) await db.insert(s.reports).values({ listingId: f.id, reason: 'Looks like a duplicate listing' });
   console.log(`Seeded. Every account's password is "${DEV_PASSWORD}". Staff: admin, verifier, callcentre, finance. Demo user: aline. Agent: jeanclaude. Business owners: kigalimotors, techhub, buildright (and others); pending applicant: nshuti.`);
 }
-main().catch((e) => { console.error(e); process.exit(1); });
+/** Finishes when seeding is done, so prisma/boot.ts can run steps after it. */
+export const seeded = main().catch((e) => { console.error(e); process.exit(1); });
 
 /** A few nights already taken, so the calendars and date search have something to show.  */
 export async function seedStayBlocks() {

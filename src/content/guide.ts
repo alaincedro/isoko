@@ -15,7 +15,7 @@ export const GUIDE: Section[] = [
     ['Create an account', 'Tap the menu (top right), then Log in › Sign up. Choose a username and password. Your phone number is optional: it only fills in forms for you and is never shown on your listings.', '/login'],
     ['Language', 'Tap RW or EN in the header to switch between Kinyarwanda and English. Menus are translated; most page text is English for now.'],
     ['Your account', 'The account page has two modes. Using IsokoX: trips, bids and watchlist, protected payments, favourites, food orders and requests. Hosting & selling: your listings, products, orders, reservations, auctions and store. Tabs appear only when they apply to you.', '/account'],
-    ['Forgot your password', 'Contact support from the Help centre. After five wrong passwords an account locks for 15 minutes.', '/help'],
+    ['Forgot your password', 'On the log-in page tap “Reset it by text message”, enter your username and type the 6-digit code we text to the phone on your account (it works for 15 minutes). No phone on your account? Contact support. After five wrong passwords an account locks for 15 minutes.', '/login/reset'],
   ] },
   { id: 'find', title: 'Finding what you need', for: 'Buyers and guests', icon: 'search', topics: [
     ['Search box', 'Type what you want in your own words, in English, Kinyarwanda or French: “inzu kicukiro”, “toyota under 20m”, “3 bedroom house”, “frigo”. IsokoX understands typos, plurals, districts and price limits like “under 500k”, and suggests items as you type.'],
@@ -123,7 +123,7 @@ export const STAFF_GUIDE: Section[] = [
     ['Settings', 'Prices, rules and staff. Prices and rules are changed in src/lib/config.ts by a developer; staff accounts are managed here.', '/admin/settings'],
   ] },
   { id: 'running', title: 'Running the platform', for: 'Owner and developers', icon: 'sliders', topics: [
-    ['Switches (environment)', `PROTECT_MODE: live (payments on IsokoX work), preview (shown as coming soon) or off. While not live, stays, auctions and food fall back to dealing directly and IsokoX Messages is not enforced. AUCTION_FREE_UNTIL (YYYY-MM-DD): auction launch offer, no seller fee before that date. DEMO_PASSWORD: one shared password in front of the whole site (isokox.crt.rw).`],
+    ['Switches (environment)', `PROTECT_MODE: live (payments on IsokoX work), preview (shown as coming soon) or off. While not live, stays, auctions and food fall back to dealing directly and IsokoX Messages is not enforced. AUCTION_FREE_UNTIL (YYYY-MM-DD): auction launch offer, no seller fee before that date. STAFF_PASSWORD (12+ characters): the password of every staff account on the live site, applied on each deploy, so the shared demo password never opens the admin console. DEMO_PASSWORD: one shared password in front of the whole site (isokox.crt.rw).`],
     ['Timers', `Schedule POST /api/cron/protect every 5 to 15 minutes with the CRON_SECRET. It refunds unanswered Protect deals, stay requests and food orders (restaurants have ${FOOD.acceptMinutes} minutes), pays hosts after check-in, releases deals and closes auctions.`],
     ['Payments and SMS', 'Money moves only through the gateway in src/lib/payments.ts (mock in development) and texts through src/lib/sms.ts. Adding the licensed Mobile Money gateway is one entry with four functions: collect, payout, refund, parseWebhook.'],
     ['Numbers', 'Fees, timings and limits live in src/lib/config.ts, and the pricing page, forms, legal drafts and this guide read them from there. Decisions and their reasons are in DECISIONS.md.'],

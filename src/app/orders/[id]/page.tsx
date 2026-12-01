@@ -10,6 +10,7 @@ import { FOOD } from '@/lib/config';
 import { FOOD_STATUS, foodFee, getFoodOrder, sweepFoodOrders, type Line } from '@/lib/foodOrders';
 import { parseJson, rwf } from '@/lib/util';
 import { foodOrderAction } from '../actions';
+import { ClearBasket } from '@/components/ClearBasket';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Food order · IsokoX' };
@@ -33,6 +34,7 @@ export default async function FoodOrderPage({ params, searchParams }: { params: 
     <Shell staffView><main className="max-w-[760px] mx-auto px-4 md:px-6 pt-6 pb-16">
       {/* While the restaurant decides, refresh every 20 s so the customer sees the answer without tapping. */}
       {waiting && role === 'customer' && <meta httpEquiv="refresh" content="20" />}
+      {role === 'customer' && o.status !== 'FAILED' && <ClearBasket store={b.slug} />}
       <Link href={role === 'restaurant' ? '/account?mode=hosting&tab=orders' : `/b/${b.slug}`} className="inline-flex items-center gap-1.5 text-sm font-medium min-h-[44px] no-underline"><Icon name="chevL" size={14} sw={2.4} />{role === 'restaurant' ? 'Orders' : b.name}</Link>
       <div className="flex flex-wrap items-center justify-between gap-3 mt-1">
         <h1 className="text-[28px] font-bold tracking-tight">Order {o.ref}</h1><span className={`chip chip-${st.tone} !text-sm`}>{st.label}</span></div>
