@@ -44,7 +44,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
             {d.status === 'AWAITING_PAYMENT' && <p className="text-[15px]">{role === 'buyer' ? 'Approve the payment prompt on your phone. This page updates once the money arrives.' : 'Waiting for the buyer to pay.'}</p>}
             {d.status === 'HELD' && role === 'owner' && (<>
               <h2 className="text-lg font-semibold">{d.buyer.name || '@' + d.buyer.username} paid {rwf(d.amount)} for {l.ref}</h2>
-              <p className="text-[15px] text-[#484848]">Isoko holds the money. Accept by <b>{d.acceptBy ? fmt(d.acceptBy) : '–'}</b> and hand over on <b>{d.handoverDate}</b>. You are paid when the buyer confirms, or {` `}automatically after the handover if they report no problem. If you don&apos;t accept in time, the buyer is refunded.</p>
+              <p className="text-[15px] text-[#484848]">IsokoX holds the money. Accept by <b>{d.acceptBy ? fmt(d.acceptBy) : '–'}</b> and hand over on <b>{d.handoverDate}</b>. You are paid when the buyer confirms, or {` `}automatically after the handover if they report no problem. If you don&apos;t accept in time, the buyer is refunded.</p>
               {d.message && <blockquote className="border-l-4 border-line pl-4 text-[15px] italic">&ldquo;{d.message}&rdquo;</blockquote>}
               <p className="text-sm">Buyer&apos;s phone: <a href={`tel:${d.buyerPhone}`} className="font-semibold underline">{d.buyerPhone}</a></p>
               <form action={ownerAccept} className="flex flex-col gap-3 border-t border-line pt-4"><input type="hidden" name="id" value={d.id} />
@@ -66,10 +66,10 @@ export default async function DealPage({ params, searchParams }: { params: Promi
               <details className="border-t border-line pt-4"><summary className="cursor-pointer font-semibold underline list-none">Report a problem</summary>
                 <form action={buyerReport} className="flex flex-col gap-3 mt-3"><input type="hidden" name="id" value={d.id} />
                   <textarea name="reason" rows={3} required minLength={10} maxLength={500} placeholder="What is different from the listing, or what went wrong?" className="field" />
-                  <button className={`${btn} btn-outline self-start`}>Send to Isoko</button></form></details>
+                  <button className={`${btn} btn-outline self-start`}>Send to IsokoX</button></form></details>
             </>)}
             {d.status === 'ACCEPTED' && role === 'owner' && <p className="text-[15px]">Hand over on <b>{d.handoverDate}</b>. You will be paid {rwf(d.amount)} to {d.payoutPhone} when the buyer confirms, or automatically on {d.releaseAfter ? fmt(d.releaseAfter) : '–'} if they report no problem.</p>}
-            {d.status === 'DISPUTED' && <p className="text-[15px]">The buyer reported a problem: <i>&ldquo;{d.disputeReason}&rdquo;</i>. The money stays held. Isoko staff will call both of you and decide.</p>}
+            {d.status === 'DISPUTED' && <p className="text-[15px]">The buyer reported a problem: <i>&ldquo;{d.disputeReason}&rdquo;</i>. The money stays held. IsokoX staff will call both of you and decide.</p>}
             {d.status === 'RELEASED' && <p className="text-[15px]">Completed. {d.refundAmount ? `${rwf(d.refundAmount)} went back to the buyer and ` : ''}{rwf(d.amount - (d.refundAmount ?? 0))} {d.payoutStatus === 'PAID' ? 'was paid' : 'is being paid'} to the owner.</p>}
             {d.status === 'REFUNDED' && <p className="text-[15px]">{d.resolution} {rwf(d.refundAmount ?? 0)} {d.refundStatus === 'PAID' ? 'was refunded' : 'is being refunded'} to {d.buyerPhone}.</p>}
             {d.status === 'CANCELLED' && <p className="text-[15px]">This payment did not go through. No money was taken.</p>}
@@ -87,11 +87,11 @@ export default async function DealPage({ params, searchParams }: { params: Promi
             <div className="min-w-0"><div className="font-semibold leading-snug">{name}</div><div className="text-sm text-mute">{l.district} · Ref {l.ref}</div></div></Link>
           <dl className="card divide-y divide-line text-[15px]">
             <div className="flex justify-between px-5 py-3"><dt className="text-mute">{d.purpose === 'rent' ? 'Rent and deposit' : d.purpose === 'auction' ? 'Winning bid' : d.purpose === 'auction_deposit' ? 'Deposit on your winning bid' : 'Reservation deposit'}</dt><dd>{rwf(d.amount)}</dd></div>
-            {role !== 'owner' && <div className="flex justify-between px-5 py-3"><dt className="text-mute">Isoko Protect fee</dt><dd>{rwf(d.fee)}</dd></div>}
+            {role !== 'owner' && <div className="flex justify-between px-5 py-3"><dt className="text-mute">IsokoX Protect fee</dt><dd>{rwf(d.fee)}</dd></div>}
             <div className="flex justify-between px-5 py-3 font-semibold"><dt>{role === 'owner' ? 'You receive' : 'Paid'}</dt><dd>{rwf(role === 'owner' ? d.amount : d.amount + d.fee)}</dd></div>
             <div className="flex justify-between px-5 py-3"><dt className="text-mute">{d.purpose === 'rent' ? 'Move-in' : 'Handover'}</dt><dd>{d.handoverDate}</dd></div>
           </dl>
-          <div className="text-xs text-mute leading-relaxed px-1">Isoko holds the money with its licensed payment partner until the handover is confirmed. <Link href="/legal/protect" className="underline">Isoko Protect Terms</Link></div>
+          <div className="text-xs text-mute leading-relaxed px-1">IsokoX holds the money with its licensed payment partner until the handover is confirmed. <Link href="/legal/protect" className="underline">IsokoX Protect Terms</Link></div>
         </aside>
       </div>
     </main></Shell>

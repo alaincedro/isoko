@@ -16,7 +16,7 @@ import { PolicyPick } from '@/components/PolicyPick';
 const ERR: Record<string, string> = {
   title: 'Give the product a title of at least 3 characters.', category: 'Choose a category.', price: 'Enter a price, or tick "Price on request".',
   auction: `Check the auction: a starting bid of at least RWF ${AUCTION.minStart.toLocaleString('en-US')}, a reserve above the starting bid, and Buy It Now at least ${AUCTION.buyNowMinPct}% above the start and not below the reserve.`,
-  limit: `You have reached ${POLICY.businessFreeProducts} live products on the free plan. Hide one, or upgrade to Pro for unlimited products.`, removed: 'Isoko staff removed this product, so it cannot be edited.',
+  limit: `You have reached ${POLICY.businessFreeProducts} live products on the free plan. Hide one, or upgrade to Pro for unlimited products.`, removed: 'IsokoX staff removed this product, so it cannot be edited.',
 };
 // Suggestions per sector so sellers write complete, comparable spec sheets.
 const SPEC_HINT: Record<string, string> = { electronics: 'Storage: 256 GB\nWarranty: 12 months', vehicle: 'Model: RAV4\nYear: 2017\nMileage: 74,000 km\nFuel: Petrol', home: 'Bedrooms: 3\nPlot: 400 m²', hotels: 'Guests: 2\nBreakfast: Included', furniture: 'Material: Mahogany\nSize: 140 x 70 cm', construction: 'Weight: 50 kg\nDelivery: Kigali', restaurants: 'Serves: 2\nSpicy: Mild' };
@@ -75,7 +75,7 @@ export function ProductForm({ b, p, error, auction, format }: { b: Business; p?:
             <div><label className="lbl" htmlFor="ad">Duration</label><select id="ad" name="auctionDays" defaultValue={AUCTION.defaultDays} className="field">{AUCTION.durations.map((d) => <option key={d} value={d}>{d} day{d === 1 ? '' : 's'}</option>)}</select><div className="text-xs text-mute mt-1.5">Starts when you save. Fixed end, no extension.</div></div>
             <div><label className="lbl" htmlFor="ar">Reserve price <span className="text-mute font-normal">(optional, hidden)</span></label><input id="ar" name="auctionReserve" inputMode="numeric" placeholder="Lowest price you accept" className="field" /></div>
             <div><label className="lbl" htmlFor="ab">Buy It Now <span className="text-mute font-normal">(optional)</span></label><input id="ab" name="auctionBuyNow" inputMode="numeric" placeholder={`${AUCTION.buyNowMinPct}%+ above the start`} className="field" /></div>
-            <p className="sm:col-span-2 text-sm text-mute">The winner pays through Isoko within {AUCTION.payHours} hours; you receive the price less the Isoko fee below. If they don&apos;t pay, it goes to the next bidder.</p>
+            <p className="sm:col-span-2 text-sm text-mute">The winner pays through IsokoX within {AUCTION.payHours} hours; you receive the price less the IsokoX fee below. If they don&apos;t pay, it goes to the next bidder.</p>
             <AuctionFeeNote ids={{ start: 'as', reserve: 'ar' }} pro={b.plan === 'pro'} freeUntil={inAuctionLaunchOffer() ? auctionFreeUntil() : null} />
           </div>
           </>) : null}

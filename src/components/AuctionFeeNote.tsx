@@ -25,7 +25,7 @@ export function AuctionFeeNote({ start, reserve, ids, pro = false, freeUntil = n
   return (
     <div className="sm:col-span-2 rounded-xl bg-wash px-4 py-3 text-sm leading-relaxed" aria-live="polite">
       {free && <div className="font-semibold text-[#0B5D33]">Launch offer: no auction fee on auctions started before {until}.</div>}
-      {at > 0 && <div><b>If it sells for {rwf(at)}</b>, {free ? 'you keep all of it.' : <>the Isoko fee is {rwf(fee)} and you receive <b>{rwf(at - fee)}</b>.</>}</div>}
+      {at > 0 && <div><b>If it sells for {rwf(at)}</b>, {free ? 'you keep all of it.' : <>the IsokoX fee is {rwf(fee)} and you receive <b>{rwf(at - fee)}</b>.</>}</div>}
       <div className="text-mute mt-0.5">Free to list. You pay only when it sells and the buyer pays: {auctionFeeText()}{pro ? `, ${AUCTION.proDiscountPct}% off for Business Pro` : ''}. Buyers pay no fee. <a href="/pricing#sellers" className="underline" target="_blank" rel="noopener">See all fees</a></div>
     </div>
   );

@@ -71,12 +71,12 @@ export function StayQuote({ s, action, offer }: { s: Loaded; action: string; off
       {problem ? <div role="status" className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm flex gap-2.5"><Icon name="info" size={18} className="shrink-0" />{problem}. Try other dates.</div>
         : q.nights > 0 && <div role="status" className="rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm flex gap-2.5"><Icon name="check" size={18} sw={2.4} className="shrink-0" />Free for your dates</div>}
       {offer?.live && !problem && q.nights > 0 && <Link href={offer.href} className="btn btn-primary w-full !min-h-[52px] !text-base">Reserve</Link>}
-      {offer && !offer.live && <div className="rounded-xl bg-wash px-4 py-3 text-sm text-[#484848]">Online booking with Isoko Protect is coming soon. Until then, message the host.</div>}
+      {offer && !offer.live && <div className="rounded-xl bg-wash px-4 py-3 text-sm text-[#484848]">Online booking with IsokoX Protect is coming soon. Until then, message the host.</div>}
       {offer?.live && !problem && q.nights > 0 && <p className="text-center text-sm text-mute -mt-1">You won’t be charged until you confirm. The host has {STAY_BOOKING.hostAcceptHours} hours to accept.</p>}
       {total != null && !problem && (
         <div className="flex flex-col gap-2 text-[15px]">
           <div className="flex justify-between"><span className="underline">{rwf(info.price)} × {q.nights} {info.unit === 'day' ? 'day' : 'night'}{q.nights === 1 ? '' : 's'}</span><span>{rwf(total)}</span></div>
-          {offer?.q && offer.q.guestFee > 0 && <div className="flex justify-between"><span className="underline">Isoko service fee</span><span>{rwf(offer.q.guestFee)}</span></div>}
+          {offer?.q && offer.q.guestFee > 0 && <div className="flex justify-between"><span className="underline">IsokoX service fee</span><span>{rwf(offer.q.guestFee)}</span></div>}
           <div className="flex justify-between font-semibold border-t border-line pt-3"><span>Total</span><span>{rwf(offer?.q ? offer.q.total : total)}</span></div>
         </div>)}
       {offer?.live && <div className="text-sm text-[#484848]"><b className="font-semibold">{offer.policy.label} cancellation.</b> {offer.policy.summary}</div>}
@@ -109,7 +109,7 @@ export async function StayReviews({ kind, id, viewerId }: { kind: 'listing' | 'p
   const { rating, rows } = await stayReviews(kind, id);
   if (!rows.length) return (
     <section className="py-8 border-b border-line" aria-labelledby="reviews"><h2 id="reviews" className="text-[22px] font-semibold tracking-tight flex items-center gap-2"><Star size={18} />No reviews yet</h2>
-      <p className="text-[15px] text-mute mt-1">Guests who book on Isoko can review their stay after check-out.</p></section>);
+      <p className="text-[15px] text-mute mt-1">Guests who book on IsokoX can review their stay after check-out.</p></section>);
   const head = showAvg(rating) ? `${fmtAvg(rating)} · ${rating.count} review${rating.count === 1 ? '' : 's'}` : `${rating.count} review${rating.count === 1 ? '' : 's'}`;
   const card = (r: (typeof rows)[number]) => <ReviewCard key={r.id} r={r} author={r.author} replyAs={viewerId} />;
   return (

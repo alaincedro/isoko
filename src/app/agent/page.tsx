@@ -19,7 +19,7 @@ export default async function AgentPortal() {
   const rows = await db.select().from(schema.requests).where(eq(schema.requests.agentCode, a.code)).orderBy(desc(schema.requests.createdAt));
   const matched = rows.filter((r) => ['MATCHED', 'CALLED_BACK', 'CLOSED'].includes(r.status)).length;
   const link = `${site}/request?agent=${a.code}`;
-  const wa = `https://wa.me/?text=${encodeURIComponent(`Looking for a home, plot, car or anything else in Rwanda? Tell Isoko what you need: ${link}`)}`;
+  const wa = `https://wa.me/?text=${encodeURIComponent(`Looking for a home, plot, car or anything else in Rwanda? Tell IsokoX what you need: ${link}`)}`;
   return (
     <Shell><main className="max-w-[1180px] mx-auto px-5 md:px-10 pt-10">
       <div className="flex flex-wrap justify-between items-center gap-4 mb-7"><div><div className="text-sm text-mute">Agent portal</div><h1 className="text-[32px] font-bold tracking-tight">Your requests</h1></div><span className="flex gap-2 items-center text-sm font-semibold"><Icon name="shield" size={20} sw={2} />Verified agent</span></div>

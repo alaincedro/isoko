@@ -12,10 +12,10 @@ import { parseJson, rwf } from '@/lib/util';
 import { foodOrderAction } from '../actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Food order · Isoko' };
+export const metadata = { title: 'Food order · IsokoX' };
 const DONE: Record<string, string> = { accept: 'Accepted. The money is on its way to your Mobile Money.', decline: 'Declined. The customer is being refunded in full.', complete: 'Marked as completed.' };
 
-/** One food order paid on Isoko, for the customer, the restaurant and staff. */
+/** One food order paid on IsokoX, for the customer, the restaurant and staff. */
 export default async function FoodOrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string; error?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
   const u = await requireUser(`/orders/${id}`);
@@ -41,7 +41,7 @@ export default async function FoodOrderPage({ params, searchParams }: { params: 
 
       {role === 'customer' && <div className="mt-5 card p-5 text-[15px] leading-relaxed">
         {o.status === 'AWAITING_PAYMENT' && <>Approve the payment on your phone. This page updates by itself.</>}
-        {o.status === 'PAID' && <><b>Paid. Waiting for {b.name} to accept</b> ({left} min left). Isoko holds your money until then; if they don&apos;t answer, you get it all back automatically.</>}
+        {o.status === 'PAID' && <><b>Paid. Waiting for {b.name} to accept</b> ({left} min left). IsokoX holds your money until then; if they don&apos;t answer, you get it all back automatically.</>}
         {['ACCEPTED', 'DONE'].includes(o.status) && <><b>{b.name} accepted your order.</b> {o.mode === 'delivery' ? `It is on its way to ${o.district}${b ? '' : ''}.` : 'Collect it at the restaurant.'} Questions about your food go to the restaurant:
           <span className="flex flex-wrap gap-2 mt-3"><a href={`/api/contact/business/${b.slug}?type=call`} className="btn btn-outline !min-h-[44px]"><Icon name="phone" size={16} sw={2} />Call {b.name}</a><a href={`/api/contact/business/${b.slug}?type=whatsapp`} className="btn btn-outline !min-h-[44px]"><Icon name="chat" size={16} sw={2} />WhatsApp</a></span></>}
         {['DECLINED', 'EXPIRED'].includes(o.status) && <>{o.status === 'DECLINED' ? `${b.name} couldn't take this order.` : `${b.name} didn't answer in time.`} Your {rwf(o.total)} is being refunded in full to {o.payerPhone}.</>}
@@ -62,7 +62,7 @@ export default async function FoodOrderPage({ params, searchParams }: { params: 
           <div className="flex justify-between"><dt className="text-mute">Food</dt><dd>{rwf(o.food)}</dd></div>
           {o.mode === 'delivery' && <div className="flex justify-between"><dt className="text-mute">Delivery</dt><dd>{rwf(o.deliveryFee)}</dd></div>}
           <div className="flex justify-between font-semibold"><dt>Paid</dt><dd>{rwf(o.total)}</dd></div>
-          {role !== 'customer' && o.fee != null && <><div className="flex justify-between text-mute"><dt>Isoko fee ({FOOD.payFeePct}%)</dt><dd>− {rwf(o.fee)}</dd></div><div className="flex justify-between font-semibold"><dt>{role === 'restaurant' ? 'You receive' : 'Paid out'}</dt><dd>{rwf(o.payout ?? 0)}</dd></div></>}
+          {role !== 'customer' && o.fee != null && <><div className="flex justify-between text-mute"><dt>IsokoX fee ({FOOD.payFeePct}%)</dt><dd>− {rwf(o.fee)}</dd></div><div className="flex justify-between font-semibold"><dt>{role === 'restaurant' ? 'You receive' : 'Paid out'}</dt><dd>{rwf(o.payout ?? 0)}</dd></div></>}
         </dl>
       </section>
       <section className="mt-4 card p-5 text-[15px] flex flex-col gap-1">

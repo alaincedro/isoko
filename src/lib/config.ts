@@ -1,5 +1,5 @@
 // Single source of truth for business rules. Prices and policies are decisions, change them here.
-export const SITE = { name: 'Isoko', tagline: 'Buy, sell and rent across Rwanda' };
+export const SITE = { name: 'IsokoX', tagline: 'Buy, sell and rent across Rwanda' };
 
 export const DISTRICTS = [
   'Gasabo','Kicukiro','Nyarugenge',
@@ -98,10 +98,10 @@ export const PRICING = {
 export const ONLINE_PACKAGES = [
   ...PRICING.premium.map((p) => ({ key: `premium-${p.days}`, label: `Premium Express, ${p.days} days`, days: p.days, amount: p.amount as number | null, for: ['listing'] as string[] })),
   { key: 'business-year', label: 'Business plan, 1 year', days: 365, amount: PRICING.businessYear as number | null, for: ['product'] as string[] },
-  { key: 'custom', label: 'Custom period (agreed with Isoko)', days: 0, amount: null as number | null, for: ['listing', 'product'] as string[] },
+  { key: 'custom', label: 'Custom period (agreed with IsokoX)', days: 0, amount: null as number | null, for: ['listing', 'product'] as string[] },
 ];
 
-// Isoko Protect (held payments). PROTECT_MODE env: "live" (working) | "preview" (shown as coming soon) | "off".
+// IsokoX Protect (held payments). PROTECT_MODE env: "live" (working) | "preview" (shown as coming soon) | "off".
 export const PROTECT = {
   feePct: 3, feeMin: 1000,            // service fee paid by the buyer on top of the amount
   minAmount: 10000, maxAmount: 20000000, // check the licensed gateway's MoMo transaction limits before launch
@@ -109,7 +109,7 @@ export const PROTECT = {
   releaseHours: 48,                   // after the handover date, money releases to the owner unless the buyer reports a problem
   categories: ['home', 'land', 'vehicle'] as string[],
 };
-// ---- Stay bookings (Isoko Protect for stays). Numbers confirmed by Alain on 25 Nov 2026.
+// ---- Stay bookings (IsokoX Protect for stays). Numbers confirmed by Alain on 25 Nov 2026.
 export const STAY_BOOKING = {
   guestFeePct: 10,        // split model: guest pays this on top of the nights
   hostFeePct: 3,          // split model: taken from the host's payout
@@ -160,14 +160,14 @@ export const AUCTION = {
   offerHours: 24,               // a second-chance offer to the next bidder stays open this long
   secondChanceMax: 2,           // how many times the item moves down the bid list when a winner doesn't pay
   endingSoonHours: 3,           // watchers get one "ending soon" SMS this long before the end
-  handoverHours: 7 * 24,        // Isoko Protect auctions: handover date this long after payment
-  depositPct: 10,               // Protect auctions above PROTECT.maxAmount: the winner pays this deposit through Isoko, the balance at handover
-  // Final value fee on auctions paid directly through Isoko, taken from the seller's payout, only when the item sells and is
+  handoverHours: 7 * 24,        // IsokoX Protect auctions: handover date this long after payment
+  depositPct: 10,               // Protect auctions above PROTECT.maxAmount: the winner pays this deposit through IsokoX, the balance at handover
+  // Final value fee on auctions paid directly through IsokoX, taken from the seller's payout, only when the item sells and is
   // paid. Sliding scale: each rate applies to the part of the price inside its band, like income tax, so there is no jump at
   // a threshold. Decided 26 Nov 2026 with Alain (DECISIONS.md, "Auction fees").
   feeBands: [[500_000, 5], [5_000_000, 3], [Infinity, 1.5]] as [number, number][], // [up to RWF, %]
   sellerFeeMin: 1000,           // covers the Mobile Money cost on small sales
-  sellerFeeMax: 250_000,        // a cap so big-ticket sellers have no reason to close the deal off Isoko
+  sellerFeeMax: 250_000,        // a cap so big-ticket sellers have no reason to close the deal off IsokoX
   proDiscountPct: 20,           // Business Pro stores pay this much less
   listingFee: 0,                // free to start an auction
 };

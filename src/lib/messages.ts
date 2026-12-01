@@ -7,7 +7,7 @@ import { auctionFor, isRunning } from './auctions';
 import type { Conversation } from '@/db/schema';
 
 /**
- * Isoko Messages. Where Isoko takes the money (stays booked through Isoko, auctions), buyer and seller talk here until
+ * IsokoX Messages. Where IsokoX takes the money (stays booked through IsokoX, auctions), buyer and seller talk here until
  * the deal is paid: phone numbers, emails and links typed before that are hidden, as on Airbnb. Once the booking is
  * confirmed or the auction is paid, contact details unlock on both sides. Classifieds keep Call and WhatsApp.
  */
@@ -17,7 +17,7 @@ const SITE = () => process.env.SITE_URL || 'http://localhost:3000';
 export type ItemRef = { kind: 'listing' | 'product'; id: string };
 export type Guarded = 'stay' | 'auction' | null;
 
-/** Is this item one where Isoko holds the money (so contact goes through Messages until paid)? */
+/** Is this item one where IsokoX holds the money (so contact goes through Messages until paid)? */
 export async function guardOf(item: ItemRef): Promise<Guarded> {
   if (protectMode() !== 'live') return null; // payments not switched on: people deal directly, as before
   const a = await auctionFor(item.kind, item.id);
@@ -30,7 +30,7 @@ export async function guardOf(item: ItemRef): Promise<Guarded> {
   return p && isNightlyStay(p.s, p.u) ? 'stay' : null;
 }
 
-/** Contact unlocks once money moved through Isoko between these two people for this item. */
+/** Contact unlocks once money moved through IsokoX between these two people for this item. */
 export async function unlocked(item: ItemRef, buyerId: string, sellerId: string): Promise<boolean> {
   const B = schema.bookings;
   const [bk] = await db.select({ id: B.id }).from(B).where(and(eq(B.itemKind, item.kind), eq(B.itemId, item.id), eq(B.guestId, buyerId), eq(B.hostId, sellerId), inArray(B.status, ['CONFIRMED', 'DISPUTED', 'COMPLETED']))).limit(1);
@@ -93,7 +93,7 @@ export async function sendMessage(c: Conversation, userId: string, raw: string) 
   // One text per unread streak, so a chatty thread doesn't flood the other person's phone.
   if (!wasUnread) {
     const [to] = await db.select({ phone: schema.users.phone }).from(schema.users).where(eq(schema.users.id, toBuyer ? c.buyerId : c.sellerId)).limit(1);
-    if (to?.phone) await sendSms(to.phone, `Isoko: new message about "${c.title.slice(0, 50)}". Reply here: ${SITE()}/messages/${c.id}`).catch(() => {});
+    if (to?.phone) await sendSms(to.phone, `IsokoX: new message about "${c.title.slice(0, 50)}". Reply here: ${SITE()}/messages/${c.id}`).catch(() => {});
   }
   return { masked };
 }

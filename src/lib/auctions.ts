@@ -14,7 +14,7 @@ import type { Auction, Bid } from '@/db/schema';
  *
  *  SCHEDULED → LIVE (the item goes live: listings after verification, products at once; endsAt = start + duration, hard close)
  *  LIVE → AWAITING_PAYMENT (ended with a winner at or above the reserve, or Buy It Now) | ENDED (no bids / reserve not met) | CANCELLED (staff)
- *  AWAITING_PAYMENT → PAID (winner paid: Isoko Protect for homes, land and vehicles; direct for the rest; or the seller confirms an offline payment)
+ *  AWAITING_PAYMENT → PAID (winner paid: IsokoX Protect for homes, land and vehicles; direct for the rest; or the seller confirms an offline payment)
  *                   → OFFERED (winner didn't pay within payHours: second-chance offer to the next-highest bidder at their maximum)
  *  OFFERED → AWAITING_PAYMENT (accepted) | OFFERED (declined or lapsed: next bidder) | ENDED (nobody left: outcome "unpaid")
  *
@@ -30,8 +30,8 @@ export const AUCTION_STATUS: Record<string, { label: string; tone: 'live' | 'pen
   AWAITING_PAYMENT: { label: 'Waiting for payment', tone: 'pending' }, OFFERED: { label: 'Second-chance offer', tone: 'blue' },
   PAID: { label: 'Sold and paid', tone: 'live' }, ENDED: { label: 'Ended, not sold', tone: 'off' }, CANCELLED: { label: 'Cancelled', tone: 'info' },
 };
-export const OUTCOME: Record<string, string> = { sold: 'Sold to the highest bidder', buy_now: 'Bought with Buy It Now', second_chance: 'Sold on a second-chance offer', reserve_not_met: 'Reserve not met', no_bids: 'No bids', unpaid: 'Winner did not pay', cancelled: 'Cancelled by Isoko' };
-export const CANCEL_REASONS = ['Suspected shill bidding (seller or a friend bidding)', 'Bidder account looks fake or compromised', 'Item is not as described or not available', 'Seller asked to cancel before any bids', 'Breaks the Isoko auction rules', 'Mistake in the price or details'];
+export const OUTCOME: Record<string, string> = { sold: 'Sold to the highest bidder', buy_now: 'Bought with Buy It Now', second_chance: 'Sold on a second-chance offer', reserve_not_met: 'Reserve not met', no_bids: 'No bids', unpaid: 'Winner did not pay', cancelled: 'Cancelled by IsokoX' };
+export const CANCEL_REASONS = ['Suspected shill bidding (seller or a friend bidding)', 'Bidder account looks fake or compromised', 'Item is not as described or not available', 'Seller asked to cancel before any bids', 'Breaks the IsokoX auction rules', 'Mistake in the price or details'];
 
 // ---- reading
 export const getAuction = async (id: string) => (await db.select().from(A).where(eq(A.id, id)).limit(1))[0];
@@ -77,7 +77,7 @@ export async function feeTerms(a: Pick<Auction, 'itemKind' | 'itemId' | 'startsA
   const [r] = await db.select({ plan: schema.businesses.plan }).from(schema.products).innerJoin(schema.businesses, eq(schema.businesses.id, schema.products.businessId)).where(eq(schema.products.id, a.itemId)).limit(1);
   return { free, pro: r?.plan === 'pro' };
 }
-/** Homes, land and vehicles listed by private people go through Isoko Protect (held until handover). */
+/** Homes, land and vehicles listed by private people go through IsokoX Protect (held until handover). */
 export const usesProtect = (a: Pick<Auction, 'itemKind'>, item: Pick<AuctionItem, 'category'>) => a.itemKind === 'listing' && PROTECT.categories.includes(item.category);
 
 // ---- terms (posting forms)
@@ -171,7 +171,7 @@ async function recompute(id: string) {
 }
 
 export type BidResult = { ok: true; leading: boolean; price: number; reserveMet: boolean } | { ok: false; error: string };
-/** Place (or raise) a maximum bid. Isoko then bids for the user one increment at a time, up to that maximum. */
+/** Place (or raise) a maximum bid. IsokoX then bids for the user one increment at a time, up to that maximum. */
 export async function placeBid(a: Auction, userId: string, max: number): Promise<BidResult> {
   if (!isRunning(a)) return { ok: false, error: 'This auction has ended.' };
   if (a.sellerId === userId) return { ok: false, error: 'You can’t bid on your own item.' };
@@ -185,7 +185,7 @@ export async function placeBid(a: Auction, userId: string, max: number): Promise
   const { before, after } = r;
   await log(a.id, 'LIVE', `New bid. Current price ${rwf(after.price)}, ${after.bidCount} bid${after.bidCount === 1 ? '' : 's'}.`, 'bidder');
   if (before.leaderId && before.leaderId !== after.leaderId && before.leaderId !== userId)
-    await notifyUser(before.leaderId, `Isoko: you've been outbid on "${a.title}". Current bid ${rwf(after.price)}, ends ${fmtEnd(a.endsAt!)}. Bid again: ${link(a)}`);
+    await notifyUser(before.leaderId, `IsokoX: you've been outbid on "${a.title}". Current bid ${rwf(after.price)}, ends ${fmtEnd(a.endsAt!)}. Bid again: ${link(a)}`);
   return { ok: true, leading: after.leaderId === userId, price: after.price, reserveMet: reserveMet(after) };
 }
 
@@ -196,9 +196,9 @@ export async function buyNow(a: Auction, userId: string): Promise<{ error?: stri
   const now = new Date();
   await set(a, { status: 'AWAITING_PAYMENT', outcome: 'buy_now', winnerId: userId, winningPrice: a.buyNow, price: a.buyNow!, endsAt: now, endedAt: now, payBy: new Date(now.getTime() + AUCTION.payHours * 3.6e6) }, `Bought with Buy It Now for ${rwf(a.buyNow)}.`, 'bidder');
   await syncItemPrice(a, a.buyNow!);
-  await (await notifySeller(a))(`Isoko: "${a.title}" sold with Buy It Now for ${rwf(a.buyNow)}. The buyer has ${AUCTION.payHours}h to pay: ${link(a)}`);
-  await notifyUser(userId, `Isoko: you bought "${a.title}" for ${rwf(a.buyNow)}. Pay within ${AUCTION.payHours}h: ${link(a)}`);
-  for (const b of await bidderIds(a.id)) if (b !== userId) await notifyUser(b, `Isoko: "${a.title}" was sold with Buy It Now. Your bid didn't win this time.`);
+  await (await notifySeller(a))(`IsokoX: "${a.title}" sold with Buy It Now for ${rwf(a.buyNow)}. The buyer has ${AUCTION.payHours}h to pay: ${link(a)}`);
+  await notifyUser(userId, `IsokoX: you bought "${a.title}" for ${rwf(a.buyNow)}. Pay within ${AUCTION.payHours}h: ${link(a)}`);
+  for (const b of await bidderIds(a.id)) if (b !== userId) await notifyUser(b, `IsokoX: "${a.title}" was sold with Buy It Now. Your bid didn't win this time.`);
   return {};
 }
 const bidderIds = async (id: string) => [...new Set((await db.select({ u: Bd.bidderId }).from(Bd).where(and(eq(Bd.auctionId, id), eq(Bd.status, 'ACTIVE')))).map((r) => r.u))];
@@ -213,22 +213,22 @@ export async function endAuction(a0: Auction) {
   if (a.leaderId && reserveMet(a)) {
     await set(a, { status: 'AWAITING_PAYMENT', outcome: 'sold', winnerId: a.leaderId, winningPrice: a.price, endedAt: now, payBy: new Date(now.getTime() + AUCTION.payHours * 3.6e6) },
       `Auction ended. Won for ${rwf(a.price)} after ${a.bidCount} bid${a.bidCount === 1 ? '' : 's'}.`, 'system');
-    await notifyUser(a.leaderId, `Isoko: you won "${a.title}" for ${rwf(a.price)}! Pay within ${AUCTION.payHours}h: ${link(a)}`);
-    await seller(`Isoko: your auction "${a.title}" ended. Sold for ${rwf(a.price)}. The winner has ${AUCTION.payHours}h to pay: ${link(a)}`);
-    for (const b of await bidderIds(a.id)) if (b !== a.leaderId) await notifyUser(b, `Isoko: the auction for "${a.title}" ended at ${rwf(a.price)}. You didn't win this time.`);
+    await notifyUser(a.leaderId, `IsokoX: you won "${a.title}" for ${rwf(a.price)}! Pay within ${AUCTION.payHours}h: ${link(a)}`);
+    await seller(`IsokoX: your auction "${a.title}" ended. Sold for ${rwf(a.price)}. The winner has ${AUCTION.payHours}h to pay: ${link(a)}`);
+    for (const b of await bidderIds(a.id)) if (b !== a.leaderId) await notifyUser(b, `IsokoX: the auction for "${a.title}" ended at ${rwf(a.price)}. You didn't win this time.`);
   } else {
     const outcome = a.bidCount ? 'reserve_not_met' : 'no_bids';
     await set(a, { status: 'ENDED', outcome, endedAt: now }, a.bidCount ? `Auction ended at ${rwf(a.price)}. The reserve price was not met, so the item did not sell.` : 'Auction ended with no bids.', 'system');
-    await seller(`Isoko: your auction "${a.title}" ended ${a.bidCount ? `at ${rwf(a.price)}, below your reserve` : 'with no bids'}. You can relist it from your account: ${SITE()}/account?mode=hosting&tab=auctions`);
-    if (a.leaderId) await notifyUser(a.leaderId, `Isoko: the auction for "${a.title}" ended below the seller's reserve, so it did not sell.`);
+    await seller(`IsokoX: your auction "${a.title}" ended ${a.bidCount ? `at ${rwf(a.price)}, below your reserve` : 'with no bids'}. You can relist it from your account: ${SITE()}/account?mode=hosting&tab=auctions`);
+    if (a.leaderId) await notifyUser(a.leaderId, `IsokoX: the auction for "${a.title}" ended below the seller's reserve, so it did not sell.`);
   }
 }
 
-/** The winner (or a second-chance buyer) pays. Isoko Protect for homes, land and vehicles; direct for the rest; offline when payments aren't live. */
+/** The winner (or a second-chance buyer) pays. IsokoX Protect for homes, land and vehicles; direct for the rest; offline when payments aren't live. */
 export async function payAuction(a: Auction, userId: string, p: { method: string; phone: string }): Promise<{ error?: string; dealId?: string; checkout?: string }> {
   if (a.status !== 'AWAITING_PAYMENT' || a.winnerId !== userId) return { error: 'There is nothing to pay on this auction.' };
   if (a.payBy && a.payBy < new Date()) return { error: 'The time to pay has passed.' };
-  if (protectMode() !== 'live') return { error: 'Paying through Isoko is not available yet. Contact the seller to pay them directly.' };
+  if (protectMode() !== 'live') return { error: 'Paying through IsokoX is not available yet. Contact the seller to pay them directly.' };
   const item = await loadItem(a.itemKind, a.itemId);
   if (!item) return { error: 'This item is no longer available.' };
   const price = a.winningPrice ?? a.price;
@@ -239,9 +239,9 @@ export async function payAuction(a: Auction, userId: string, p: { method: string
     const handover = new Date(Date.now() + AUCTION.handoverHours * 3.6e6).toISOString().slice(0, 10);
     // Link first, so the deal's payment callback can find the auction.
     await db.update(A).set({ payVia: 'protect', updatedAt: new Date() }).where(eq(A.id, a.id));
-    const deal = await createDeal({ listingId: a.itemId, buyerId: userId, ownerId: a.sellerId, amount, purpose: full ? 'auction' : 'auction_deposit', handoverDate: handover, message: `Auction ${a.ref}: winning bid ${rwf(price)}${full ? '' : `. Deposit of ${AUCTION.depositPct}% through Isoko; the balance of ${rwf(price - amount)} is paid at handover.`}`, method: p.method, phone: p.phone });
+    const deal = await createDeal({ listingId: a.itemId, buyerId: userId, ownerId: a.sellerId, amount, purpose: full ? 'auction' : 'auction_deposit', handoverDate: handover, message: `Auction ${a.ref}: winning bid ${rwf(price)}${full ? '' : `. Deposit of ${AUCTION.depositPct}% through IsokoX; the balance of ${rwf(price - amount)} is paid at handover.`}`, method: p.method, phone: p.phone });
     await db.update(A).set({ dealId: deal.id }).where(eq(A.id, a.id));
-    await log(a.id, a.status, `Winner started an Isoko Protect payment of ${rwf(amount)} (${deal.ref}).`, 'bidder');
+    await log(a.id, a.status, `Winner started an IsokoX Protect payment of ${rwf(amount)} (${deal.ref}).`, 'bidder');
     const fresh = await (await import('./protect')).getDeal(deal.id);
     if (fresh?.status === 'HELD') await onAuctionDealPaid(deal.id);
     if (fresh?.status === 'CANCELLED') return { error: 'The payment didn’t go through. Try again.' };
@@ -252,7 +252,7 @@ export async function payAuction(a: Auction, userId: string, p: { method: string
   await log(a.id, a.status, `Winner started a payment of ${rwf(price)}.`, 'bidder');
   let checkout: string | undefined;
   try {
-    const res = await gateway().collect({ amount: price, method: p.method, phone: p.phone, reference: pay.id, description: `Isoko auction ${a.ref}` });
+    const res = await gateway().collect({ amount: price, method: p.method, phone: p.phone, reference: pay.id, description: `IsokoX auction ${a.ref}` });
     checkout = res.redirectUrl;
     await db.update(schema.payments).set({ providerRef: res.providerRef }).where(eq(schema.payments.id, pay.id));
     if (res.status === 'PAID') await markPaid(pay.id);
@@ -270,26 +270,26 @@ export async function onAuctionPaid(id: string) {
   const price = a.winningPrice ?? a.price, fee = auctionFee(price, await feeTerms(a)), payout = price - fee;
   const item = await loadItem(a.itemKind, a.itemId);
   let po: { status: string; providerRef: string | null } = { status: 'PENDING', providerRef: null };
-  if (item?.sellerPhone) { try { po = await gateway().payout({ amount: payout, method: 'MTN_MOMO', phone: item.sellerPhone, reference: 'apayout:' + a.id, description: `Isoko auction payout ${a.ref}` }); } catch { /* staff retry from the admin page */ } }
+  if (item?.sellerPhone) { try { po = await gateway().payout({ amount: payout, method: 'MTN_MOMO', phone: item.sellerPhone, reference: 'apayout:' + a.id, description: `IsokoX auction payout ${a.ref}` }); } catch { /* staff retry from the admin page */ } }
   await set(a, { status: 'PAID', fee, payoutAmount: payout, payoutStatus: po.status, payoutRef: po.providerRef }, `Paid ${rwf(price)}. ${rwf(payout)} ${po.status === 'PAID' ? 'paid' : 'being paid'} to the seller ${fee ? `after the ${rwf(fee)} fee` : 'with no fee (launch offer)'}.`, 'system');
   await closeItem(a);
-  await (await notifySeller(a))(`Isoko: the buyer paid for "${a.title}". ${rwf(payout)} is on its way to you (${fee ? `after the ${rwf(fee)} Isoko fee` : 'no Isoko fee: launch offer'}). Arrange the handover: ${link(a)}`);
-  await notifyUser(a.winnerId, `Isoko: payment received for "${a.title}". The seller will contact you to arrange collection.`);
+  await (await notifySeller(a))(`IsokoX: the buyer paid for "${a.title}". ${rwf(payout)} is on its way to you (${fee ? `after the ${rwf(fee)} IsokoX fee` : 'no IsokoX fee: launch offer'}). Arrange the handover: ${link(a)}`);
+  await notifyUser(a.winnerId, `IsokoX: payment received for "${a.title}". The seller will contact you to arrange collection.`);
 }
-/** Called when the Isoko Protect deal for an auction is paid (money held until handover). */
+/** Called when the IsokoX Protect deal for an auction is paid (money held until handover). */
 export async function onAuctionDealPaid(dealId: string) {
   const [a] = await db.select().from(A).where(eq(A.dealId, dealId)).limit(1);
   if (!a || a.status !== 'AWAITING_PAYMENT') return;
-  await set(a, { status: 'PAID' }, 'Paid through Isoko Protect. The money is held until the winner confirms the handover.', 'system');
+  await set(a, { status: 'PAID' }, 'Paid through IsokoX Protect. The money is held until the winner confirms the handover.', 'system');
   await closeItem(a);
-  await (await notifySeller(a))(`Isoko: the winner of "${a.title}" paid through Isoko Protect. Accept the payment within ${PROTECT.ownerAcceptHours}h and arrange the handover: ${SITE()}/protect/${dealId}`);
+  await (await notifySeller(a))(`IsokoX: the winner of "${a.title}" paid through IsokoX Protect. Accept the payment within ${PROTECT.ownerAcceptHours}h and arrange the handover: ${SITE()}/protect/${dealId}`);
 }
-/** Seller confirms a payment made to them directly (when payments through Isoko aren't live). */
+/** Seller confirms a payment made to them directly (when payments through IsokoX aren't live). */
 export async function sellerConfirmPaid(a: Auction, userId: string) {
   if (a.sellerId !== userId || a.status !== 'AWAITING_PAYMENT') return;
   await set(a, { status: 'PAID', payVia: 'offline' }, 'Seller confirmed the winner paid them directly.', 'seller');
   await closeItem(a);
-  await notifyUser(a.winnerId, `Isoko: the seller confirmed your payment for "${a.title}". Enjoy!`);
+  await notifyUser(a.winnerId, `IsokoX: the seller confirmed your payment for "${a.title}". Enjoy!`);
 }
 /** A sold listing is closed ("Sold"); a product stays in the store but leaves search until the business relists it. */
 async function closeItem(a: Auction) {
@@ -306,30 +306,30 @@ async function offerNext(a: Auction, why: string) {
   if (next && a.offerRound < AUCTION.secondChanceMax && (!a.reserve || next.max >= a.reserve)) {
     await set(a, { status: 'OFFERED', outcome: 'second_chance', winnerId: next.bidderId, winningPrice: next.max, payBy: new Date(Date.now() + AUCTION.offerHours * 3.6e6), offerRound: a.offerRound + 1, passedOver: JSON.stringify([...passed]) },
       `${why} Second-chance offer to the next bidder at their maximum, ${rwf(next.max)}.`, 'system');
-    await notifyUser(next.bidderId, `Isoko: second chance! "${a.title}" is yours for ${rwf(next.max)}, your maximum bid. Accept within ${AUCTION.offerHours}h: ${link(a)}`);
-    await seller(`Isoko: ${why} "${a.title}" was offered to the next bidder for ${rwf(next.max)}.`);
+    await notifyUser(next.bidderId, `IsokoX: second chance! "${a.title}" is yours for ${rwf(next.max)}, your maximum bid. Accept within ${AUCTION.offerHours}h: ${link(a)}`);
+    await seller(`IsokoX: ${why} "${a.title}" was offered to the next bidder for ${rwf(next.max)}.`);
   } else {
     await set(a, { status: 'ENDED', outcome: 'unpaid', winnerId: null, passedOver: JSON.stringify([...passed]) }, `${why} No other bidder to offer it to, so the item did not sell.`, 'system');
-    await seller(`Isoko: ${why} "${a.title}" did not sell. You can relist it: ${SITE()}/account?mode=hosting&tab=auctions`);
+    await seller(`IsokoX: ${why} "${a.title}" did not sell. You can relist it: ${SITE()}/account?mode=hosting&tab=auctions`);
   }
 }
 export async function acceptOffer(a: Auction, userId: string) {
   if (a.status !== 'OFFERED' || a.winnerId !== userId) return;
   await set(a, { status: 'AWAITING_PAYMENT', payBy: new Date(Date.now() + AUCTION.payHours * 3.6e6) }, `Second-chance offer accepted at ${rwf(a.winningPrice)}.`, 'bidder');
   await syncItemPrice(a, a.winningPrice ?? a.price);
-  await (await notifySeller(a))(`Isoko: the next bidder accepted "${a.title}" for ${rwf(a.winningPrice)}. They have ${AUCTION.payHours}h to pay.`);
+  await (await notifySeller(a))(`IsokoX: the next bidder accepted "${a.title}" for ${rwf(a.winningPrice)}. They have ${AUCTION.payHours}h to pay.`);
 }
 export async function declineOffer(a: Auction, userId: string) {
   if (a.status !== 'OFFERED' || a.winnerId !== userId) return;
   await offerNext(a, 'The bidder declined the second-chance offer.');
 }
 
-/** Staff: end an auction early with a reason (shill bidding, fake item…). Money already held is handled in Isoko Protect. */
+/** Staff: end an auction early with a reason (shill bidding, fake item…). Money already held is handled in IsokoX Protect. */
 export async function cancelAuction(a: Auction, reason: string, staffId: string) {
   if (!['SCHEDULED', 'LIVE', 'AWAITING_PAYMENT', 'OFFERED'].includes(a.status)) return;
-  await set(a, { status: 'CANCELLED', outcome: 'cancelled', cancelReason: reason, cancelledBy: staffId, endedAt: new Date() }, `Cancelled by Isoko: ${reason}`, 'staff');
-  await (await notifySeller(a))(`Isoko: your auction "${a.title}" was cancelled by our team. Reason: ${reason}`);
-  for (const b of await bidderIds(a.id)) await notifyUser(b, `Isoko: the auction for "${a.title}" was cancelled by our team. Your bid no longer counts.`);
+  await set(a, { status: 'CANCELLED', outcome: 'cancelled', cancelReason: reason, cancelledBy: staffId, endedAt: new Date() }, `Cancelled by IsokoX: ${reason}`, 'staff');
+  await (await notifySeller(a))(`IsokoX: your auction "${a.title}" was cancelled by our team. Reason: ${reason}`);
+  for (const b of await bidderIds(a.id)) await notifyUser(b, `IsokoX: the auction for "${a.title}" was cancelled by our team. Your bid no longer counts.`);
 }
 /** Staff: remove one bid (suspected shill or fake bidder). Price and leader are recalculated from the remaining bids. */
 export async function cancelBid(bidId: string, reason: string) {
@@ -339,8 +339,8 @@ export async function cancelBid(bidId: string, reason: string) {
   if (!a || a.status !== 'LIVE') return;
   await db.update(Bd).set({ status: 'CANCELLED', cancelReason: reason }).where(eq(Bd.id, bidId));
   const r = await recompute(a.id);
-  await log(a.id, 'LIVE', `Isoko removed a bid of ${rwf(b.maxAmount)}: ${reason}. Current price now ${rwf(r?.after.price ?? a.price)}.`, 'staff');
-  await notifyUser(b.bidderId, `Isoko: your bid on "${a.title}" was removed by our team. Reason: ${reason}`);
+  await log(a.id, 'LIVE', `IsokoX removed a bid of ${rwf(b.maxAmount)}: ${reason}. Current price now ${rwf(r?.after.price ?? a.price)}.`, 'staff');
+  await notifyUser(b.bidderId, `IsokoX: your bid on "${a.title}" was removed by our team. Reason: ${reason}`);
 }
 
 /** Seller relists an auction that ended without a sale, with the same terms. */
@@ -374,7 +374,7 @@ export async function sweepAuctions(force = false) {
   for (const a of await db.select().from(A).where(and(eq(A.status, 'LIVE'), lte(A.endsAt, soon), eq(A.endingSoonSent, false)))) {
     await db.update(A).set({ endingSoonSent: true }).where(eq(A.id, a.id));
     const watchers = await db.select({ u: schema.watches.userId }).from(schema.watches).where(eq(schema.watches.auctionId, a.id));
-    for (const w of watchers) if (w.u !== a.leaderId) await notifyUser(w.u, `Isoko: "${a.title}" ends soon (${fmtEnd(a.endsAt!)}). Current bid ${rwf(a.price)}: ${link(a)}`);
+    for (const w of watchers) if (w.u !== a.leaderId) await notifyUser(w.u, `IsokoX: "${a.title}" ends soon (${fmtEnd(a.endsAt!)}). Current bid ${rwf(a.price)}: ${link(a)}`);
   }
   for (const a of await db.select().from(A).where(and(eq(A.status, 'AWAITING_PAYMENT'), lt(A.payBy, now)))) await offerNext(a, `The winner didn't pay within ${AUCTION.payHours} hours.`);
   for (const a of await db.select().from(A).where(and(eq(A.status, 'OFFERED'), lt(A.payBy, now)))) await offerNext(a, `The second-chance offer wasn't accepted within ${AUCTION.offerHours} hours.`);

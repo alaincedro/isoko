@@ -10,7 +10,7 @@ export const ADMIN_NAV = [
   { href: '/admin/listings', label: 'Listings & reports', icon: 'flag', group: 'Trust', roles: ['VERIFIER'] },
   { href: '/admin/reviews', label: 'Reviews', icon: 'chat', group: 'Trust', roles: ['VERIFIER'] },
   { href: '/admin/auctions', label: 'Auctions', icon: 'gavel', group: 'Trust', roles: ['VERIFIER'] }, // live auctions, bid histories, cancel an auction or a bid
-  { href: '/admin/protect', label: 'Isoko Protect', icon: 'shield', group: 'Money', roles: ['FINANCE'] },
+  { href: '/admin/protect', label: 'IsokoX Protect', icon: 'shield', group: 'Money', roles: ['FINANCE'] },
   { href: '/admin/revenue', label: 'Revenue & payments', icon: 'wallet', group: 'Money', roles: ['FINANCE'] },
   { href: '/admin/timers', label: 'Online timers', icon: 'clock', group: 'Money', roles: [] }, // ADMIN only: periods paid packages stay online
   { href: '/admin/categories', label: 'Categories', icon: 'list', group: 'Catalogue', roles: [] },

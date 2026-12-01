@@ -8,7 +8,7 @@ const num = (s: string) => parseInt(s.replace(/[^\d]/g, ''), 10) || 0;
 
 /**
  * eBay-style bid box: quick bids, "Your max bid", then a review step before the bid counts.
- * Isoko bids for you one increment at a time, up to your maximum (proxy bidding).
+ * IsokoX bids for you one increment at a time, up to your maximum (proxy bidding).
  */
 export function BidBox({ auctionId, back, minNext, quick, leaderMax }: { auctionId: string; back: string; minNext: number; quick: number[]; leaderMax: number | null }) {
   const [state, action, pending] = useActionState<BidState, FormData>(placeBidAction, {});
@@ -28,7 +28,7 @@ export function BidBox({ auctionId, back, minNext, quick, leaderMax }: { auction
       <input type="hidden" name="auctionId" value={auctionId} /><input type="hidden" name="back" value={back} /><input type="hidden" name="max" value={review} />
       <div className="text-sm text-mute">Review your bid</div>
       <div className="text-[22px] font-semibold">Max bid {fmt(review)}</div>
-      <p className="text-sm text-[#484848] leading-relaxed">Isoko bids for you only as much as needed to keep you in the lead, up to this amount. Other bidders never see your maximum. If you win, you agree to buy and pay within the time shown.</p>
+      <p className="text-sm text-[#484848] leading-relaxed">IsokoX bids for you only as much as needed to keep you in the lead, up to this amount. Other bidders never see your maximum. If you win, you agree to buy and pay within the time shown.</p>
       <button disabled={pending} className="btn btn-primary w-full">{pending ? 'Placing bid…' : 'Confirm bid'}</button>
       <button type="button" onClick={() => setReview(null)} className="text-sm font-semibold underline min-h-[44px]">Change amount</button>
     </form>);

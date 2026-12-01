@@ -36,7 +36,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
   const district = str('district', 40);
   if (mode === 'delivery' && (!(DISTRICTS as readonly string[]).includes(district) || !deliversTo(f, district))) return back('area');
   const fee = mode === 'delivery' ? f.fee ?? 0 : 0;
-  // "Pay now with Mobile Money": the same order, paid on Isoko and held until the restaurant accepts.
+  // "Pay now with Mobile Money": the same order, paid on IsokoX and held until the restaurant accepts.
   if (fd.get('pay') === '1') {
     if (!payNowOn(b)) return back('nopay');
     const u = await getUser();
@@ -49,7 +49,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     return new Response(null, { status: 303, headers: { Location: `/orders/${order.id}` } });
   }
   const text = [
-    `Hello ${b.name}, I'd like to order from your menu on Isoko:`, '',
+    `Hello ${b.name}, I'd like to order from your menu on IsokoX:`, '',
     ...items.map((i) => `${i.qty} × ${i.p.title} (${rwf(i.p.price)}) = ${rwf(i.total)}`), '',
     `Food: ${rwf(subtotal)}`,
     mode === 'delivery' ? `Delivery to ${district}${str('address', 160) ? `, ${str('address', 160)}` : ''}${fee ? `: ${rwf(fee)}` : ''}` : 'Pickup at your place',

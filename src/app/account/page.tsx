@@ -29,7 +29,7 @@ import { closeListing, removeListing, renewListing, updateProfile } from './acti
 export const dynamic = 'force-dynamic';
 /** Airbnb-style account modes: what you do as a buyer or guest, and what you do as an owner, host or seller. */
 const MODES = {
-  using: { label: 'Using Isoko', tabs: [['trips', 'Trips', 'suitcase'], ['bids', 'Bids & watchlist', 'gavel'], ['payments', 'Protected payments', 'shield'], ['favorites', 'Favourites', 'heart'], ['foodorders', 'Food orders', 'bag'], ['requests', 'My requests', 'chat']] },
+  using: { label: 'Using IsokoX', tabs: [['trips', 'Trips', 'suitcase'], ['bids', 'Bids & watchlist', 'gavel'], ['payments', 'Protected payments', 'shield'], ['favorites', 'Favourites', 'heart'], ['foodorders', 'Food orders', 'bag'], ['requests', 'My requests', 'chat']] },
   hosting: { label: 'Hosting & selling', tabs: [['orders', 'Orders', 'bag'], ['reservations', 'Reservations', 'calendar'], ['listings', 'My listings', 'list'], ['products', 'Products', 'grid'], ['auctions', 'Auctions', 'gavel'], ['edits', 'Edits in review', 'clock'], ['reviews', 'Reviews', 'chat'], ['business', 'Business & store', 'shop']] },
 } as const;
 type Mode = keyof typeof MODES;
@@ -54,7 +54,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const busyAuction = new Set(my.length ? (await db.select({ id: schema.auctions.itemId }).from(schema.auctions).where(and(eq(schema.auctions.itemKind, 'listing'), inArray(schema.auctions.itemId, my.map((l) => l.id)), inArray(schema.auctions.status, ['SCHEDULED', 'LIVE', 'AWAITING_PAYMENT', 'OFFERED'])))).map((r) => r.id) : []);
   const canAuction = (l: (typeof my)[number]) => l.mode === 'sale' && !!catBySlug(l.category)?.tools.includes('auctions') && !['REMOVED', 'CLOSED', 'EXPIRED'].includes(l.status) && !busyAuction.has(l.id);
   const editsAny = my.some((l) => l.edits[0] && l.edits[0].status !== 'APPROVED');
-  // Food orders paid on Isoko: restaurants get an Orders tab, customers who ordered get Food orders.
+  // Food orders paid on IsokoX: restaurants get an Orders tab, customers who ordered get Food orders.
   await sweepFoodOrders();
   const isKitchen = !!biz && biz.status === 'APPROVED' && hasTool(biz.sector, 'menu');
   const kitchenOrders = isKitchen ? await ordersFor(biz!.id) : [];
@@ -104,7 +104,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         </aside>
         <main className="flex-[999_1_640px] min-w-0 px-4 md:px-10 py-6 md:py-8">
           <div className="text-sm text-mute">Welcome back{u.name ? `, ${u.name}` : ''}</div>
-          {sp.error === 'timer' && <div role="alert" className="mt-3 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">This listing&apos;s online period comes from the package you paid for and is set by Isoko. To extend it, buy another package or contact Isoko.</div>}
+          {sp.error === 'timer' && <div role="alert" className="mt-3 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">This listing&apos;s online period comes from the package you paid for and is set by IsokoX. To extend it, buy another package or contact IsokoX.</div>}
           {note && <div role="status" className="mt-3 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm">{note}</div>}
 
           {tab === 'listings' && (<>
@@ -139,12 +139,12 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           {tab === 'trips' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">Trips</h1>
             {trips.length === 0 ? <div className="card p-8 md:p-12 max-w-[760px]"><Icon name="suitcase" size={40} sw={1.4} />
               <div className="text-xl font-semibold mt-4">No trips booked… yet</div>
-              <p className="text-[15px] text-mute mt-2 mb-6 leading-relaxed">Find a hotel room or a home by the night, pick your dates and book with Isoko Protect: your money is held until you check in.</p>
+              <p className="text-[15px] text-mute mt-2 mb-6 leading-relaxed">Find a hotel room or a home by the night, pick your dates and book with IsokoX Protect: your money is held until you check in.</p>
               <Link href="/?space=stays" className="btn btn-dark">Find a stay</Link></div>
               : <BookingList rows={trips} titles={titles} as="guest" toReview={toReview} />}</>)}
 
           {tab === 'reservations' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-2">Reservations</h1>
-            <p className="text-[15px] text-mute mb-6 max-w-[620px]">Stays booked through Isoko. Accept requests within {STAY_BOOKING.hostAcceptHours} hours; you are paid {STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in.</p>
+            <p className="text-[15px] text-mute mb-6 max-w-[620px]">Stays booked through IsokoX. Accept requests within {STAY_BOOKING.hostAcceptHours} hours; you are paid {STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in.</p>
             {hostBookings.length === 0 ? <div className="card p-12 text-center text-mute">No reservations yet. Set a nightly price on a home, or add rooms to your hotel, and they appear here.</div>
               : <BookingList rows={hostBookings} titles={titles} as="host" toReview={toReview} />}</>)}
 
@@ -172,7 +172,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
                 </div>); })}</div>)}</>)}
 
           {(tab === 'orders' || tab === 'foodorders') && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-2">{tab === 'orders' ? 'Orders' : 'Food orders'}</h1>
-            <p className="text-[15px] text-mute mb-6 max-w-[620px]">{tab === 'orders' ? `Orders paid on Isoko. Accept each one within ${FOOD.acceptMinutes} minutes: the money reaches your Mobile Money at once, less the ${FOOD.payFeePct}% fee. WhatsApp orders still go to your WhatsApp.` : 'Food you paid for on Isoko.'}</p>
+            <p className="text-[15px] text-mute mb-6 max-w-[620px]">{tab === 'orders' ? `Orders paid on IsokoX. Accept each one within ${FOOD.acceptMinutes} minutes: the money reaches your Mobile Money at once, less the ${FOOD.payFeePct}% fee. WhatsApp orders still go to your WhatsApp.` : 'Food you paid for on IsokoX.'}</p>
             {(tab === 'orders' ? kitchenOrders : myOrders).length === 0 ? <div className="card p-10 text-center text-mute">{tab === 'orders' ? <>No paid orders yet. Switch on <b>Pay now</b> in <Link href="/account/business/edit#food" className="underline">your food order settings</Link>.</> : 'No food orders yet.'}</div> : (
               <div className="flex flex-col gap-3">{(tab === 'orders' ? kitchenOrders : myOrders).map((o) => { const st = FOOD_STATUS[o.status]; return (
                 <Link key={o.id} href={`/orders/${o.id}`} className={'card p-5 flex flex-wrap items-center gap-4 no-underline hover:border-ink transition ' + (o.status === 'PAID' && tab === 'orders' ? 'border-2 border-brand' : '')}>

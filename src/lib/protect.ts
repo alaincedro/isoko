@@ -8,7 +8,7 @@ import { rwf } from './util';
 import type { Deal } from '@/db/schema';
 
 /**
- * Isoko Protect state machine. Screens call these functions; nothing else changes a deal's status or moves its money.
+ * IsokoX Protect state machine. Screens call these functions; nothing else changes a deal's status or moves its money.
  *
  *  AWAITING_PAYMENT → HELD (buyer paid; owner has PROTECT.ownerAcceptHours to accept)
  *  HELD → ACCEPTED (owner accepts) | REFUNDED (owner declines, buyer cancels, or the accept window passes)
@@ -23,7 +23,7 @@ export const DEAL_STATUS: Record<string, { label: string; tone: 'live' | 'pendin
   RELEASED: { label: 'Completed', tone: 'live' }, REFUNDED: { label: 'Refunded', tone: 'off' }, CANCELLED: { label: 'Cancelled', tone: 'off' },
 };
 export const PROTECT_STEPS = [
-  ['You pay Isoko', 'Your money is held safely by Isoko, not sent to the owner.'],
+  ['You pay IsokoX', 'Your money is held safely by IsokoX, not sent to the owner.'],
   ['The owner accepts', `They have ${PROTECT.ownerAcceptHours} hours. If they don't, you get everything back.`],
   ['You get the keys', 'Check the place or vehicle matches the listing, then confirm in the app.'],
   ['The owner is paid', 'Only then. If something is wrong, report it and the money stays held.'],
@@ -53,7 +53,7 @@ export async function createDeal(p: { listingId: string; buyerId: string; ownerI
   const [pay] = await db.insert(schema.payments).values({ userId: p.buyerId, listingId: p.listingId, dealId: deal.id, kind: 'PROTECT', amount: p.amount + fee, method: p.method, payerPhone: p.phone }).returning();
   let checkout: string | undefined;
   try {
-    const res = await gateway().collect({ amount: p.amount + fee, method: p.method, phone: p.phone, reference: pay.id, description: `Isoko Protect ${ref}` });
+    const res = await gateway().collect({ amount: p.amount + fee, method: p.method, phone: p.phone, reference: pay.id, description: `IsokoX Protect ${ref}` });
     checkout = res.redirectUrl;
     await db.update(schema.payments).set({ providerRef: res.providerRef }).where(eq(schema.payments.id, pay.id));
     if (res.status === 'PAID') await markPaid(pay.id);
@@ -68,9 +68,9 @@ export async function createDeal(p: { listingId: string; buyerId: string; ownerI
 export async function onDealPaid(dealId: string) {
   const d = await getDeal(dealId);
   if (!d || d.status !== 'AWAITING_PAYMENT') return;
-  await set(d, { status: 'HELD', acceptBy: new Date(Date.now() + PROTECT.ownerAcceptHours * 3600000) }, `Payment received. Isoko is holding ${rwf(d.amount)}.`, 'system');
+  await set(d, { status: 'HELD', acceptBy: new Date(Date.now() + PROTECT.ownerAcceptHours * 3600000) }, `Payment received. IsokoX is holding ${rwf(d.amount)}.`, 'system');
   const c = await contacts(d);
-  await notify(c.owner, `Isoko: a buyer paid ${rwf(d.amount)} through Isoko Protect for ${c.l?.ref}. Accept within ${PROTECT.ownerAcceptHours}h or they are refunded: ${SITE()}/protect/${d.id}`);
+  await notify(c.owner, `IsokoX: a buyer paid ${rwf(d.amount)} through IsokoX Protect for ${c.l?.ref}. Accept within ${PROTECT.ownerAcceptHours}h or they are refunded: ${SITE()}/protect/${d.id}`);
 }
 export async function onDealPaymentFailed(dealId: string) {
   const d = await getDeal(dealId);
@@ -82,31 +82,31 @@ export async function acceptDeal(d: Deal, payoutPhone: string, payoutMethod: str
   const handoverEnd = new Date(`${d.handoverDate}T23:59:00`);
   const from = handoverEnd > new Date() ? handoverEnd : new Date();
   await set(d, { status: 'ACCEPTED', payoutPhone, payoutMethod, releaseAfter: new Date(from.getTime() + PROTECT.releaseHours * 3600000) }, 'Owner accepted. Money stays held until the handover is confirmed.', 'owner');
-  await notify(d.buyerPhone, `Isoko: the owner accepted your protected payment ${d.ref}. Handover on ${d.handoverDate}. Confirm in the app once you have the keys: ${SITE()}/protect/${d.id}`);
+  await notify(d.buyerPhone, `IsokoX: the owner accepted your protected payment ${d.ref}. Handover on ${d.handoverDate}. Confirm in the app once you have the keys: ${SITE()}/protect/${d.id}`);
 }
 
 /** Full refund (amount + fee) when the deal never went ahead. */
 export async function refundDeal(d: Deal, reason: string, actor: 'buyer' | 'owner' | 'staff' | 'system') {
   if (!['HELD', 'ACCEPTED', 'DISPUTED'].includes(d.status)) return;
   const amount = d.amount + d.fee;
-  const res = await gateway().refund({ amount, method: d.method, phone: d.buyerPhone, reference: 'refund:' + d.id, description: `Isoko Protect refund ${d.ref}`, originalRef: null });
+  const res = await gateway().refund({ amount, method: d.method, phone: d.buyerPhone, reference: 'refund:' + d.id, description: `IsokoX Protect refund ${d.ref}`, originalRef: null });
   await set(d, { status: 'REFUNDED', refundAmount: amount, refundStatus: res.status, refundRef: res.providerRef, resolution: reason }, `${reason} Refund of ${rwf(amount)} ${res.status === 'PAID' ? 'sent' : 'started'}.`, actor);
-  await notify(d.buyerPhone, `Isoko: ${reason} We are refunding ${rwf(amount)} to ${d.buyerPhone} (${d.ref}).`);
+  await notify(d.buyerPhone, `IsokoX: ${reason} We are refunding ${rwf(amount)} to ${d.buyerPhone} (${d.ref}).`);
 }
 
 /** Pay the owner. */
 export async function releaseDeal(d: Deal, reason: string, actor: 'buyer' | 'staff' | 'system') {
   if (!['ACCEPTED', 'DISPUTED'].includes(d.status) || !d.payoutPhone) return;
-  const res = await gateway().payout({ amount: d.amount, method: d.payoutMethod ?? d.method, phone: d.payoutPhone, reference: 'payout:' + d.id, description: `Isoko Protect payout ${d.ref}` });
+  const res = await gateway().payout({ amount: d.amount, method: d.payoutMethod ?? d.method, phone: d.payoutPhone, reference: 'payout:' + d.id, description: `IsokoX Protect payout ${d.ref}` });
   await set(d, { status: 'RELEASED', payoutStatus: res.status, payoutRef: res.providerRef, resolution: reason }, `${reason} ${rwf(d.amount)} ${res.status === 'PAID' ? 'paid' : 'being paid'} to the owner.`, actor);
-  await notify(d.payoutPhone, `Isoko: ${rwf(d.amount)} for ${d.ref} is on its way to ${d.payoutPhone}.`);
+  await notify(d.payoutPhone, `IsokoX: ${rwf(d.amount)} for ${d.ref} is on its way to ${d.payoutPhone}.`);
 }
 
 export async function disputeDeal(d: Deal, reason: string) {
   if (d.status !== 'ACCEPTED') return;
   await set(d, { status: 'DISPUTED', disputeReason: reason }, `Buyer reported a problem: ${reason}`, 'buyer');
   const c = await contacts(d);
-  await notify(c.owner, `Isoko: the buyer reported a problem with ${d.ref}. The money stays held while our team looks into it.`);
+  await notify(c.owner, `IsokoX: the buyer reported a problem with ${d.ref}. The money stays held while our team looks into it.`);
 }
 
 /** Staff decision on a dispute: refund part (or all) to the buyer, pay the rest to the owner. */
@@ -116,10 +116,10 @@ export async function resolveDispute(d: Deal, refundToBuyer: number, note: strin
   if (refund >= d.amount) return refundDeal(d, note, 'staff');
   if (refund === 0) return releaseDeal(d, note, 'staff');
   const g = gateway();
-  const r = await g.refund({ amount: refund, method: d.method, phone: d.buyerPhone, reference: 'refund:' + d.id, description: `Isoko Protect partial refund ${d.ref}`, originalRef: null });
-  const po = d.payoutPhone ? await g.payout({ amount: d.amount - refund, method: d.payoutMethod ?? d.method, phone: d.payoutPhone, reference: 'payout:' + d.id, description: `Isoko Protect payout ${d.ref}` }) : null;
+  const r = await g.refund({ amount: refund, method: d.method, phone: d.buyerPhone, reference: 'refund:' + d.id, description: `IsokoX Protect partial refund ${d.ref}`, originalRef: null });
+  const po = d.payoutPhone ? await g.payout({ amount: d.amount - refund, method: d.payoutMethod ?? d.method, phone: d.payoutPhone, reference: 'payout:' + d.id, description: `IsokoX Protect payout ${d.ref}` }) : null;
   await set(d, { status: 'RELEASED', refundAmount: refund, refundStatus: r.status, refundRef: r.providerRef, payoutStatus: po?.status ?? 'PENDING', payoutRef: po?.providerRef ?? null, resolution: note },
-    `Split by Isoko: ${rwf(refund)} back to the buyer, ${rwf(d.amount - refund)} to the owner. ${note}`, 'staff');
+    `Split by IsokoX: ${rwf(refund)} back to the buyer, ${rwf(d.amount - refund)} to the owner. ${note}`, 'staff');
 }
 
 /** Time-based rules. Run by /api/cron/protect, and opportunistically when Protect pages load. */

@@ -95,7 +95,7 @@ export async function Results({ sp, base, sortBar = false }: { sp: SearchParams;
   const tab = SPACES.find((x) => x.key === sp.space);
   const wide = { space: undefined, checkin: undefined, checkout: undefined, guests: undefined };
   if (!res.total) {
-    // Nothing in this tab: say how many matches the rest of Isoko has.
+    // Nothing in this tab: say how many matches the rest of IsokoX has.
     const elsewhere = tab ? (await searchAll({ ...sp, ...wide, page: undefined })).total : 0;
     return (<>
       {sortBar && sp.space !== 'stays' && <div className="flex flex-col gap-3 mb-5 text-sm"><span className="text-mute">0 results</span><div className="flex"><FormatSwitch sp={sp} base={base} /></div></div>}
@@ -103,7 +103,7 @@ export async function Results({ sp, base, sortBar = false }: { sp: SearchParams;
         <div className="text-lg font-semibold">{tab ? `Nothing in ${tab.label} matches yet` : 'Nothing matches yet'}</div>
         <p className="mt-2 mb-5 text-mute text-[15px]">Try fewer filters, or tell us what you need and we will search our network of owners and businesses.</p>
         <div className="flex gap-3 justify-center flex-wrap">
-          {elsewhere > 0 && <Link href={base + qs(sp, wide)} className="btn btn-dark">See {elsewhere} result{elsewhere === 1 ? '' : 's'} across Isoko</Link>}
+          {elsewhere > 0 && <Link href={base + qs(sp, wide)} className="btn btn-dark">See {elsewhere} result{elsewhere === 1 ? '' : 's'} across IsokoX</Link>}
           <Link href={base + qs({}, { space: sp.space })} className="btn btn-soft">Clear filters</Link><Link href="/request" className="btn btn-primary">Make a request</Link></div>
       </div></>);
   }
@@ -118,7 +118,7 @@ export async function Results({ sp, base, sortBar = false }: { sp: SearchParams;
         {store && <Link href={base + qs(sp, { store: undefined })} className={chip}>Only {store}<Icon name="x" size={14} sw={2.4} /></Link>}
         {res.understood.district && <Link href={base + qs(sp, { q: stripUnderstood(sp.q ?? '', 'district') || undefined })} className={chip} title="Search every district">In {res.understood.district}<Icon name="x" size={14} sw={2.4} /></Link>}
         {res.understood.max && <Link href={base + qs(sp, { q: stripUnderstood(sp.q ?? '', 'max') || undefined })} className={chip} title="Remove the price limit">Under RWF {res.understood.max.toLocaleString('en-US')}<Icon name="x" size={14} sw={2.4} /></Link>}
-        {tab && sp.q && <Link href={base + qs(sp, wide)} className={chip} title="Search all of Isoko">In {tab.label}<Icon name="x" size={14} sw={2.4} /></Link>}</div>}
+        {tab && sp.q && <Link href={base + qs(sp, wide)} className={chip} title="Search all of IsokoX">In {tab.label}<Icon name="x" size={14} sw={2.4} /></Link>}</div>}
       <div className="flex flex-col gap-3 mb-5 text-sm">
         <span className="text-mute">{res.total.toLocaleString('en-US')} {sp.space === 'stays' ? `stay${res.total === 1 ? '' : 's'}` : `result${res.total === 1 ? '' : 's'}`}{sp.q ? <> for <b className="text-ink">&ldquo;{sp.q}&rdquo;</b></> : null} {sp.space !== 'stays' && <span className="hidden sm:inline">({parts})</span>}</span>
         {sortBar && <div className="flex gap-x-4 gap-y-2 flex-wrap items-center justify-between">

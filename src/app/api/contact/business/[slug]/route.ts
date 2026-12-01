@@ -17,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   await db.update(B).set(type === 'call' ? { calls: sql`${B.calls} + 1` } : { whatsapps: sql`${B.whatsapps} + 1` }).where(eq(B.id, b.id));
   const pref = url.searchParams.get('p');
   const [p] = pref ? await db.select().from(P).where(and(eq(P.ref, pref), eq(P.businessId, b.id), eq(P.status, 'LIVE'), windowCond(P.onlineFrom, P.onlineUntil))).limit(1) : [];
-  // A hotel room booked through Isoko or a product on auction: Isoko Messages until the deal is paid.
+  // A hotel room booked through IsokoX or a product on auction: IsokoX Messages until the deal is paid.
   if (p && b.ownerId && (await guardOf({ kind: 'product', id: p.id }))) {
     const u = await getUser();
     if (!u || !(await unlocked({ kind: 'product', id: p.id }, u.id, b.ownerId))) {
@@ -27,7 +27,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   }
   if (p) await db.update(P).set({ enquiries: sql`${P.enquiries} + 1` }).where(eq(P.id, p.id));
   const ask = stayAsk(url.searchParams);
-  const text = p ? `Hello ${b.name}, I saw "${p.title}" (${p.ref}) on Isoko.${ask || ' Is it available?'}` : `Hello ${b.name}, I found you on Isoko.`;
+  const text = p ? `Hello ${b.name}, I saw "${p.title}" (${p.ref}) on IsokoX.${ask || ' Is it available?'}` : `Hello ${b.name}, I found you on IsokoX.`;
   const dest = type === 'call' ? `tel:${b.phone}` : `https://wa.me/${b.phone.replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
   return new Response(null, { status: 302, headers: { Location: dest } });
 }

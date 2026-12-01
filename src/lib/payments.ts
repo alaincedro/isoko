@@ -7,7 +7,7 @@ import { urubutopay } from './urubutopay';
 /**
  * Payment gateway seam. Everything that moves money goes through gateway():
  *  - collect: ask the payer to approve a MoMo / Airtel / card payment
- *  - payout:  send money to an owner (Isoko Protect release)
+ *  - payout:  send money to an owner (IsokoX Protect release)
  *  - refund:  return money to a payer
  *  - parseWebhook: turn the gateway's callback into { reference, status }
  * Set PAYMENTS_PROVIDER. "mock" approves instantly (dev). "manual" leaves everything PENDING for staff to confirm.
@@ -59,7 +59,7 @@ export function gateway(): Gateway {
 }
 
 /** Collect a payment (kept for existing callers: premium, business plan). */
-export const initiatePayment = (p: { amount: number; method: string; phone: string; reference: string }) => gateway().collect({ ...p, description: 'Isoko' });
+export const initiatePayment = (p: { amount: number; method: string; phone: string; reference: string }) => gateway().collect({ ...p, description: 'IsokoX' });
 
 export function priceFor(days: number) { return PRICING.premium.find((x) => x.days === days)?.amount ?? null; }
 

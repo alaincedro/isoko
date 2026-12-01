@@ -33,8 +33,8 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
   const protect = !!item && usesProtect(a, item);
   const live = protectMode() === 'live';
   const deposit = protect && price > PROTECT.maxAmount ? Math.min(PROTECT.maxAmount, Math.ceil((price * AUCTION.depositPct) / 100)) : null;
-  // With payments live, the buyer's phone shows only once they've paid (before that, Isoko Messages); offline, the seller needs it to collect.
-  // Winner and seller can talk on Isoko from the end of the auction (the seller's link opens the thread with the winner).
+  // With payments live, the buyer's phone shows only once they've paid (before that, IsokoX Messages); offline, the seller needs it to collect.
+  // Winner and seller can talk on IsokoX from the end of the auction (the seller's link opens the thread with the winner).
   const chat = a.winnerId && ['AWAITING_PAYMENT', 'PAID'].includes(a.status) && (role === 'seller' || role === 'winner') ? await openConversation({ kind: a.itemKind as 'listing' | 'product', id: a.itemId }, a.winnerId) : null;
   const chatHref = chat && !('error' in chat) ? `/messages/${chat.id}` : null;
   const winnerPhone = role === 'seller' && a.winnerId && (protectMode() === 'live' ? ['PAID'] : ['AWAITING_PAYMENT', 'PAID']).includes(a.status) ? (await db.select({ p: schema.users.phone, n: schema.users.name, un: schema.users.username }).from(schema.users).where(eq(schema.users.id, a.winnerId)).limit(1))[0] : null;
@@ -57,15 +57,15 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
               <p className="text-[15px] text-[#484848]">Pay by <b>{fmtEnd(a.payBy!)}</b> (<Countdown until={a.payBy!.toISOString()} variant="text" now={Date.now()} className="font-semibold" />). If you don&apos;t, the item is offered to the next bidder and it counts against your account.</p>
               {live ? (<>
                 <div className="rounded-xl bg-wash p-4 text-sm leading-relaxed flex gap-3"><Icon name="shield" size={20} sw={2} />{protect
-                  ? <span><b>Paid through Isoko Protect.</b> {deposit ? `You pay a ${AUCTION.depositPct}% deposit of ${rwf(deposit)} now; it is held until you have the keys, and the balance of ${rwf(price - deposit)} is paid to the seller at handover.` : 'Isoko holds your money until you confirm the handover, then pays the seller.'} Isoko Protect fee: {PROTECT.feePct}% (min {rwf(PROTECT.feeMin)}).</span>
-                  : <span><b>Paid through Isoko.</b> No fee for you. The seller is paid straight away and contacts you to arrange collection or delivery.</span>}</div>
+                  ? <span><b>Paid through IsokoX Protect.</b> {deposit ? `You pay a ${AUCTION.depositPct}% deposit of ${rwf(deposit)} now; it is held until you have the keys, and the balance of ${rwf(price - deposit)} is paid to the seller at handover.` : 'IsokoX holds your money until you confirm the handover, then pays the seller.'} IsokoX Protect fee: {PROTECT.feePct}% (min {rwf(PROTECT.feeMin)}).</span>
+                  : <span><b>Paid through IsokoX.</b> No fee for you. The seller is paid straight away and contacts you to arrange collection or delivery.</span>}</div>
                 <form action={payAuctionAction} className="flex flex-col gap-3"><input type="hidden" name="auctionId" value={a.id} />
                   <div className="grid sm:grid-cols-2 gap-3">
                     <div><label className="lbl" htmlFor="m">Pay with</label><select id="m" name="method" className="field">{PRICING.methods.filter((m) => m.key !== 'CARD').map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select></div>
                     <div><label className="lbl" htmlFor="ph">Mobile Money number</label><input id="ph" name="phone" type="tel" inputMode="tel" required defaultValue={u.phone ?? ''} placeholder="078 123 4567" className="field" /></div></div>
                   <button className="btn btn-primary self-start !px-8">Pay {rwf(deposit ?? price)}{protect ? ' + fee' : ''}</button>
                   <p className="text-xs text-mute">You&apos;ll get a prompt on your phone to approve.</p></form></>)
-                : <p className="text-[15px]">Payments through Isoko are coming soon. Contact the seller with the buttons on the item page and pay them directly; they confirm here once they have the money.</p>}
+                : <p className="text-[15px]">Payments through IsokoX are coming soon. Contact the seller with the buttons on the item page and pay them directly; they confirm here once they have the money.</p>}
               {chatHref ? <Link href={chatHref} className="btn btn-outline self-start"><Icon name="chat" size={16} sw={2} />Message the seller</Link> : item && <Link href={item.href} className="font-semibold underline">See the item and contact the seller</Link>}
             </>)}
             {role === 'winner' && a.status === 'OFFERED' && (<>
@@ -75,7 +75,7 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
                 <form action={acceptOfferAction}><input type="hidden" name="auctionId" value={a.id} /><button className="btn btn-primary">Accept and pay</button></form>
                 <form action={declineOfferAction}><input type="hidden" name="auctionId" value={a.id} /><ConfirmButton message="Decline this offer? The item goes to the next bidder." className="btn btn-soft">No thanks</ConfirmButton></form></div>
             </>)}
-            {role === 'winner' && a.status === 'PAID' && <><h2 className="text-xl font-semibold">Paid. It&apos;s yours.</h2><p className="text-[15px] text-[#484848]">{a.dealId ? <>Your money is held by Isoko Protect until the handover. <Link href={`/protect/${a.dealId}`} className="underline font-semibold">Follow the handover</Link></> : 'The seller will contact you to arrange collection or delivery.'}</p></>}
+            {role === 'winner' && a.status === 'PAID' && <><h2 className="text-xl font-semibold">Paid. It&apos;s yours.</h2><p className="text-[15px] text-[#484848]">{a.dealId ? <>Your money is held by IsokoX Protect until the handover. <Link href={`/protect/${a.dealId}`} className="underline font-semibold">Follow the handover</Link></> : 'The seller will contact you to arrange collection or delivery.'}</p></>}
 
             {role === 'seller' && (<>
               {a.status === 'LIVE' && <><h2 className="text-xl font-semibold">Live: {rwf(a.price)} · {a.bidCount} bid{a.bidCount === 1 ? '' : 's'}</h2><p className="text-[15px] text-[#484848]">Ends {fmtEnd(a.endsAt!)}. {a.reserve ? (reserveMet(a) ? 'Your reserve has been met.' : `Your reserve (${rwf(a.reserve)}) hasn’t been met yet.`) : 'No reserve: it sells to the highest bidder.'}</p></>}
@@ -85,11 +85,11 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
                 {chatHref && <Link href={chatHref} className="btn btn-outline self-start"><Icon name="chat" size={16} sw={2} />Message the buyer</Link>}
                 {!live && <form action={confirmPaidAction}><input type="hidden" name="auctionId" value={a.id} /><ConfirmButton message="Confirm the buyer paid you in full?" className="btn btn-dark">The buyer paid me</ConfirmButton></form>}</>}
               {a.status === 'OFFERED' && <><h2 className="text-xl font-semibold">Offered to the next bidder</h2><p className="text-[15px] text-[#484848]">The winner didn&apos;t pay, so we offered it for {rwf(price)} until {fmtEnd(a.payBy!)}.</p></>}
-              {a.status === 'PAID' && <><h2 className="text-xl font-semibold">Paid: {rwf(price)}</h2><p className="text-[15px] text-[#484848]">{a.dealId ? <>Held by Isoko Protect until the handover. <Link href={`/protect/${a.dealId}`} className="underline font-semibold">Accept and arrange the handover</Link></> : a.payVia === 'offline' ? 'You confirmed the buyer paid you.' : `${rwf(a.payoutAmount)} ${a.payoutStatus === 'PAID' ? 'was sent' : 'is on its way'} to you, after the ${rwf(a.fee)} Isoko fee.`}</p>
+              {a.status === 'PAID' && <><h2 className="text-xl font-semibold">Paid: {rwf(price)}</h2><p className="text-[15px] text-[#484848]">{a.dealId ? <>Held by IsokoX Protect until the handover. <Link href={`/protect/${a.dealId}`} className="underline font-semibold">Accept and arrange the handover</Link></> : a.payVia === 'offline' ? 'You confirmed the buyer paid you.' : `${rwf(a.payoutAmount)} ${a.payoutStatus === 'PAID' ? 'was sent' : 'is on its way'} to you, after the ${rwf(a.fee)} IsokoX fee.`}</p>
                 {winnerPhone && <p className="text-sm">Buyer: {winnerPhone.n || '@' + winnerPhone.un}{winnerPhone.p && <> · <a href={`tel:${winnerPhone.p}`} className="underline font-semibold">{winnerPhone.p}</a></>}</p>}</>}
               {a.status === 'ENDED' && <><h2 className="text-xl font-semibold">Not sold: {OUTCOME[a.outcome ?? ''] ?? 'ended'}</h2><p className="text-[15px] text-[#484848]">Relist with the same terms, or edit the item first. A lower starting bid or no reserve usually brings more bids.</p>
                 <form action={relistAction}><input type="hidden" name="auctionId" value={a.id} /><button className="btn btn-dark">Relist auction</button></form></>}
-              {a.status === 'CANCELLED' && <><h2 className="text-xl font-semibold">Cancelled by Isoko</h2><p className="text-[15px] text-[#484848]">{a.cancelReason}</p></>}
+              {a.status === 'CANCELLED' && <><h2 className="text-xl font-semibold">Cancelled by IsokoX</h2><p className="text-[15px] text-[#484848]">{a.cancelReason}</p></>}
             </>)}
             {!role && <><h2 className="text-xl font-semibold">{['AWAITING_PAYMENT', 'OFFERED', 'PAID'].includes(a.status) ? 'This auction has ended. You didn’t win this time.' : 'You bid on this auction.'}</h2>{item && <Link href={item.href} className="font-semibold underline">See the item</Link>}</>}
             {role === 'staff' && <p className="text-[15px]">Staff view. Manage it in <Link href="/admin/auctions" className="underline font-semibold">Admin → Auctions</Link>.</p>}
@@ -106,7 +106,7 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
           <div className="flex justify-between"><span className="text-mute">Starting bid</span><span>{rwf(a.startPrice)}</span></div>
           {role === 'seller' && a.reserve != null && <div className="flex justify-between"><span className="text-mute">Your reserve</span><span>{rwf(a.reserve)}</span></div>}
           {a.endsAt && <div className="flex justify-between gap-3"><span className="text-mute">{a.status === 'LIVE' ? 'Ends' : 'Ended'}</span><span className="text-right">{fmtEnd(a.endedAt ?? a.endsAt)}</span></div>}
-          {role === 'seller' && a.status === 'AWAITING_PAYMENT' && a.payVia !== 'protect' && live && !protect && <div className="flex justify-between border-t border-line pt-3"><span className="text-mute">Isoko fee{terms.free ? ' (launch offer)' : terms.pro ? ` (Pro, ${AUCTION.proDiscountPct}% off)` : ''}</span><span>{fee ? rwf(fee) : 'Free'}</span></div>}
+          {role === 'seller' && a.status === 'AWAITING_PAYMENT' && a.payVia !== 'protect' && live && !protect && <div className="flex justify-between border-t border-line pt-3"><span className="text-mute">IsokoX fee{terms.free ? ' (launch offer)' : terms.pro ? ` (Pro, ${AUCTION.proDiscountPct}% off)` : ''}</span><span>{fee ? rwf(fee) : 'Free'}</span></div>}
           {role === 'seller' && a.status === 'AWAITING_PAYMENT' && a.payVia !== 'protect' && live && !protect && <div className="flex justify-between font-semibold"><span>You receive</span><span>{rwf(price - fee)}</span></div>}
           {item && <Link href={item.href} className="btn btn-soft w-full mt-2">View item</Link>}
         </aside>

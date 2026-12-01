@@ -12,7 +12,7 @@ import { applyBusiness } from './actions';
 const ERR: Record<string, string> = {
   name: 'Enter the trading name and the registered (legal) name.',
   tin: 'Enter the 9-digit TIN / company code shown on your registration certificate.',
-  'tin-taken': 'A business with this TIN is already on Isoko. If it is yours, contact support.',
+  'tin-taken': 'A business with this TIN is already on IsokoX. If it is yours, contact support.',
   phone: 'Enter a valid Rwandan business phone, e.g. 078 123 4567.',
   fields: 'Choose a business type, sector and district.',
   certificate: 'Upload your registration certificate so we can verify the business.',
@@ -55,13 +55,13 @@ export default async function NewBusiness({ searchParams }: { searchParams: Prom
         </section>
 
         <section className="card p-6 md:p-8 flex flex-col gap-5">
-          <div><h2 className="text-xl font-semibold">2. Proof of business</h2><p className="text-sm text-mute mt-1 leading-relaxed">{BUSINESS_TYPES.map((t) => t.doc).join(', or ')}. Files are private: only you and Isoko staff can open them.</p></div>
+          <div><h2 className="text-xl font-semibold">2. Proof of business</h2><p className="text-sm text-mute mt-1 leading-relaxed">{BUSINESS_TYPES.map((t) => t.doc).join(', or ')}. Files are private: only you and IsokoX staff can open them.</p></div>
           <DocUploader name="documents" initial={b ? bizDocs(b) : []} slots={[
             { label: 'Registration certificate', required: true, hint: 'RDB or RCA certificate, PDF or clear photo' },
             { label: 'Trading licence or VAT certificate', hint: 'Speeds up the review' },
           ]} />
           <div className="grid sm:grid-cols-2 gap-4"><div><label className="lbl" htmlFor="r">Your role</label><select id="r" name="applicantRole" defaultValue={b?.applicantRole || 'Owner'} className="field">{['Owner', 'Director', 'Manager', 'Employee with authority'].map((r) => <option key={r}>{r}</option>)}</select></div></div>
-          <label className="flex gap-3 items-start text-[15px] leading-relaxed cursor-pointer"><input type="checkbox" name="authorised" required className="mt-1 w-5 h-5 accent-[#222]" />I am {u.name || `@${u.username}`}, and I am allowed to represent this business on Isoko. Our team may call the business phone to confirm. I accept the <a href="/legal/sellers" target="_blank" className="underline">Seller and Business Terms</a>.</label>
+          <label className="flex gap-3 items-start text-[15px] leading-relaxed cursor-pointer"><input type="checkbox" name="authorised" required className="mt-1 w-5 h-5 accent-[#222]" />I am {u.name || `@${u.username}`}, and I am allowed to represent this business on IsokoX. Our team may call the business phone to confirm. I accept the <a href="/legal/sellers" target="_blank" className="underline">Seller and Business Terms</a>.</label>
         </section>
         <button className="btn btn-primary self-start !px-8">{resubmit ? 'Resubmit for review' : 'Submit for review'}</button>
       </form></main></Shell>

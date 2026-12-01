@@ -26,7 +26,7 @@ export async function closeListing(fd: FormData) { const { l } = await own(Strin
 export async function removeListing(fd: FormData) { const { l } = await own(String(fd.get('ref'))); await db.update(schema.listings).set({ status: 'REMOVED', updatedAt: new Date() }).where(eq(schema.listings.id, l.id)); revalidatePath('/account'); redirect('/account'); }
 export async function renewListing(fd: FormData) {
   const { l } = await own(String(fd.get('ref')));
-  if (l.onlineUntil) redirect('/account?tab=listings&error=timer'); // a paid package's period is set by Isoko, not renewable here
+  if (l.onlineUntil) redirect('/account?tab=listings&error=timer'); // a paid package's period is set by IsokoX, not renewable here
   if (l.status === 'EXPIRED' || (l.status === 'LIVE' && l.expiresAt && l.expiresAt.getTime() - Date.now() < 7 * 86400000)) {
     await db.update(schema.listings).set({ status: l.verified ? 'LIVE' : 'PENDING_VISIT', expiresAt: new Date(Date.now() + POLICY.listingLiveDays * 86400000), updatedAt: new Date() }).where(eq(schema.listings.id, l.id));
   }

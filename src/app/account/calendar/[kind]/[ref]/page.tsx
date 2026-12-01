@@ -36,7 +36,7 @@ export default async function StayCalendarPage({ params, searchParams }: { param
       <section className="card p-5 md:p-8 mt-6">
         <StayCalendar mode="host" today={today} horizon={horizon} unavailable={nights} booked={booked} action={saveNights} hidden={{ kind, ref }} />
       </section>
-      <p className="text-sm text-mute mt-4 leading-relaxed">Block nights when the place is taken (booked elsewhere, used by family, being repaired). Guests who search those dates won&apos;t see it, and its page shows them as unavailable. Bookings made on Isoko will block nights automatically once online booking opens.</p>
+      <p className="text-sm text-mute mt-4 leading-relaxed">Block nights when the place is taken (booked elsewhere, used by family, being repaired). Guests who search those dates won&apos;t see it, and its page shows them as unavailable. Bookings made on IsokoX will block nights automatically once online booking opens.</p>
     </main></Shell>
   );
 }

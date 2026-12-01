@@ -39,7 +39,7 @@ export async function BusinessTab({ u, sp, view = 'store' }: { u: User; sp: { er
         {b.status !== 'SUSPENDED' && <ol className="flex flex-wrap gap-x-6 gap-y-2">{steps.map((s, i) => <li key={s} className={'flex items-center gap-2 text-sm ' + (i < at || (i === at && b.status === 'PENDING') ? 'font-semibold' : 'text-mute')}><span className={'w-3.5 h-3.5 rounded-full border-2 ' + (i < at ? 'bg-ink border-ink' : i === at && b.status === 'PENDING' ? 'border-ink' : 'border-[#B0B0B0]')} />{s}</li>)}</ol>}
         {b.status === 'PENDING' && <p className="text-[15px] text-[#484848] leading-relaxed">We are checking your registration documents and may call {b.phone.replace(/(\+250)(\d{3})\d{3}(\d{3})/, '$1 $2 ••• $3')}. Reviews usually take up to {POLICY.businessReviewHours} hours. You can preview your page in the meantime.</p>}
         {b.reviewNote && b.status !== 'PENDING' && <div className={'rounded-xl px-4 py-3 text-sm ' + (b.status === 'NEEDS_INFO' ? 'bg-[#FFF1D6] text-[#5C3A00]' : 'bg-[#FDE7E9] text-[#8C1D18]')}><b>From our team:</b> {b.reviewNote}</div>}
-        {b.status === 'SUSPENDED' && <p className="text-[15px] text-[#484848]">Your store and products are hidden. Contact Isoko support to resolve this.</p>}
+        {b.status === 'SUSPENDED' && <p className="text-[15px] text-[#484848]">Your store and products are hidden. Contact IsokoX support to resolve this.</p>}
         <div className="flex flex-wrap gap-3">
           {['NEEDS_INFO', 'REJECTED'].includes(b.status) && <Link href="/businesses/new" className="btn btn-primary">{b.status === 'NEEDS_INFO' ? 'Update application' : 'Apply again'}</Link>}
           <Link href={`/b/${b.slug}`} className="btn btn-soft">Preview store page</Link>
@@ -80,14 +80,14 @@ export async function BusinessTab({ u, sp, view = 'store' }: { u: User; sp: { er
   </>);
 }
 
-/** What this business can do, from its main category's business tools (set by Isoko in Admin → Categories). */
+/** What this business can do, from its main category's business tools (set by IsokoX in Admin → Categories). */
 function ToolsCard({ sector }: { sector: string }) {
   const tools = toolsOf(sector);
   const links: Record<string, [string, string]> = { stays: ['/account?mode=hosting&tab=reservations', 'Reservations'], auctions: ['/account?mode=hosting&tab=auctions', 'My auctions'], rentals: ['/account/business/products/new', 'Add a rental'], bulk: ['/account/business/products/new', 'Add a product'] };
   return (
     <section id="tools" className="card p-6 mb-6 scroll-mt-4">
       <h2 className="text-xl font-semibold">Your tools</h2>
-      <p className="text-sm text-mute mt-1 mb-4">Set for {catLabel(sector).toLowerCase()} businesses on Isoko. Every store can list products at a fixed price per item. Need something else? <Link href="/help" className="underline">Ask our team</Link>.</p>
+      <p className="text-sm text-mute mt-1 mb-4">Set for {catLabel(sector).toLowerCase()} businesses on IsokoX. Every store can list products at a fixed price per item. Need something else? <Link href="/help" className="underline">Ask our team</Link>.</p>
       <ul className="grid sm:grid-cols-2 gap-3">{[...BUSINESS_TOOLS].sort((x, y) => Number(tools.includes(y.key)) - Number(tools.includes(x.key))).map((t) => { const on = tools.includes(t.key); return (
         <li key={t.key} className={'rounded-xl border p-4 flex gap-3 ' + (on ? 'border-line' : 'border-dashed border-line opacity-60')}>
           <Icon name={t.icon} size={22} className="mt-0.5" />
@@ -105,7 +105,7 @@ function ProductTable({ products, slug, auctionable }: { products: ProductRow[];
     {products.length === 0 ? <div className="card p-12 text-center"><div className="text-lg font-semibold">Add your first product</div><p className="text-mute mt-2 mb-5">Stores with at least 5 products with photos get far more enquiries.</p><Link href="/account/business/products/new" className="btn btn-primary">Add product</Link></div> : (
       <div className="card overflow-x-auto"><table className="w-full min-w-[780px] border-collapse"><thead><tr>{['Product', 'Price', 'Status', 'Views', 'Enquiries', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead><tbody>{products.map((p) => (
         <tr key={p.id}><td className="td"><div className="flex gap-3 items-center"><div className="w-12 h-12 rounded-[10px] overflow-hidden shrink-0"><ProductThumb p={p} size={20} /></div>
-          <div className="min-w-0"><Link href={`/b/${b.slug}/p/${p.ref}`} className="font-semibold no-underline hover:underline">{p.title}</Link><div className="text-xs text-mute">{p.ref} · {p.category}{p.featured ? ' · Featured' : ''}</div>{(p.onlineFrom || p.onlineUntil) && <div className="mt-1"><Countdown from={p.onlineFrom?.toISOString()} until={p.onlineUntil?.toISOString()} /></div>}{p.status === 'REMOVED' && <div className="text-xs text-[#8C1D18] mt-0.5">Removed by Isoko: {p.removedReason}</div>}</div></div></td>
+          <div className="min-w-0"><Link href={`/b/${b.slug}/p/${p.ref}`} className="font-semibold no-underline hover:underline">{p.title}</Link><div className="text-xs text-mute">{p.ref} · {p.category}{p.featured ? ' · Featured' : ''}</div>{(p.onlineFrom || p.onlineUntil) && <div className="mt-1"><Countdown from={p.onlineFrom?.toISOString()} until={p.onlineUntil?.toISOString()} /></div>}{p.status === 'REMOVED' && <div className="text-xs text-[#8C1D18] mt-0.5">Removed by IsokoX: {p.removedReason}</div>}</div></div></td>
           <td className="td whitespace-nowrap">{rwf(p.price)} <span className="text-mute">{unitLabel(p.priceUnit)}</span></td>
           <td className="td"><span className={'chip ' + (p.status === 'LIVE' ? 'chip-live' : p.status === 'REMOVED' ? 'chip-info' : 'chip-off')}>{p.status === 'LIVE' ? 'Live' : p.status === 'REMOVED' ? 'Removed' : 'Hidden'}</span></td>
           <td className="td">{p.views}</td><td className="td">{p.enquiries}</td>

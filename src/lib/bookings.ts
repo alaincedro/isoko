@@ -12,7 +12,7 @@ import { rwf } from './util';
 import type { Booking } from '@/db/schema';
 
 /**
- * Stay bookings: Isoko Protect for stays. Screens call these functions; nothing else changes a booking or moves its money.
+ * Stay bookings: IsokoX Protect for stays. Screens call these functions; nothing else changes a booking or moves its money.
  *
  *  AWAITING_PAYMENT → REQUESTED (guest paid; nights held; host has hostAcceptHours to accept) | FAILED (payment failed)
  *  REQUESTED → CONFIRMED (host accepts) | DECLINED / EXPIRED / CANCELLED (full refund, nights freed)
@@ -132,7 +132,7 @@ export async function createBooking(item: StayItem, p: { guestId: string; checki
   const [pay] = await db.insert(schema.payments).values({ userId: p.guestId, bookingId: b.id, kind: 'BOOKING', amount: q.total, method: p.method, payerPhone: p.phone }).returning();
   let checkout: string | undefined;
   try {
-    const res = await gateway().collect({ amount: q.total, method: p.method, phone: p.phone, reference: pay.id, description: `Isoko stay ${ref}` });
+    const res = await gateway().collect({ amount: q.total, method: p.method, phone: p.phone, reference: pay.id, description: `IsokoX stay ${ref}` });
     checkout = res.redirectUrl;
     await db.update(schema.payments).set({ providerRef: res.providerRef }).where(eq(schema.payments.id, pay.id));
     if (res.status === 'PAID') await markPaid(pay.id);
@@ -147,8 +147,8 @@ export async function createBooking(item: StayItem, p: { guestId: string; checki
 export async function onBookingPaid(id: string) {
   const b = await getBooking(id);
   if (!b || b.status !== 'AWAITING_PAYMENT') return;
-  await set(b, { status: 'REQUESTED', acceptBy: new Date(Date.now() + STAY_BOOKING.hostAcceptHours * 3.6e6) }, `Payment received. Isoko is holding ${rwf(b.total)}.`, 'system');
-  await notify(await hostPhone(b), `Isoko: new booking request ${b.ref}, ${b.checkin} to ${b.checkout}, ${b.guests} guest(s). You earn ${rwf(b.payout)}. Accept within ${STAY_BOOKING.hostAcceptHours}h: ${SITE()}/bookings/${b.id}`);
+  await set(b, { status: 'REQUESTED', acceptBy: new Date(Date.now() + STAY_BOOKING.hostAcceptHours * 3.6e6) }, `Payment received. IsokoX is holding ${rwf(b.total)}.`, 'system');
+  await notify(await hostPhone(b), `IsokoX: new booking request ${b.ref}, ${b.checkin} to ${b.checkout}, ${b.guests} guest(s). You earn ${rwf(b.payout)}. Accept within ${STAY_BOOKING.hostAcceptHours}h: ${SITE()}/bookings/${b.id}`);
 }
 export async function onBookingPaymentFailed(id: string) {
   const b = await getBooking(id);
@@ -159,20 +159,20 @@ export async function onBookingPaymentFailed(id: string) {
 
 async function refund(b: Booking, amount: number) {
   if (amount <= 0) return { refundAmount: 0, refundStatus: null, refundRef: null };
-  const r = await gateway().refund({ amount, method: b.method, phone: b.guestPhone, reference: 'brefund:' + b.id, description: `Isoko stay refund ${b.ref}`, originalRef: null });
+  const r = await gateway().refund({ amount, method: b.method, phone: b.guestPhone, reference: 'brefund:' + b.id, description: `IsokoX stay refund ${b.ref}`, originalRef: null });
   return { refundAmount: amount, refundStatus: r.status, refundRef: r.providerRef };
 }
 async function payout(b: Booking, amount: number) {
   if (amount <= 0 || !b.payoutPhone) return { payoutAmount: amount > 0 ? amount : 0, payoutStatus: amount > 0 ? 'PENDING' : null, payoutRef: null };
-  const r = await gateway().payout({ amount, method: b.payoutMethod ?? 'MTN_MOMO', phone: b.payoutPhone, reference: 'bpayout:' + b.id, description: `Isoko stay payout ${b.ref}` });
+  const r = await gateway().payout({ amount, method: b.payoutMethod ?? 'MTN_MOMO', phone: b.payoutPhone, reference: 'bpayout:' + b.id, description: `IsokoX stay payout ${b.ref}` });
   return { payoutAmount: amount, payoutStatus: r.status, payoutRef: r.providerRef };
 }
 
 export async function acceptBooking(b: Booking, payoutPhone: string, payoutMethod: string) {
   if (b.status !== 'REQUESTED') return;
   const releaseAfter = new Date(checkinAt(b).getTime() + STAY_BOOKING.payoutHoursAfterCheckin * 3.6e6);
-  await set(b, { status: 'CONFIRMED', payoutPhone, payoutMethod, releaseAfter }, 'Host accepted. Isoko holds the money until after check-in.', 'host');
-  await notify(b.guestPhone, `Isoko: your stay ${b.ref} is confirmed, ${b.checkin} to ${b.checkout}. Details: ${SITE()}/bookings/${b.id}`);
+  await set(b, { status: 'CONFIRMED', payoutPhone, payoutMethod, releaseAfter }, 'Host accepted. IsokoX holds the money until after check-in.', 'host');
+  await notify(b.guestPhone, `IsokoX: your stay ${b.ref} is confirmed, ${b.checkin} to ${b.checkout}. Details: ${SITE()}/bookings/${b.id}`);
 }
 
 /** Full refund (nights + fee) and the nights are freed. */
@@ -181,7 +181,7 @@ async function refundAll(b: Booking, status: 'DECLINED' | 'EXPIRED' | 'CANCELLED
   const r = await refund(b, b.total);
   await freeNights(b);
   await set(b, { status, cancelledBy: actor, ...r, resolution: reason }, `${reason} Refund of ${rwf(b.total)} ${r.refundStatus === 'PAID' ? 'sent' : 'started'}.`, actor);
-  await notify(b.guestPhone, `Isoko: ${reason} We are refunding ${rwf(b.total)} to ${b.guestPhone} (${b.ref}).`);
+  await notify(b.guestPhone, `IsokoX: ${reason} We are refunding ${rwf(b.total)} to ${b.guestPhone} (${b.ref}).`);
 }
 export const declineBooking = (b: Booking) => (b.status === 'REQUESTED' ? refundAll(b, 'DECLINED', 'The host declined.', 'host') : undefined);
 export const hostCancelBooking = (b: Booking) => (b.status === 'CONFIRMED' && checkinAt(b) > new Date() ? refundAll(b, 'CANCELLED', 'The host cancelled your stay.', 'host') : undefined);
@@ -196,14 +196,14 @@ export async function guestCancelBooking(b: Booking) {
   const po = await payout(b, c.hostGets);
   await freeNights(b);
   await set(b, { status: 'CANCELLED', cancelledBy: 'guest', ...r, ...po, resolution: c.note }, `Guest cancelled. ${rwf(c.refund)} back to the guest, ${rwf(c.hostGets)} to the host. ${c.note}`, 'guest');
-  await notify(await hostPhone(b), `Isoko: the guest cancelled ${b.ref} (${b.checkin}). The nights are open again${c.hostGets ? `; you receive ${rwf(c.hostGets)}` : ''}.`);
+  await notify(await hostPhone(b), `IsokoX: the guest cancelled ${b.ref} (${b.checkin}). The nights are open again${c.hostGets ? `; you receive ${rwf(c.hostGets)}` : ''}.`);
 }
 
 /** Guest reports a problem between check-in and payout: the money stays held for staff. */
 export async function disputeBooking(b: Booking, reason: string) {
   if (b.status !== 'CONFIRMED' || new Date() < checkinAt(b) || (b.releaseAfter && new Date() > b.releaseAfter)) return;
   await set(b, { status: 'DISPUTED', disputeReason: reason }, `Guest reported a problem: ${reason}`, 'guest');
-  await notify(await hostPhone(b), `Isoko: the guest reported a problem with ${b.ref}. The payout is on hold while our team looks into it.`);
+  await notify(await hostPhone(b), `IsokoX: the guest reported a problem with ${b.ref}. The payout is on hold while our team looks into it.`);
 }
 
 /** Staff decision on a problem: refund part (or all) of the nights to the guest; the host gets the rest, less their fee. */
@@ -215,7 +215,7 @@ export async function resolveBooking(b: Booking, refundNights: number, note: str
   const hostGets = kept - Math.round(kept * (b.hostFee / Math.max(1, b.subtotal)));
   const r = await refund(b, back);
   const po = await payout(b, hostGets);
-  await set(b, { status: 'COMPLETED', ...r, ...po, resolution: note }, `Decided by Isoko: ${rwf(back)} back to the guest, ${rwf(hostGets)} to the host. ${note}`, 'staff');
+  await set(b, { status: 'COMPLETED', ...r, ...po, resolution: note }, `Decided by IsokoX: ${rwf(back)} back to the guest, ${rwf(hostGets)} to the host. ${note}`, 'staff');
 }
 
 /** Time rules: expire unanswered requests, pay hosts after check-in, drop abandoned payments. Run by the Protect cron and on page loads. */
@@ -225,7 +225,7 @@ export async function sweepBookings() {
   for (const b of await db.select().from(B).where(and(eq(B.status, 'CONFIRMED'), lt(B.releaseAfter, now)))) {
     const po = await payout(b, b.payout);
     await set(b, { status: 'COMPLETED', ...po }, `Stay started with no problem reported. ${rwf(b.payout)} ${po.payoutStatus === 'PAID' ? 'paid' : 'being paid'} to the host.`, 'system');
-    await notify(b.payoutPhone, `Isoko: ${rwf(b.payout)} for stay ${b.ref} is on its way to ${b.payoutPhone}.`);
+    await notify(b.payoutPhone, `IsokoX: ${rwf(b.payout)} for stay ${b.ref} is on its way to ${b.payoutPhone}.`);
   }
   const stale = new Date(now.getTime() - 2 * 3.6e6); // unpaid for 2 hours: release the nights
   const { sweepReviews } = await import('./reviews'); await sweepReviews(); // publish reviews whose window closed

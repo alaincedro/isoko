@@ -25,7 +25,7 @@ type SP = { cat?: string; order?: string; add?: string };
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const [b] = await db.select({ name: schema.businesses.name, about: schema.businesses.about }).from(schema.businesses).where(eq(schema.businesses.slug, slug)).limit(1);
-  return b ? { title: `${b.name} on Isoko`, description: b.about.slice(0, 160) } : {};
+  return b ? { title: `${b.name} on IsokoX`, description: b.about.slice(0, 160) } : {};
 }
 
 export default async function Storefront({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<SP> }) {
@@ -74,7 +74,7 @@ export default async function Storefront({ params, searchParams }: { params: Pro
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 mt-1.5 text-[15px] text-[#484848]">
               {b.verified && <span className="chip chip-live inline-flex items-center gap-1"><Icon name="shield" size={13} sw={2.4} />Verified business</span>}
               {b.plan === 'pro' && <span className="chip chip-brand">Pro seller</span>}
-              <span>{catLabel(b.sector)}</span><span aria-hidden>·</span><span>{b.district}</span><span aria-hidden>·</span><span>On Isoko since {b.createdAt.getFullYear()}</span>
+              <span>{catLabel(b.sector)}</span><span aria-hidden>·</span><span>{b.district}</span><span aria-hidden>·</span><span>On IsokoX since {b.createdAt.getFullYear()}</span>
             </div>
           </div>
           {isPublic && <div className="flex gap-2 pt-3 w-full sm:w-auto">
@@ -100,7 +100,7 @@ export default async function Storefront({ params, searchParams }: { params: Pro
                 {b.address && <div className="flex gap-3"><Icon name="pin" size={18} className="shrink-0 mt-0.5" /><dd>{b.address}, {b.district}</dd></div>}
                 {b.hours && <div className="flex gap-3"><Icon name="clock" size={18} className="shrink-0 mt-0.5" /><dd>{b.hours}</dd></div>}
               </dl></div>
-            {b.verified && <div className="card p-6 flex gap-4"><Icon name="shield" size={28} sw={1.5} className="shrink-0 text-[#0B5D33]" /><div className="text-sm leading-relaxed"><div className="font-semibold text-[15px] mb-1">Registration checked by Isoko</div>Our team checked this {noun}&apos;s registration documents and confirmed its phone number{b.reviewedAt ? ` (${b.reviewedAt.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })})` : ''}. Isoko does not hold payments: agree the price and delivery directly, and pay on delivery where possible.</div></div>}
+            {b.verified && <div className="card p-6 flex gap-4"><Icon name="shield" size={28} sw={1.5} className="shrink-0 text-[#0B5D33]" /><div className="text-sm leading-relaxed"><div className="font-semibold text-[15px] mb-1">Registration checked by IsokoX</div>Our team checked this {noun}&apos;s registration documents and confirmed its phone number{b.reviewedAt ? ` (${b.reviewedAt.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })})` : ''}. IsokoX does not hold payments: agree the price and delivery directly, and pay on delivery where possible.</div></div>}
           </MenuOrder>
         ) : (
         <div className="grid lg:grid-cols-[1fr_320px] gap-10 mt-10">
@@ -122,7 +122,7 @@ export default async function Storefront({ params, searchParams }: { params: Pro
                 {b.address && <div className="flex gap-3"><Icon name="pin" size={18} className="shrink-0 mt-0.5" /><dd>{b.address}, {b.district}</dd></div>}
                 {b.hours && <div className="flex gap-3"><Icon name="clock" size={18} className="shrink-0 mt-0.5" /><dd>{b.hours}</dd></div>}
               </dl></div>
-            {b.verified && <div className="card p-6 flex gap-4"><Icon name="shield" size={28} sw={1.5} className="shrink-0 text-[#0B5D33]" /><div className="text-sm leading-relaxed"><div className="font-semibold text-[15px] mb-1">Registration checked by Isoko</div>Our team checked this {noun}&apos;s registration documents and confirmed its phone number{b.reviewedAt ? ` (${b.reviewedAt.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })})` : ''}. Isoko does not hold payments: agree the price and delivery directly, and pay on delivery where possible.</div></div>}
+            {b.verified && <div className="card p-6 flex gap-4"><Icon name="shield" size={28} sw={1.5} className="shrink-0 text-[#0B5D33]" /><div className="text-sm leading-relaxed"><div className="font-semibold text-[15px] mb-1">Registration checked by IsokoX</div>Our team checked this {noun}&apos;s registration documents and confirmed its phone number{b.reviewedAt ? ` (${b.reviewedAt.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })})` : ''}. IsokoX does not hold payments: agree the price and delivery directly, and pay on delivery where possible.</div></div>}
           </aside>
         </div>
         )}

@@ -105,19 +105,19 @@ export const visits = sqliteTable('verification_visits', {
 export const payments = sqliteTable('payments', {
   id: pk(), userId: text('user_id').notNull().references(() => users.id), listingId: text('listing_id').references(() => listings.id),
   kind: text('kind').notNull(), // PREMIUM | BUSINESS | PROTECT (money held for a deal; only the fee is revenue)
-  dealId: text('deal_id'), bookingId: text('booking_id'), auctionId: text('auction_id'), // AUCTION: a winner paying directly through Isoko
-  foodOrderId: text('food_order_id'), // FOOD: a restaurant order paid on Isoko (only the fee is revenue)
+  dealId: text('deal_id'), bookingId: text('booking_id'), auctionId: text('auction_id'), // AUCTION: a winner paying directly through IsokoX
+  foodOrderId: text('food_order_id'), // FOOD: a restaurant order paid on IsokoX (only the fee is revenue)
   days: integer('days'), tag: text('tag'), amount: integer('amount').notNull(), currency: text('currency').notNull().default('RWF'),
   method: text('method').notNull(), payerPhone: text('payer_phone'),
   status: text('status').notNull().default('PENDING'), // PENDING | PAID | FAILED | REFUNDED
   providerRef: text('provider_ref'), createdAt: created(), updatedAt: ts('updated_at').notNull().$defaultFn(() => new Date()),
 });
-// Isoko Protect: the buyer's money is held by Isoko until they confirm the handover, then paid out to the owner.
+// IsokoX Protect: the buyer's money is held by IsokoX until they confirm the handover, then paid out to the owner.
 export const deals = sqliteTable('protect_deals', {
   id: pk(), ref: text('ref').notNull().unique(), listingId: text('listing_id').notNull().references(() => listings.id),
   buyerId: text('buyer_id').notNull().references(() => users.id), ownerId: text('owner_id').notNull().references(() => users.id),
   amount: integer('amount').notNull(), // paid to the owner on release
-  fee: integer('fee').notNull(), // Isoko's service fee, paid by the buyer on top
+  fee: integer('fee').notNull(), // IsokoX's service fee, paid by the buyer on top
   currency: text('currency').notNull().default('RWF'), purpose: text('purpose').notNull(), // rent | sale_deposit | auction (winning bid) | auction_deposit (deposit on a winning bid above PROTECT.maxAmount)
   handoverDate: text('handover_date').notNull(), message: text('message').notNull().default(''),
   buyerPhone: text('buyer_phone').notNull(), method: text('method').notNull(), payoutPhone: text('payout_phone'), payoutMethod: text('payout_method'),
@@ -202,7 +202,7 @@ export const stayBlocks = sqliteTable('stay_blocks', {
   kind: text('kind').notNull().default('blocked'), note: text('note'), bookingId: text('booking_id'), createdAt: created(),
 }, (t) => [index('stay_block_item').on(t.itemKind, t.itemId, t.start)]);
 
-// Stay bookings: the guest pays Isoko, the host accepts, Isoko pays the host after check-in (Isoko Protect for stays).
+// Stay bookings: the guest pays IsokoX, the host accepts, IsokoX pays the host after check-in (IsokoX Protect for stays).
 export const bookings = sqliteTable('bookings', {
   id: pk(), ref: text('ref').notNull().unique(),
   itemKind: text('item_kind').notNull(), itemId: text('item_id').notNull(), // listing | product
@@ -295,7 +295,7 @@ export const watches = sqliteTable('auction_watches', {
 export type Auction = typeof auctions.$inferSelect;
 export type Bid = typeof bids.$inferSelect;
 
-// ---- Isoko Messages: one conversation per item and buyer. Stays and auctions talk here until the deal is paid
+// ---- IsokoX Messages: one conversation per item and buyer. Stays and auctions talk here until the deal is paid
 // (contact details typed before that are hidden, src/lib/messages.ts); classifieds may use it too.
 export const conversations = sqliteTable('conversations', {
   id: pk(), itemKind: text('item_kind').notNull(), itemId: text('item_id').notNull(), // listing | product
@@ -314,7 +314,7 @@ export const messages = sqliteTable('messages', {
 export type Conversation = typeof conversations.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 
-// ---- Food orders paid on Isoko ("Pay now with Mobile Money"). The money is held only until the restaurant accepts
+// ---- Food orders paid on IsokoX ("Pay now with Mobile Money"). The money is held only until the restaurant accepts
 // (FOOD.acceptMinutes); then it is paid out less the fee. No answer or a decline = full refund. src/lib/foodOrders.ts.
 export const foodOrders = sqliteTable('food_orders', {
   id: pk(), ref: text('ref').notNull().unique(), // F-123456

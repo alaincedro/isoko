@@ -15,7 +15,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <main className="max-w-[1100px] mx-auto px-5 md:px-10 py-14 flex flex-wrap gap-12 items-center justify-center">
         <section className="flex-[0_1_480px] min-w-[300px] border border-line rounded-3xl shadow-card overflow-hidden">
           <div className="p-5 text-center border-b border-line font-semibold">Log in or sign up</div>
-          <div className="p-8 flex flex-col gap-5"><h1 className="text-2xl font-bold tracking-tight">Welcome to Isoko</h1><LoginForm next={next} /></div>
+          <div className="p-8 flex flex-col gap-5"><h1 className="text-2xl font-bold tracking-tight">Welcome to IsokoX</h1><LoginForm next={next} /></div>
         </section>
         <aside className="flex-[1_1_320px] max-w-[420px] flex flex-col gap-6">
           <h2 className="text-[32px] font-bold tracking-tight leading-tight">One account for buying, selling and renting.</h2>

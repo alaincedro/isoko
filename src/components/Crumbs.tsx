@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Icon } from './Icon';
 import { SPACES, type Space } from '@/lib/config';
 
-/** "Rent & buy › Homes › …": where an item sits on Isoko, each step a link back to browsing. Replaces a bare "Back". */
+/** "Rent & buy › Homes › …": where an item sits on IsokoX, each step a link back to browsing. Replaces a bare "Back". */
 export function Crumbs({ space, items }: { space?: Space; items: [string, string | null][] }) {
   const tab = SPACES.find((s) => s.key === space);
   const all: [string, string | null][] = [...(tab ? [[tab.label, `/?space=${tab.key}`] as [string, string]] : []), ...items];

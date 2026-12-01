@@ -11,7 +11,7 @@ import { rwf, timeAgo } from '@/lib/util';
 import { staffCancelAuction, staffCancelBid } from '../actions';
 
 export const dynamic = 'force-dynamic';
-const BID_REASONS = ['Shill bidding: linked to the seller', 'Bidder account looks fake or compromised', 'Bidder asked: clear typo in the amount', 'Breaks the Isoko auction rules'];
+const BID_REASONS = ['Shill bidding: linked to the seller', 'Bidder account looks fake or compromised', 'Bidder asked: clear typo in the amount', 'Breaks the IsokoX auction rules'];
 const VIEWS = [['live', 'Live'], ['action', 'Waiting on a buyer'], ['ended', 'Ended'], ['all', 'All']] as const;
 
 /** Auctions: watch live auctions and their real bidders, remove suspicious bids, cancel auctions with a reason. */

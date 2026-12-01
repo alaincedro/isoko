@@ -233,7 +233,7 @@ export async function moveCategory(fd: FormData) {
   catDone('cat-moved', c.parentId ? '' : '');
 }
 
-// ---- Isoko Protect (FINANCE)
+// ---- IsokoX Protect (FINANCE)
 const dealFor = async (fd: FormData) => { await requireStaff(['FINANCE']); const d = await getDeal(id(fd)); if (!d) redirect('/admin/protect'); return d; };
 export async function staffResolveDeal(fd: FormData) {
   const d = await dealFor(fd);
@@ -245,7 +245,7 @@ export async function staffResolveDeal(fd: FormData) {
 }
 export async function staffRefundDeal(fd: FormData) {
   const d = await dealFor(fd);
-  await refundDeal(d, String(fd.get('note') || 'Refunded by Isoko.').slice(0, 300), 'staff');
+  await refundDeal(d, String(fd.get('note') || 'Refunded by IsokoX.').slice(0, 300), 'staff');
   done('/admin/protect'); redirect('/admin/protect?done=deal');
 }
 export async function staffConfirmTransfer(fd: FormData) {
@@ -255,7 +255,7 @@ export async function staffConfirmTransfer(fd: FormData) {
   done('/admin/protect'); redirect('/admin/protect?done=transfer');
 }
 
-// ---- stay bookings (same Isoko Protect desk, FINANCE)
+// ---- stay bookings (same IsokoX Protect desk, FINANCE)
 async function bookingFor(fd: FormData) {
   await requireStaff(['FINANCE']);
   const b = await getBooking(String(fd.get('id') || ''));
@@ -272,7 +272,7 @@ export async function staffResolveBooking(fd: FormData) {
 }
 export async function staffRefundBookingAction(fd: FormData) {
   const b = await bookingFor(fd);
-  await staffRefundBooking(b, String(fd.get('note') || 'Refunded by Isoko.').slice(0, 300));
+  await staffRefundBooking(b, String(fd.get('note') || 'Refunded by IsokoX.').slice(0, 300));
   done('/admin/protect'); redirect('/admin/protect?done=deal');
 }
 export async function staffConfirmBookingTransfer(fd: FormData) {
@@ -369,7 +369,7 @@ export async function moderateProduct(fd: FormData) {
   await requireStaff(['VERIFIER']);
   const P = schema.products;
   const [p] = await db.select().from(P).where(eq(P.id, id(fd))).limit(1);
-  if (p) await db.update(P).set(p.status === 'REMOVED' ? { status: 'LIVE', removedReason: null } : { status: 'REMOVED', removedReason: String(fd.get('reason') || 'Removed by Isoko staff').slice(0, 200) }).where(eq(P.id, p.id));
+  if (p) await db.update(P).set(p.status === 'REMOVED' ? { status: 'LIVE', removedReason: null } : { status: 'REMOVED', removedReason: String(fd.get('reason') || 'Removed by IsokoX staff').slice(0, 200) }).where(eq(P.id, p.id));
   done('/admin/businesses'); back(fd, '/admin/businesses', 'product');
 }
 // Admin sets a temporary password for someone who forgot theirs (also clears any lockout).

@@ -6,7 +6,7 @@ import { inbox } from '@/lib/messages';
 import { timeAgo } from '@/lib/util';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Messages · Isoko' };
+export const metadata = { title: 'Messages · IsokoX' };
 
 /** Inbox: every conversation you are in, buying or selling, newest first. */
 export default async function Messages({ searchParams }: { searchParams: Promise<{ error?: string }> }) {

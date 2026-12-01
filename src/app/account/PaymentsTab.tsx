@@ -15,7 +15,7 @@ export async function PaymentsTab({ userId }: { userId: string }) {
   const sorted = [...deals.filter(needsMe), ...deals.filter((d) => !needsMe(d))];
   return (<>
     <h1 className="text-[32px] font-bold tracking-tight mt-1 mb-2">Protected payments</h1>
-    <p className="text-[#484848] mb-6 max-w-[640px]">Money paid through Isoko Protect is held until the handover is confirmed. {protectMode() !== 'live' && <span className="chip chip-blue ml-1">Coming soon</span>}</p>
+    <p className="text-[#484848] mb-6 max-w-[640px]">Money paid through IsokoX Protect is held until the handover is confirmed. {protectMode() !== 'live' && <span className="chip chip-blue ml-1">Coming soon</span>}</p>
     {sorted.length === 0 ? <div className="card p-12 text-center text-mute">No protected payments yet. Look for &ldquo;Pay rent safely&rdquo; on homes, land and vehicles.</div> : (
       <div className="card overflow-x-auto"><table className="w-full min-w-[720px] border-collapse"><thead><tr>{['Payment', 'You are', 'Amount', 'Handover', 'Status', ''].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead><tbody>{sorted.map((d) => { const st = DEAL_STATUS[d.status]; const mine = d.ownerId === userId ? 'Owner' : 'Buyer'; return (
         <tr key={d.id}><td className="td"><Link href={`/protect/${d.id}`} className="font-semibold no-underline hover:underline">{d.ref}</Link><div className="text-xs text-mute">{d.listing.ref} · {d.listing.title}</div></td>

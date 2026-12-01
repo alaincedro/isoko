@@ -37,7 +37,7 @@ function Row({ a, info, right, sub }: { a: Auction; info?: { href: string; photo
 const bids = (n: number) => `${n} bid${n === 1 ? '' : 's'}`;
 const left = (a: Auction) => <Countdown until={a.endsAt?.toISOString()} variant="text" now={Date.now()} className="text-sm font-semibold" />;
 
-/** Using Isoko → Bids & watchlist: active, won, lost, watching (eBay's "Bids & offers" and "Watchlist"). */
+/** Using IsokoX → Bids & watchlist: active, won, lost, watching (eBay's "Bids & offers" and "Watchlist"). */
 export async function BidsTab({ userId, view }: { userId: string; view?: string }) {
   await sweepAuctions();
   const mineIds = [...new Set((await db.select({ id: schema.bids.auctionId }).from(schema.bids).where(and(eq(schema.bids.bidderId, userId), eq(schema.bids.status, 'ACTIVE')))).map((r) => r.id))];
@@ -72,7 +72,7 @@ export async function BidsTab({ userId, view }: { userId: string; view?: string 
           right={<>{left(a)}{bidOn.has(a.id) && <span className={'chip ' + (lead ? 'chip-live' : 'chip-info')}>{lead ? 'Highest bidder' : 'Outbid'}</span>}</>} />;
         if (tab === 'won') return <Row key={a.id} a={a} info={info.get(a.itemId)} sub={<>{a.outcome === 'buy_now' ? 'Buy It Now' : a.status === 'OFFERED' ? 'Second-chance offer' : 'Winning bid'} · {rwf(a.winningPrice ?? a.price)}</>}
           right={a.status === 'PAID' ? <span className="chip chip-live">Paid</span> : <Link href={`/auctions/${a.id}`} className="btn btn-primary !min-h-[44px] !px-4">{a.status === 'OFFERED' ? 'See offer' : 'Pay now'}</Link>} />;
-        return <Row key={a.id} a={a} info={info.get(a.itemId)} sub={<>{a.status === 'ENDED' ? OUTCOME[a.outcome ?? ''] : a.status === 'CANCELLED' ? 'Cancelled by Isoko' : `Ended at ${rwf(a.winningPrice ?? a.price)}`} · {bids(a.bidCount)}</>} right={<span className="chip chip-off">Ended</span>} />;
+        return <Row key={a.id} a={a} info={info.get(a.itemId)} sub={<>{a.status === 'ENDED' ? OUTCOME[a.outcome ?? ''] : a.status === 'CANCELLED' ? 'Cancelled by IsokoX' : `Ended at ${rwf(a.winningPrice ?? a.price)}`} · {bids(a.bidCount)}</>} right={<span className="chip chip-off">Ended</span>} />;
       })}</div>)}
   </>);
 }
@@ -95,7 +95,7 @@ export async function SellerAuctionsTab({ userId, error }: { userId: string; err
     {live.length > 0 && <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-4 mb-6">{[['Live auctions', live.length, 'gavel'], ['Bids', live.reduce((s, a) => s + a.bidCount, 0), 'users'], ['Current value', rwf(live.reduce((s, a) => s + a.price, 0)), 'wallet']].map(([l, v, i]) => (
       <div key={l as string} className="card p-5"><div className="flex justify-between items-center text-sm text-mute font-medium">{l}<Icon name={i as string} size={20} /></div><div className="text-[26px] font-bold tracking-tight mt-2">{typeof v === 'number' ? v.toLocaleString('en-US') : v}</div></div>))}</div>}
     {rows.length === 0 ? <div className="card p-8 md:p-10">
-      <ol className="grid sm:grid-cols-3 gap-5">{[['1', 'Say what it’s worth', 'Quick setup suggests a starting bid, an optional reserve and Buy It Now.'], ['2', 'Buyers bid', 'Isoko bids for them up to their maximum, and texts you as it ends.'], ['3', 'Get paid', `The winner pays through Isoko within ${AUCTION.payHours} hours. Listing is free.`]].map(([n, h, d]) => (
+      <ol className="grid sm:grid-cols-3 gap-5">{[['1', 'Say what it’s worth', 'Quick setup suggests a starting bid, an optional reserve and Buy It Now.'], ['2', 'Buyers bid', 'IsokoX bids for them up to their maximum, and texts you as it ends.'], ['3', 'Get paid', `The winner pays through IsokoX within ${AUCTION.payHours} hours. Listing is free.`]].map(([n, h, d]) => (
         <li key={n} className="flex gap-3"><span className="w-8 h-8 rounded-full bg-brand text-white grid place-items-center font-semibold shrink-0">{n}</span><span><b className="block">{h}</b><span className="text-sm text-mute">{d}</span></span></li>))}</ol>
       <Link href={startHref} className="btn btn-primary mt-6">Start your first auction</Link></div> : (
       <div className="flex flex-col gap-3">{rows.map((a) => { const st = AUCTION_STATUS[a.status]; return (

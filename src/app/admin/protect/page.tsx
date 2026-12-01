@@ -34,7 +34,7 @@ export default async function ProtectAdmin({ searchParams }: { searchParams: Pro
   const sel = disputes.find((d) => d.id === sp.id) ?? disputes[0];
   const who = (d: (typeof deals)[number]) => d.buyer.name || '@' + d.buyer.username;
   return (<>
-    <PageHead title="Isoko Protect" sub="Money held for buyers until handover and for guests until after check-in. Resolve problems and confirm transfers." right={<Chip t={protectMode() === 'live' ? 'Live' : protectMode() === 'preview' ? 'Coming soon (preview)' : 'Off'} k={protectMode() === 'live' ? 'live' : 'blue'} />} />
+    <PageHead title="IsokoX Protect" sub="Money held for buyers until handover and for guests until after check-in. Resolve problems and confirm transfers." right={<Chip t={protectMode() === 'live' ? 'Live' : protectMode() === 'preview' ? 'Coming soon (preview)' : 'Off'} k={protectMode() === 'live' ? 'live' : 'blue'} />} />
     <Tiles>
       <Tile label="Money held now" value={rwf(held.reduce((a, d) => a + d.amount + d.fee, 0) + bHeld.reduce((a, b) => a + b.total, 0))} note={`${held.length} payments · ${bHeld.length} stays`} icon="shield" />
       <Tile label="Problems to resolve" value={disputes.length + bDisputes.length} icon="flag" />
@@ -97,11 +97,11 @@ export default async function ProtectAdmin({ searchParams }: { searchParams: Pro
     <div className="mb-6"><Box title="Stay bookings"><Table min={900} heads={['Booking', 'Dates', 'Guest', 'Guest paid', 'Host gets', 'Status', 'Updated', '']}>{bookings.length === 0 ? <tr><td className="td text-mute" colSpan={8}>No stay bookings yet.</td></tr> : bookings.map((b) => { const st = BOOKING_STATUS[b.status]; return (
       <tr key={b.id}><td className="td"><Link href={`/bookings/${b.id}`} className="font-semibold underline">{b.ref}</Link></td><td className="td whitespace-nowrap">{b.checkin} → {b.checkout}</td><td className="td">{b.guest.name || '@' + b.guest.username}</td>
         <td className="td whitespace-nowrap">{rwf(b.total)}</td><td className="td whitespace-nowrap">{rwf(b.payout)}</td><td className="td"><Chip t={st.label} k={st.tone} /></td><td className="td">{timeAgo(b.updatedAt)}</td>
-        <td className="td">{['REQUESTED', 'CONFIRMED'].includes(b.status) && <form action={staffRefundBookingAction}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="note" value="Cancelled and refunded by Isoko staff." /><ConfirmButton message={`Cancel ${b.ref} and refund ${rwf(b.total)} to the guest?`} className={btn}>Refund</ConfirmButton></form>}</td></tr>); })}</Table></Box></div>
+        <td className="td">{['REQUESTED', 'CONFIRMED'].includes(b.status) && <form action={staffRefundBookingAction}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="note" value="Cancelled and refunded by IsokoX staff." /><ConfirmButton message={`Cancel ${b.ref} and refund ${rwf(b.total)} to the guest?`} className={btn}>Refund</ConfirmButton></form>}</td></tr>); })}</Table></Box></div>
 
     <Box title="All protected payments"><Table min={900} heads={['Payment', 'Listing', 'Buyer', 'Amount + fee', 'Handover', 'Status', 'Updated', '']}>{deals.map((d) => { const st = DEAL_STATUS[d.status]; return (
       <tr key={d.id}><td className="td"><Link href={`/protect/${d.id}`} className="font-semibold underline">{d.ref}</Link></td><td className="td">{d.listing.ref}<div className="text-xs text-mute">{d.listing.title}</div></td><td className="td">{who(d)}</td>
         <td className="td whitespace-nowrap">{rwf(d.amount)} + {rwf(d.fee)}</td><td className="td">{d.handoverDate}</td><td className="td"><Chip t={st.label} k={st.tone} /></td><td className="td">{timeAgo(d.updatedAt)}</td>
-        <td className="td">{['HELD', 'ACCEPTED'].includes(d.status) && <form action={staffRefundDeal}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="note" value="Refunded by Isoko staff." /><ConfirmButton message={`Refund ${rwf(d.amount + d.fee)} to the buyer and cancel ${d.ref}?`} className={btn}>Refund</ConfirmButton></form>}</td></tr>); })}</Table></Box>
+        <td className="td">{['HELD', 'ACCEPTED'].includes(d.status) && <form action={staffRefundDeal}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="note" value="Refunded by IsokoX staff." /><ConfirmButton message={`Refund ${rwf(d.amount + d.fee)} to the buyer and cancel ${d.ref}?`} className={btn}>Refund</ConfirmButton></form>}</td></tr>); })}</Table></Box>
   </>);
 }

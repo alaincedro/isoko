@@ -12,7 +12,7 @@ import { unreadCount } from '@/lib/messages';
 export function Logo({ size = 26, light = false }: { size?: number; light?: boolean }) {
   return (
     <Link href="/" className={'flex items-center gap-2 font-bold no-underline ' + (light ? 'text-white' : 'text-brand')} style={{ fontSize: size, letterSpacing: -0.5 }}>
-      <Icon name="home" size={size + 8} stroke={light ? '#fff' : '#D9103F'} sw={2} /> isoko
+      <Icon name="home" size={size + 8} stroke={light ? '#fff' : '#D9103F'} sw={2} /> isoko<span className={light ? "text-white" : "text-ink"}>X</span>
     </Link>
   );
 }
@@ -52,7 +52,7 @@ export async function Header({ space, search }: { active?: string; space?: Space
             {user ? (<>
               <Link href="/messages" className={item + ' font-semibold'}><span className="flex-1">Messages</span>{unread > 0 && <span className="bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5">{unread}</span>}</Link>
               {hr}
-              <div className="px-4 pt-1.5 pb-2 text-xs font-semibold text-mute">USING ISOKO</div>
+              <div className="px-4 pt-1.5 pb-2 text-xs font-semibold text-mute">USING ISOKOX</div>
               <Link href="/account?tab=trips" className={item + ' font-semibold'}>Trips</Link>
               <Link href="/account?tab=bids" className={item + ' font-semibold'}>Bids &amp; watchlist</Link>
               <Link href="/account?tab=favorites" className={item + ' font-semibold'}>Favourites</Link>
@@ -70,7 +70,7 @@ export async function Header({ space, search }: { active?: string; space?: Space
               {user.agent?.status === 'APPROVED' ? <Link href="/agent" className={item}>Agent dashboard</Link> : <Link href="/agents" className={item}>Become an agent</Link>}
               {hr}
               <Link href="/account?tab=settings" className={item}>Profile &amp; settings</Link>
-              <Link href="/guide" className={item}>How Isoko works</Link>
+              <Link href="/guide" className={item}>How IsokoX works</Link>
               <Link href="/help" className={item}>{t('help')}</Link>
               <form action={logoutAction}><button className={item + ' w-full text-left'}>Log out</button></form>
             </>) : (<>
@@ -81,7 +81,7 @@ export async function Header({ space, search }: { active?: string; space?: Space
               <Link href="/businesses" className={item}>{t('businesses')}</Link>
               <Link href="/agents" className={item}>Become an agent</Link>
               <Link href="/request" className={item}>{t('request')}</Link>
-              <Link href="/guide" className={item}>How Isoko works</Link>
+              <Link href="/guide" className={item}>How IsokoX works</Link>
               <Link href="/help" className={item}>{t('help')}</Link>
             </>)}
           </HeaderMenu>
@@ -104,12 +104,12 @@ export function Footer() {
     <footer className="bg-wash px-5 md:px-10 pt-12 pb-8 mt-12">
       <div className="max-w-[1280px] mx-auto grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-8">
         {col('Explore', [...SPACES.map((x) => [spaceHref(x.key), x.label] as [string, string]), ['/businesses', 'Businesses']])}
-        {col('Sell or rent out', [['/post', 'List for free'], ['/post?format=auction', 'Start an auction'], ['/businesses/new', 'Open a business store'], ['/account?mode=hosting&tab=listings', 'Promote a listing'], ['/agents', 'Become an agent']])}
-        {col('Support', [['/request', 'Request an item'], ['/pricing', 'What Isoko costs'], ['/guide', 'How Isoko works'], ['/help', 'Help centre'], ['/account', 'My account']])}
+        {col('Sell or Rent on IsokoX', [['/post', 'List for free'], ['/post?format=auction', 'Start an auction'], ['/businesses/new', 'Open a business store'], ['/account?mode=hosting&tab=listings', 'Promote a listing'], ['/agents', 'Become an agent']])}
+        {col('Support', [['/request', 'Request an item'], ['/pricing', 'What IsokoX costs'], ['/guide', 'How IsokoX works'], ['/help', 'Help centre'], ['/account', 'My account']])}
         <div><div className="font-semibold text-sm mb-3">Visit us</div><div className="text-sm text-[#484848] leading-relaxed">Kigali, Rwanda<br />Mon–Sat · 08:00–19:00</div></div>
       </div>
       <div className="max-w-[1280px] mx-auto mt-8 pt-6 border-t border-line flex flex-wrap justify-between gap-3 text-sm text-mute">
-        <span>© {new Date().getFullYear()} Isoko · <Link href="/legal/terms">Terms</Link> · <Link href="/legal/privacy">Privacy</Link> · <Link href="/legal/protect">Isoko Protect</Link> · <Link href="/legal/sellers">Seller terms</Link></span>
+        <span>© {new Date().getFullYear()} IsokoX · <Link href="/legal/terms">Terms</Link> · <Link href="/legal/privacy">Privacy</Link> · <Link href="/legal/protect">IsokoX Protect</Link> · <Link href="/legal/sellers">Seller terms</Link></span>
         <span>English · Kinyarwanda · RWF</span>
       </div>
     </footer>

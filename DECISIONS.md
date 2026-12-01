@@ -190,3 +190,8 @@ ADMIN (all), VERIFIER (visits, listings, reports), CALLCENTRE (requests), FINANC
 - Alain asked for no paid services. The demo at demo.crt.rw runs on **Vercel Hobby** (site), **Turso free** (database) and **cron-job.org** (5-minute timer), all signed in with GitHub and no card; Cloudflare points `demo.crt.rw` at Vercel. Render was dropped (a disk needs a paid plan). Steps in DEPLOY.md.
 - Photos and business documents can be stored in the database (`files` table) with `FILE_STORE=db`, since free hosting has no lasting disk; without it they stay on disk under `UPLOAD_DIR` (`src/lib/uploads.ts`).
 - `npm run vercel-build` updates the tables, seeds demo data on the first deploy only (`prisma/boot.ts`), then builds. `drizzle.config.ts` and the seed scripts use `DATABASE_AUTH_TOKEN` for Turso.
+
+## Name and address: IsokoX at isokox.crt.rw (1 Dec 2026)
+- **The platform is called IsokoX** everywhere people see it: pages, logo (isoko + a bold X), text messages, guide, legal drafts and product names (IsokoX Protect, IsokoX Messages). Internal names (cookies, storage keys, folder, database) keep "isoko", so nobody is logged out. Entries above written before this date say "Isoko".
+- **The selling button** reads **"Sell or Rent on IsokoX"** on Rent & buy and pages outside the tabs (Stays keeps "Host your place", Shop "Sell on IsokoX"); the footer column and guide use the same words. Kinyarwanda: "Gurisha cyangwa ukodeshe kuri IsokoX".
+- **Live address: https://isokox.crt.rw** (Vercel, `SITE_URL` updated), behind the demo password.

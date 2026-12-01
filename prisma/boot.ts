@@ -1,7 +1,7 @@
 import { createClient } from '@libsql/client';
 
 /**
- * Production start-up (demo.crt.rw): seed the demo data only when the database is empty, so restarts and
+ * Production start-up (isokox.crt.rw): seed the demo data only when the database is empty, so restarts and
  * redeploys keep what testers did. Run after `drizzle-kit push`. Set DEMO_RESEED=1 to wipe and reseed.
  */
 (async () => {

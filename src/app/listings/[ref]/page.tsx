@@ -25,7 +25,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }: { params: Promise<{ ref: string }> }): Promise<Metadata> {
   const { ref } = await params;
   const [l] = await db.select({ title: schema.listings.title, district: schema.listings.district }).from(schema.listings).where(eq(schema.listings.ref, ref)).limit(1);
-  return { title: l ? `${l.title} · ${l.district} · Isoko` : 'Listing · Isoko' };
+  return { title: l ? `${l.title} · ${l.district} · IsokoX` : 'Listing · IsokoX' };
 }
 export default async function ListingPage({ params, searchParams }: { params: Promise<{ ref: string }>; searchParams: Promise<{ photos?: string; reported?: string; checkin?: string; checkout?: string; guests?: string; auction?: string }> }) {
   await loadCatalog();
@@ -44,7 +44,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   const similar = await db.query.listings.findMany({ where: and(liveCond(), eq(schema.listings.category, l.category), eq(schema.listings.mode, l.mode), ne(schema.listings.id, l.id)), with: { photos: { limit: 1 } }, limit: 4 });
   const stay = l.mode === 'rent' && isNightlyStay(l.category, l.priceUnit) ? await loadStay({ kind: 'listing', id: l.id }, { price: l.price, unit: l.priceUnit, maxGuests: l.maxGuests, minNights: l.minNights }, sp) : null;
   const dq = stay ? stayContactQs(stay) : '';
-  // Stays booked through Isoko and auctions: questions go through Isoko Messages until the deal is paid.
+  // Stays booked through IsokoX and auctions: questions go through IsokoX Messages until the deal is paid.
   const guard = isLive ? await guardOf({ kind: 'listing', id: l.id }) : null;
   const viaMessages = !!guard && !(user && (await unlocked({ kind: 'listing', id: l.id }, user.id, l.ownerId)));
   const askHref = `/messages/new?kind=listing&id=${l.id}${dq}`;
@@ -80,7 +80,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
           <div className="flex-[1_1_520px] min-w-0">
             <div className="flex items-center gap-4 pb-6 border-b border-line">
               <div className="w-12 h-12 rounded-full bg-ink text-white grid place-items-center text-lg font-semibold shrink-0" aria-hidden>{l.contactName.trim().charAt(0).toUpperCase() || '?'}</div>
-              <div><div className="text-lg font-semibold">Listed by {l.contactName}</div><div className="text-sm text-mute mt-0.5">{l.verified ? (visited ? 'Visited and photographed by the Isoko team' : 'Details checked by phone by the Isoko team') : 'Awaiting verification'}</div></div>
+              <div><div className="text-lg font-semibold">Listed by {l.contactName}</div><div className="text-sm text-mute mt-0.5">{l.verified ? (visited ? 'Visited and photographed by the IsokoX team' : 'Details checked by phone by the IsokoX team') : 'Awaiting verification'}</div></div>
             </div>
             {specs.length > 0 && <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-4 py-6 border-b border-line">{specs.map(([v, k]) => <div key={k}><div className="text-xl font-semibold">{v}</div><div className="text-sm text-mute">{k}</div></div>)}</div>}
             <div className="py-6 border-b border-line"><h2 className="text-[22px] font-semibold tracking-tight mb-3">{l.category === 'home' ? 'About this home' : l.category === 'land' ? 'About this plot' : l.category === 'vehicle' ? 'About this vehicle' : 'About this item'}</h2><p className="text-base leading-relaxed whitespace-pre-line">{l.description || 'No description yet.'}</p></div>
@@ -107,13 +107,13 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
             </>) : <div className="text-sm text-mute">Contact buttons appear once the listing is live.</div>}
             {isLive && !stay && !auction && PROTECT.categories.includes(l.category) && user?.id !== l.ownerId && protectMode() !== 'off' && (
               <div className="rounded-xl bg-wash p-4 flex flex-col gap-2.5">
-                <div className="flex items-center gap-2 font-semibold"><Icon name="shield" size={18} sw={2} />Isoko Protect{protectMode() === 'preview' && <span className="chip chip-blue ml-auto">Coming soon</span>}</div>
-                <p className="text-sm text-[#484848] leading-relaxed">{l.mode === 'rent' ? 'Pay rent and deposit' : 'Pay a reservation deposit'} through Isoko. We hold it until you have the keys, and refund you if the owner doesn&apos;t go ahead.</p>
+                <div className="flex items-center gap-2 font-semibold"><Icon name="shield" size={18} sw={2} />IsokoX Protect{protectMode() === 'preview' && <span className="chip chip-blue ml-auto">Coming soon</span>}</div>
+                <p className="text-sm text-[#484848] leading-relaxed">{l.mode === 'rent' ? 'Pay rent and deposit' : 'Pay a reservation deposit'} through IsokoX. We hold it until you have the keys, and refund you if the owner doesn&apos;t go ahead.</p>
                 {protectMode() === 'live' && <Link href={`/protect/new?ref=${l.ref}`} className="btn btn-dark w-full !min-h-[44px]">{l.mode === 'rent' ? 'Pay rent safely' : 'Reserve with a deposit'}</Link>}
               </div>)}
-            {stay ? <div className="text-center text-sm text-mute leading-relaxed">{viaMessages ? 'Questions first? Message the host on Isoko. Contact details unlock once your booking is confirmed.' : offer?.live ? 'Questions first? Call or message the host; your message names the dates.' : 'Your message names the dates. You confirm the stay and pay the host directly.'}</div> :
-            auction ? <div className="text-center text-sm text-mute leading-relaxed">{PROTECT.categories.includes(l.category) && protectMode() === 'live' ? 'The winner pays through Isoko Protect: the money is held until you have the keys.' : 'The winner pays within the time shown and arranges the handover with the seller.'}{viaMessages ? ' Contact details unlock once it’s paid.' : ''}</div> :
-            <div className="text-center text-sm text-mute leading-relaxed">No commission. Isoko introduces you to the owner{protectMode() === 'live' ? ', and can hold the payment until handover' : ', then steps out of the deal'}.</div>}
+            {stay ? <div className="text-center text-sm text-mute leading-relaxed">{viaMessages ? 'Questions first? Message the host on IsokoX. Contact details unlock once your booking is confirmed.' : offer?.live ? 'Questions first? Call or message the host; your message names the dates.' : 'Your message names the dates. You confirm the stay and pay the host directly.'}</div> :
+            auction ? <div className="text-center text-sm text-mute leading-relaxed">{PROTECT.categories.includes(l.category) && protectMode() === 'live' ? 'The winner pays through IsokoX Protect: the money is held until you have the keys.' : 'The winner pays within the time shown and arranges the handover with the seller.'}{viaMessages ? ' Contact details unlock once it’s paid.' : ''}</div> :
+            <div className="text-center text-sm text-mute leading-relaxed">No commission. IsokoX introduces you to the owner{protectMode() === 'live' ? ', and can hold the payment until handover' : ', then steps out of the deal'}.</div>}
             {l.verified && <div className="border-t border-line pt-4 flex gap-3 items-center text-sm text-[#484848]"><Icon name="shield" size={24} sw={1.6} />{visited ? 'Verified: our team visited this listing and took the photos.' : 'Verified: our team checked the details with the seller by phone.'}</div>}
           </aside>
         </div>

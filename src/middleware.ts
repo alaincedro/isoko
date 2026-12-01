@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { SPACE_COOKIE, isSpace } from '@/lib/config';
 
 /**
- * 1. Demo gate: when DEMO_PASSWORD is set (e.g. demo.crt.rw), the whole site asks for one shared password (HTTP Basic,
+ * 1. Demo gate: when DEMO_PASSWORD is set (e.g. isokox.crt.rw), the whole site asks for one shared password (HTTP Basic,
  *    any username). The payment webhook and the cron stay open; they check their own secrets.
  * 2. Remember the visitor's last top tab (Stays / Rent & buy / Shop) so the home page opens on it next time.
  */
@@ -17,7 +17,7 @@ function gated(req: NextRequest) {
 }
 
 export function middleware(req: NextRequest) {
-  if (gated(req)) return new NextResponse('Isoko demo: enter the demo password (any username).', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="Isoko demo", charset="UTF-8"' } });
+  if (gated(req)) return new NextResponse('IsokoX demo: enter the demo password (any username).', { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="IsokoX demo", charset="UTF-8"' } });
   const space = req.nextUrl.searchParams.get('space');
   const res = NextResponse.next();
   if (isSpace(space) && req.cookies.get(SPACE_COOKIE)?.value !== space)

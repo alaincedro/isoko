@@ -1,4 +1,4 @@
-# Isoko
+# IsokoX
 
 Buy, sell and rent marketplace for Rwanda: verified listings, request-an-item, agents, a business directory and a staff console.
 
@@ -32,7 +32,7 @@ Every seeded account uses the dev password `isoko-dev-2026`. Five wrong password
 ## Going live
 Set in `.env`: `DATABASE_URL` (Turso/libSQL URL), a strong `SESSION_SECRET`, `SMS_PROVIDER`, `PAYMENTS_PROVIDER`, `WHATSAPP_NUMBER`, `SITE_URL`. Implement the real SMS and MoMo calls in `src/lib/sms.ts` and `src/lib/payments.ts`. See DECISIONS.md.
 
-### Switching on Isoko Protect when the payment licence is granted
+### Switching on IsokoX Protect when the payment licence is granted
 Everything is built and runs today on the mock gateway (`PAYMENTS_PROVIDER="mock"`, `PROTECT_MODE="live"` in dev). In production it shows as **Coming soon** until you:
 1. Add the licensed gateway to `GATEWAYS` in `src/lib/payments.ts`: four functions, `collect`, `payout`, `refund`, `parseWebhook`. Nothing else in the app changes.
 2. Set `PAYMENTS_PROVIDER` to that gateway's key, and `PAYMENTS_WEBHOOK_SECRET` to the secret it signs callbacks with.
@@ -48,6 +48,6 @@ The gateway is in `src/lib/urubutopay.ts`. Set `PAYMENTS_PROVIDER="urubutopay"` 
 On the UrubutoPay onboarding form (Webhooks) enter:
 - **Authentication URL:** `https://<your-domain>/api/payments/urubutopay/auth`, plus the username and password from `UPG_WEBHOOK_USER` / `UPG_WEBHOOK_PASSWORD`
 - **Callback URL:** `https://<your-domain>/api/payments/webhook`
-- **Validation URL** (optional, for payments started outside Isoko, e.g. USSD with a payer code): `https://<your-domain>/api/payments/urubutopay/validate`
+- **Validation URL** (optional, for payments started outside IsokoX, e.g. USSD with a payer code): `https://<your-domain>/api/payments/urubutopay/validate`
 
 Collections are confirmed with UrubutoPay's status API before an order is marked paid. Payouts and refunds go out from the merchant wallet (`UPG_WALLET_ID`); UrubutoPay only accepts these from a whitelisted server IP, which Vercel doesn't have by default. Card payments send the payer to UrubutoPay's hosted checkout; they come back to `/api/payments/urubutopay/return`, which confirms the payment with UrubutoPay and opens the right page (the webhook confirms it too). `SITE_URL` must be the public https address.

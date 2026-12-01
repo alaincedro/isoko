@@ -9,7 +9,7 @@ import { getConversation, guardOf, isParty, markRead, staffMayRead, thread, unlo
 import { sendMessageAction } from '../actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Conversation · Isoko' };
+export const metadata = { title: 'Conversation · IsokoX' };
 
 const when = (d: Date) => d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kigali' });
 
@@ -23,7 +23,7 @@ async function otherSide(c: { itemKind: string; itemId: string; buyerId: string;
     else if (c.itemKind === 'listing') phone = (await db.select({ p: schema.listings.contactPhone }).from(schema.listings).where(eq(schema.listings.id, c.itemId)).limit(1))[0]?.p ?? null;
     else phone = (await db.select({ p: schema.businesses.phone }).from(schema.products).innerJoin(schema.businesses, eq(schema.businesses.id, schema.products.businessId)).where(eq(schema.products.id, c.itemId)).limit(1))[0]?.p ?? null;
   }
-  return { name: u?.name || (u ? '@' + u.username : 'Isoko member'), phone };
+  return { name: u?.name || (u ? '@' + u.username : 'IsokoX member'), phone };
 }
 
 export default async function ConversationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ masked?: string; error?: string; draft?: string }> }) {
@@ -54,11 +54,11 @@ export default async function ConversationPage({ params, searchParams }: { param
 
       {!staff && (open && other.phone ? (
         <div className="mt-4 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm flex flex-wrap items-center gap-3 justify-between">
-          <span><b>Contact unlocked.</b> {guard ? 'Paid on Isoko, so you can now call or WhatsApp each other.' : 'You can also call or WhatsApp.'}</span>
+          <span><b>Contact unlocked.</b> {guard ? 'Paid on IsokoX, so you can now call or WhatsApp each other.' : 'You can also call or WhatsApp.'}</span>
           <span className="flex gap-2"><a href={`tel:${other.phone}`} className="btn btn-outline !min-h-[40px] bg-white"><Icon name="phone" size={16} sw={2} />Call</a>
             <a href={`https://wa.me/${other.phone.replace(/\D/g, '')}`} className="btn btn-outline !min-h-[40px] bg-white"><Icon name="chat" size={16} sw={2} />WhatsApp</a></span></div>
       ) : guard ? (
-        <div className="mt-4 rounded-xl bg-wash px-4 py-3 text-sm flex gap-3"><Icon name="shield" size={18} sw={2} className="shrink-0 mt-0.5" /><span>{lockedNote} Paying on Isoko keeps your money protected: refunds, the host&apos;s 24-hour answer and reviews only cover deals made here.</span></div>
+        <div className="mt-4 rounded-xl bg-wash px-4 py-3 text-sm flex gap-3"><Icon name="shield" size={18} sw={2} className="shrink-0 mt-0.5" /><span>{lockedNote} Paying on IsokoX keeps your money protected: refunds, the host&apos;s 24-hour answer and reviews only cover deals made here.</span></div>
       ) : null)}
       {sp.masked && <div role="status" className="mt-3 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">We hid a phone number, email or link in your message. {lockedNote}</div>}
       {sp.error && <div role="alert" className="mt-3 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">{sp.error}</div>}

@@ -20,7 +20,7 @@ export default async function EditBusiness({ searchParams }: { searchParams: Pro
     <Shell><main className="max-w-[760px] mx-auto px-5 pt-8 pb-16">
       <Link href="/account?tab=business" className="inline-flex items-center gap-1.5 text-sm font-medium min-h-[44px] no-underline"><Icon name="chevL" size={14} sw={2.4} />My business</Link>
       <h1 className="text-[30px] font-bold tracking-tight mt-1">Edit store page</h1>
-      <p className="text-[#484848] mt-1">Name, sector and registration details were verified. To change them, contact Isoko support.</p>
+      <p className="text-[#484848] mt-1">Name, sector and registration details were verified. To change them, contact IsokoX support.</p>
       {sp.error === 'phone' && <div role="alert" className="mt-5 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Enter a valid Rwandan business phone, e.g. 078 123 4567.</div>}
       <form action={updateBusinessProfile} className="mt-7 card p-6 md:p-8 flex flex-col gap-6">
         <div className="grid sm:grid-cols-[160px_1fr] gap-6">
@@ -34,7 +34,7 @@ export default async function EditBusiness({ searchParams }: { searchParams: Pro
           <div><label className="lbl" htmlFor="p">Business phone</label><input id="p" name="phone" type="tel" required defaultValue={b.phone} className="field" /><div className="text-xs text-mute mt-1.5">Used by the Call and WhatsApp buttons. Never printed on the page.</div></div>
         </div>
         {spaceOf(b.sector) === 'stays' && <fieldset className="border-t border-line pt-6"><legend className="text-lg font-semibold">Booking fee for your rooms</legend>
-          <p className="text-sm text-mute mt-1 mb-4">How Isoko’s fee is shared when guests book a room online. Applies to new bookings.</p>
+          <p className="text-sm text-mute mt-1 mb-4">How IsokoX’s fee is shared when guests book a room online. Applies to new bookings.</p>
           <div className="flex flex-col gap-3">{STAY_FEE_MODELS.map((m) => (
             <label key={m.key} className="flex items-start gap-3 rounded-xl border border-line p-4 cursor-pointer has-[:checked]:border-ink has-[:checked]:border-2"><input type="radio" name="stayFeeModel" value={m.key} defaultChecked={b.stayFeeModel === m.key} className="mt-1 w-5 h-5 accent-[#222]" /><span><span className="block font-semibold">{m.label}</span><span className="block text-sm text-mute">{m.hint}</span></span></label>))}</div>
         </fieldset>}
@@ -55,7 +55,7 @@ export default async function EditBusiness({ searchParams }: { searchParams: Pro
             <div><div className="lbl">Delivers to</div><div className="flex flex-wrap gap-2">{DISTRICTS.map((d) => <label key={d} className={box}><input type="checkbox" name="food_district" value={d} defaultChecked={f.districts.includes(d)} className="sr-only" />{d}</label>)}</div></div>
             <div className="rounded-2xl border border-line p-4 flex flex-col gap-3">
               <label className="flex items-start gap-3 cursor-pointer"><input type="checkbox" name="food_paynow" defaultChecked={!!f.payNow} className="mt-1 w-5 h-5 accent-[#222]" />
-                <span><span className="block font-semibold">Accept Mobile Money on Isoko (Pay now)</span><span className="block text-sm text-mute">Customers pay when they order, so no fake orders. You accept within {FOOD.acceptMinutes} minutes and the money reaches you at once, less a {FOOD.payFeePct}% fee (min RWF {FOOD.payFeeMin}). If you don&apos;t answer, the customer is refunded. WhatsApp orders stay available.{protectMode() === 'live' ? '' : ' Shows to customers once payments on Isoko are switched on.'}</span></span></label>
+                <span><span className="block font-semibold">Accept Mobile Money on IsokoX (Pay now)</span><span className="block text-sm text-mute">Customers pay when they order, so no fake orders. You accept within {FOOD.acceptMinutes} minutes and the money reaches you at once, less a {FOOD.payFeePct}% fee (min RWF {FOOD.payFeeMin}). If you don&apos;t answer, the customer is refunded. WhatsApp orders stay available.{protectMode() === 'live' ? '' : ' Shows to customers once payments on IsokoX are switched on.'}</span></span></label>
               <div className="max-w-[320px]"><label className="lbl" htmlFor="fpo">Mobile Money number for payouts</label><input id="fpo" name="food_payout" type="tel" inputMode="tel" defaultValue={f.payoutPhone ?? ''} placeholder="Your store phone if empty" className="field" /></div>
             </div>
           </fieldset>); })()}

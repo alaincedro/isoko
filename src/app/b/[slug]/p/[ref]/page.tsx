@@ -26,7 +26,7 @@ const COND: Record<string, string> = { new: 'New', used: 'Used', refurbished: 'R
 export async function generateMetadata({ params }: { params: Promise<{ ref: string }> }) {
   const { ref } = await params;
   const p = await db.query.products.findFirst({ where: eq(schema.products.ref, ref), with: { business: { columns: { name: true } } } });
-  return p ? { title: `${p.title} · ${p.business.name} on Isoko`, description: p.description.slice(0, 160) } : {};
+  return p ? { title: `${p.title} · ${p.business.name} on IsokoX`, description: p.description.slice(0, 160) } : {};
 }
 
 export default async function ProductPage({ params, searchParams }: { params: Promise<{ slug: string; ref: string }>; searchParams: Promise<{ i?: string; checkin?: string; checkout?: string; guests?: string; auction?: string }> }) {
@@ -53,7 +53,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const menuOpen = hasTool(b.sector, 'menu') ? openState(foodOf(b)) : null; // restaurants: order from the menu
   const tabOf = stay ? 'stays' : spaceOf(p.sector);
   const favs = user && user.role !== 'STAFF' && !isOwner ? await getFavIds(user.id) : null;
-  // Hotel rooms booked through Isoko and auctions: questions go through Isoko Messages until the deal is paid.
+  // Hotel rooms booked through IsokoX and auctions: questions go through IsokoX Messages until the deal is paid.
   const guard = isPublic && b.ownerId ? await guardOf({ kind: 'product', id: p.id }) : null;
   const viaMessages = !!guard && !!b.ownerId && !(user && (await unlocked({ kind: 'product', id: p.id }, user.id, b.ownerId)));
   const askHref = `/messages/new?kind=product&id=${p.id}${stay ? stayContactQs(stay) : ''}`;
@@ -63,7 +63,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
     <Shell staffView active="Businesses" space={tabOf}>
       <main className="max-w-[1180px] mx-auto px-5 md:px-10 pt-4 pb-12">
         <Crumbs space={tabOf} items={[[catLabel(p.sector), `/search?space=${tabOf ?? ''}&category=${p.sector}`], [p.category, `/search?space=${tabOf ?? ''}&category=${p.sector}&sub=${encodeURIComponent(p.category)}`], [b.name, `/b/${b.slug}`]]} />
-        {!isPublic && <div className="mb-4 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">{p.status === 'REMOVED' ? `Removed by Isoko staff: ${p.removedReason ?? ''}` : p.status === 'HIDDEN' ? 'Hidden. Buyers cannot see this product.' : 'Your business page is not public yet.'} {isOwner && <Link href={`/account/business/products/${p.ref}`} className="underline font-semibold">Edit product</Link>}</div>}
+        {!isPublic && <div className="mb-4 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">{p.status === 'REMOVED' ? `Removed by IsokoX staff: ${p.removedReason ?? ''}` : p.status === 'HIDDEN' ? 'Hidden. Buyers cannot see this product.' : 'Your business page is not public yet.'} {isOwner && <Link href={`/account/business/products/${p.ref}`} className="underline font-semibold">Edit product</Link>}</div>}
 
         <div className="grid md:grid-cols-[1.1fr_1fr] gap-8 lg:gap-12 mt-2">
           <div>
@@ -93,7 +93,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
               <a href={contact('whatsapp')} className={'btn flex-1 ' + (auction || menuOpen ? 'btn-outline' : 'btn-primary')}><Icon name="chat" size={18} stroke={auction || menuOpen ? 'currentColor' : '#fff'} sw={2} />Message on WhatsApp</a>
               <a href={contact('call')} className="btn btn-outline flex-1"><Icon name="phone" size={18} sw={2} />Call seller</a></div>
               : null}
-            <p className="text-sm text-mute -mt-2">{viaMessages ? 'Ask on Isoko so your booking or purchase stays protected. Contact details unlock once it’s paid.' : stay ? 'Your WhatsApp message includes the room, its reference and your dates.' : 'Your WhatsApp message includes the product and reference, so the seller knows what you are asking about.'}</p>
+            <p className="text-sm text-mute -mt-2">{viaMessages ? 'Ask on IsokoX so your booking or purchase stays protected. Contact details unlock once it’s paid.' : stay ? 'Your WhatsApp message includes the room, its reference and your dates.' : 'Your WhatsApp message includes the product and reference, so the seller knows what you are asking about.'}</p>
 
             <Link href={`/b/${b.slug}`} className="card p-4 flex items-center gap-4 no-underline hover:border-ink transition">
               <div className="w-14 h-14 rounded-xl bg-wash overflow-hidden grid place-items-center shrink-0">

@@ -12,15 +12,15 @@ import type { SearchParams } from '@/lib/listings';
 const COPY: Record<Space, { ask: [string, string, string]; trust: [string, string, string][] }> = {
   stays: {
     ask: ['Travelling with a group?', 'Tell us where and when.', 'Weddings, conferences, family visits: say how many people, which dates and your budget. We find rooms and call you back within 24 hours.'],
-    trust: [['shield', 'Registered places', 'Hotels and guesthouses are businesses whose registration we checked.'], ['wallet', 'Book and pay safely', 'Pick your dates and pay with Mobile Money. Isoko holds the money until you have checked in.'], ['pin', 'Local help', 'Our Kigali team answers Monday to Saturday.']],
+    trust: [['shield', 'Registered places', 'Hotels and guesthouses are businesses whose registration we checked.'], ['wallet', 'Book and pay safely', 'Pick your dates and pay with Mobile Money. IsokoX holds the money until you have checked in.'], ['pin', 'Local help', 'Our Kigali team answers Monday to Saturday.']],
   },
   rentbuy: {
     ask: ['Can’t find it?', 'Tell us what you need.', 'Describe the place, car or plot, where you want it and your budget. We search our owner network and call you back within 24 hours.'],
-    trust: [['shield', 'Visited and photographed', 'Our team checks listings before they go live.'], ['chat', 'Talk to owners directly', 'Call or WhatsApp in one tap, with the listing reference pre-filled.'], ['wallet', 'No commission', 'Deal with the owner directly, or let Isoko Protect hold your payment until you have the keys.']],
+    trust: [['shield', 'Visited and photographed', 'Our team checks listings before they go live.'], ['chat', 'Talk to owners directly', 'Call or WhatsApp in one tap, with the listing reference pre-filled.'], ['wallet', 'No commission', 'Deal with the owner directly, or let IsokoX Protect hold your payment until you have the keys.']],
   },
   shop: {
     ask: ['Looking for something specific?', 'We will find a seller.', 'Tell us the product, the quantity and your budget. We ask verified businesses near you and call you back within 24 hours.'],
-    trust: [['shield', 'Verified businesses', 'Stores show a badge once we have checked their RDB or RCA registration.'], ['chat', 'Talk to the seller', 'Call or WhatsApp with the product pre-filled.'], ['wallet', 'No fees for buyers', 'Pay the seller the price you agree. Won an auction? Pay through Isoko in one step.']],
+    trust: [['shield', 'Verified businesses', 'Stores show a badge once we have checked their RDB or RCA registration.'], ['chat', 'Talk to the seller', 'Call or WhatsApp with the product pre-filled.'], ['wallet', 'No fees for buyers', 'Pay the seller the price you agree. Won an auction? Pay through IsokoX in one step.']],
   },
 };
 

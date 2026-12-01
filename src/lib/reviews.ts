@@ -41,7 +41,7 @@ export async function submitReview(b: Booking, by: By, authorId: string, v: { ra
   if (other) await publish([r.id, other.id]); // both written: publish together
   else {
     const phone = by === 'guest' ? b.payoutPhone : b.guestPhone;
-    if (phone) await sendSms(phone, `Isoko: your ${by === 'guest' ? 'guest' : 'host'} reviewed stay ${b.ref}. Write yours to read it: ${SITE()}/bookings/${b.id}/review`).catch(() => {});
+    if (phone) await sendSms(phone, `IsokoX: your ${by === 'guest' ? 'guest' : 'host'} reviewed stay ${b.ref}. Write yours to read it: ${SITE()}/bookings/${b.id}/review`).catch(() => {});
   }
   return { review: r, published: !!other };
 }

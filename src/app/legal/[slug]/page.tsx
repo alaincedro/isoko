@@ -7,7 +7,7 @@ import { LEGAL_DATE, LEGAL_DOCS, LEGAL_VERSION, legalDoc, type Block } from '@/c
 export function generateStaticParams() { return LEGAL_DOCS.map((d) => ({ slug: d.slug })); }
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   const d = legalDoc((await params).slug);
-  return d ? { title: `${d.title} · Isoko`, description: d.summary } : {};
+  return d ? { title: `${d.title} · IsokoX`, description: d.summary } : {};
 }
 
 /** [[placeholder]] → highlighted, so drafts are easy to spot and fill in. */

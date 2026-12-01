@@ -74,7 +74,7 @@ export async function AuctionPanel({ a, user, back, notice }: { a: Auction; user
 
       <details className="text-sm"><summary className="cursor-pointer font-semibold underline list-none min-h-[44px] flex items-center gap-2"><Icon name="info" size={16} />How bidding works</summary>
         <ul className="mt-1 flex flex-col gap-1.5 text-[#484848] leading-relaxed list-disc pl-5">
-          <li>Enter the most you&apos;d pay. Isoko bids for you, one step at a time, only as much as needed to keep you in the lead.</li>
+          <li>Enter the most you&apos;d pay. IsokoX bids for you, one step at a time, only as much as needed to keep you in the lead.</li>
           <li>If two people enter the same maximum, the earlier bid wins.</li>
           <li>The auction ends exactly at the time shown. There is no extra time.</li>
           {a.reserve != null && <li>The seller set a hidden reserve price. Below it, the item doesn&apos;t sell.</li>}
@@ -89,7 +89,7 @@ function AuctionOutcome({ a, userId }: { a: Auction; userId?: string }) {
   const tone = a.status === 'PAID' || a.status === 'AWAITING_PAYMENT' ? 'bg-[#E3F4EA] text-[#0B5D33]' : 'bg-wash';
   return (
     <div className={'rounded-xl px-4 py-3 text-sm flex flex-col gap-2 ' + tone}>
-      <div><b>{a.status === 'PAID' ? 'Sold' : a.status === 'CANCELLED' ? 'Cancelled by Isoko' : OUTCOME[a.outcome ?? ''] ?? 'Ended'}</b>{a.endedAt && <span className="text-mute"> · {fmtEnd(a.endedAt)}</span>}</div>
+      <div><b>{a.status === 'PAID' ? 'Sold' : a.status === 'CANCELLED' ? 'Cancelled by IsokoX' : OUTCOME[a.outcome ?? ''] ?? 'Ended'}</b>{a.endedAt && <span className="text-mute"> · {fmtEnd(a.endedAt)}</span>}</div>
       {mine && a.status === 'AWAITING_PAYMENT' && <Link href={`/auctions/${a.id}`} className="btn btn-primary w-full">You won · pay now</Link>}
       {mine && a.status === 'OFFERED' && <Link href={`/auctions/${a.id}`} className="btn btn-primary w-full">Second chance: see your offer</Link>}
       {(seller || (mine && a.status === 'PAID')) && <Link href={`/auctions/${a.id}`} className="font-semibold underline">See the details</Link>}

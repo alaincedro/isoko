@@ -3,12 +3,12 @@ import { parseJson } from './util';
 
 /**
  * Restaurants (businesses whose category has the "menu" tool): opening hours, pickup, delivery. Orders are sent to the
- * restaurant's WhatsApp (/api/order/[slug]); Isoko doesn't run riders or take payment for food.
+ * restaurant's WhatsApp (/api/order/[slug]); IsokoX doesn't run riders or take payment for food.
  */
 export type FoodSettings = {
   opens: string; closes: string; closedDays: number[]; // HH:MM Kigali time; closes <= opens means past midnight
   pickup: boolean; delivery: boolean; districts: string[]; fee: number | null; mins: number | null; minOrder: number | null;
-  payNow?: boolean; payoutPhone?: string; // accept Mobile Money on Isoko, paid out to this number (else the business phone)
+  payNow?: boolean; payoutPhone?: string; // accept Mobile Money on IsokoX, paid out to this number (else the business phone)
 };
 export const DEFAULT_FOOD: FoodSettings = { opens: FOOD.defaultOpens, closes: FOOD.defaultCloses, closedDays: [], pickup: true, delivery: false, districts: [], fee: null, mins: null, minOrder: null };
 export const foodOf = (b: { food: string }): FoodSettings => ({ ...DEFAULT_FOOD, ...parseJson<Partial<FoodSettings>>(b.food, {}) });

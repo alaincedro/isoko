@@ -17,7 +17,7 @@ import { guestCancel, guestReport, hostAccept, hostCancel, hostDecline } from '.
 
 export const dynamic = 'force-dynamic';
 const DONE: Record<string, string> = {
-  sent: 'Request sent. Isoko is holding your payment; the host has 24 hours to accept.', accepted: 'Accepted. The guest has been told.',
+  sent: 'Request sent. IsokoX is holding your payment; the host has 24 hours to accept.', accepted: 'Accepted. The guest has been told.',
   declined: 'Declined. The guest is being refunded in full.', cancelled: 'Cancelled. Refunds and payouts are on their way.', reported: 'Problem reported. The payout is on hold and our team will call you both.',
   'review-waiting': 'Thanks for your review. It appears once the other side reviews too, or when the review window closes.', 'review-published': 'Thanks! Both reviews are now published.',
 };
@@ -51,7 +51,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const gr = role === 'host' && ['REQUESTED', 'CONFIRMED'].includes(b.status) ? await guestRating(b.guestId) : null;
   const authors = revs.length ? await db.select({ id: schema.users.id, name: schema.users.name, username: schema.users.username }).from(schema.users).where(inArray(schema.users.id, revs.map((r) => r.authorId))) : [];
   const authorOf = (id: string) => authors.find((a) => a.id === id) ?? { name: null, username: 'user' };
-  // Guest and host talk on Isoko; once the host has accepted (money held by Isoko), their phones show here too.
+  // Guest and host talk on IsokoX; once the host has accepted (money held by IsokoX), their phones show here too.
   const chat = role !== 'staff' ? await openConversation({ kind: b.itemKind as 'listing' | 'product', id: b.itemId }, b.guestId) : null;
   const chatHref = chat && !('error' in chat) ? `/messages/${chat.id}` : null;
   const accepted = ['CONFIRMED', 'DISPUTED', 'COMPLETED'].includes(b.status);
@@ -63,7 +63,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const row = (a: string, v: string, strong = false) => <div className={'flex justify-between gap-4 ' + (strong ? 'font-semibold border-t border-line pt-3 mt-1' : '')}><span>{a}</span><span>{v}</span></div>;
   return (
     <Shell staffView space="stays"><main className="max-w-[1000px] mx-auto px-4 md:px-10 pt-6 pb-16">
-      <Link href={back} className="inline-flex items-center gap-1.5 text-sm font-medium min-h-[44px] no-underline"><Icon name="chevL" size={14} sw={2.4} />{role === 'host' ? 'Reservations' : role === 'guest' ? 'Trips' : 'Isoko Protect'}</Link>
+      <Link href={back} className="inline-flex items-center gap-1.5 text-sm font-medium min-h-[44px] no-underline"><Icon name="chevL" size={14} sw={2.4} />{role === 'host' ? 'Reservations' : role === 'guest' ? 'Trips' : 'IsokoX Protect'}</Link>
       <div className="flex flex-wrap items-center justify-between gap-3 mt-1">
         <h1 className="text-[28px] md:text-[32px] font-bold tracking-tight">{role === 'host' ? `Reservation ${b.ref}` : `Your stay ${b.ref}`}</h1>
         <span className={`chip chip-${st.tone} !text-sm`}>{role === 'guest' ? st.guest : st.label}</span></div>
@@ -72,7 +72,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {sp.error === 'reason' && <div role="alert" className="mt-4 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Tell us what is wrong in a sentence or two.</div>}
 
       {chatHref && <div className="mt-4 card p-4 flex flex-wrap items-center gap-3 justify-between">
-        <span className="text-sm">{otherPhone ? <><b>{role === 'guest' ? 'Host' : 'Guest'}:</b> contact details are unlocked for this stay.</> : <>Questions? Message the {role === 'guest' ? 'host' : 'guest'} on Isoko. Phone numbers unlock once the booking is accepted.</>}</span>
+        <span className="text-sm">{otherPhone ? <><b>{role === 'guest' ? 'Host' : 'Guest'}:</b> contact details are unlocked for this stay.</> : <>Questions? Message the {role === 'guest' ? 'host' : 'guest'} on IsokoX. Phone numbers unlock once the booking is accepted.</>}</span>
         <span className="flex flex-wrap gap-2"><Link href={chatHref} className="btn btn-outline !min-h-[40px]"><Icon name="chat" size={16} sw={2} />Message</Link>
           {otherPhone && <><a href={`tel:${otherPhone}`} className="btn btn-outline !min-h-[40px]"><Icon name="phone" size={16} sw={2} />Call</a><a href={`https://wa.me/${otherPhone.replace(/\D/g, '')}`} className="btn btn-outline !min-h-[40px]">WhatsApp</a></>}</span></div>}
       <div className="grid md:grid-cols-[1fr_340px] gap-8 mt-6 items-start">
@@ -141,8 +141,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <section className="card p-6 flex flex-col gap-2.5 text-[15px]">
             <h2 className="text-lg font-semibold mb-1">{role === 'host' ? 'Your earnings' : 'Payment'}</h2>
             {row(`${rwf(b.nightly)} × ${b.nights} night${b.nights === 1 ? '' : 's'}`, rwf(b.subtotal))}
-            {role === 'host' ? (<>{row(`Isoko host fee (${b.feeModel === 'host_only' ? STAY_BOOKING.hostOnlyFeePct : STAY_BOOKING.hostFeePct}%)`, '−' + rwf(b.hostFee))}{row('You receive', rwf(b.payout), true)}</>)
-              : (<>{b.guestFee > 0 && row('Isoko service fee', rwf(b.guestFee))}{row('Total paid', rwf(b.total), true)}</>)}
+            {role === 'host' ? (<>{row(`IsokoX host fee (${b.feeModel === 'host_only' ? STAY_BOOKING.hostOnlyFeePct : STAY_BOOKING.hostFeePct}%)`, '−' + rwf(b.hostFee))}{row('You receive', rwf(b.payout), true)}</>)
+              : (<>{b.guestFee > 0 && row('IsokoX service fee', rwf(b.guestFee))}{row('Total paid', rwf(b.total), true)}</>)}
             {role === 'staff' && <div className="text-sm text-mute">Host fee {rwf(b.hostFee)} · payout {rwf(b.payout)} · {b.feeModel}</div>}
             {b.refundAmount ? <div className="text-sm text-mute mt-1">Refunded {rwf(b.refundAmount)} ({b.refundStatus === 'PAID' ? 'sent' : 'in progress'})</div> : null}
             {b.payoutAmount ? <div className="text-sm text-mute">Paid to host {rwf(b.payoutAmount)} ({b.payoutStatus === 'PAID' ? 'sent' : 'in progress'})</div> : null}
@@ -155,7 +155,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
               <ConfirmButton message="Cancel this confirmed stay? The guest gets a full refund. Cancelling confirmed stays may lower your place in search." className="font-semibold underline text-[#8C1D18] min-h-[44px]">Cancel this reservation</ConfirmButton></form>}
           </section>
           <section className="rounded-2xl bg-wash p-5 flex gap-3 text-sm text-[#484848]"><Icon name="shield" size={20} className="shrink-0" />
-            <span><b className="text-ink">Isoko Protect.</b> {role === 'host' ? `Isoko holds the guest’s payment and pays you ${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in unless they report a problem.` : `Isoko holds your payment and pays the host ${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in. If something is wrong, report it before then.`}</span></section>
+            <span><b className="text-ink">IsokoX Protect.</b> {role === 'host' ? `IsokoX holds the guest’s payment and pays you ${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in unless they report a problem.` : `IsokoX holds your payment and pays the host ${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in. If something is wrong, report it before then.`}</span></section>
         </aside>
       </div>
     </main></Shell>

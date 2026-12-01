@@ -6,7 +6,7 @@ export type MenuItem = { ref: string; title: string; desc: string; price: number
 type Settings = { pickup: boolean; delivery: boolean; districts: string[]; fee: number | null; mins: number | null; minOrder: number | null };
 const fmt = (n: number) => 'RWF ' + n.toLocaleString('en-US');
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-const NOTICE: Record<string, string> = { closed: 'The restaurant just closed. Try again when it opens.', empty: 'Your order was empty or a dish sold out. Check your order.', min: 'Your order is below the minimum.', area: 'They don’t deliver to that district. Choose another, or pick it up.', mode: 'Choose delivery or pickup.' , nopay: 'Paying on Isoko isn’t available for this restaurant right now. Send the order on WhatsApp instead.', phone: 'Choose MTN MoMo or Airtel Money and enter a valid Rwandan number, e.g. 078 123 4567.' };
+const NOTICE: Record<string, string> = { closed: 'The restaurant just closed. Try again when it opens.', empty: 'Your order was empty or a dish sold out. Check your order.', min: 'Your order is below the minimum.', area: 'They don’t deliver to that district. Choose another, or pick it up.', mode: 'Choose delivery or pickup.' , nopay: 'Paying on IsokoX isn’t available for this restaurant right now. Send the order on WhatsApp instead.', phone: 'Choose MTN MoMo or Airtel Money and enter a valid Rwandan number, e.g. 078 123 4567.' };
 
 /**
  * Restaurant menu (food-delivery-app pattern: sections, dish rows with photo and +, a basket) whose order is sent to the
@@ -64,10 +64,10 @@ export function MenuOrder({ slug: store, name, items, sections, s, open, openLab
           <div><label className="lbl" htmlFor={`p-${id}`}>Mobile Money number</label><input id={`p-${id}`} name="phone" type="tel" inputMode="tel" autoComplete="tel" required defaultValue={phone} placeholder="078 123 4567" className="field" /></div></div>
         {loggedIn ? <button disabled={!canSend} className="btn btn-primary w-full disabled:opacity-40"><Icon name="wallet" size={18} stroke="#fff" sw={2} />{open ? `Pay ${fmt(food + fee)}` : openLabel}</button>
           : <a href={`/login?next=${encodeURIComponent(`/b/${store}#menu`)}`} className="btn btn-primary w-full">Log in to pay</a>}
-        <p className="text-xs text-mute -mt-2 text-center leading-relaxed">No extra fee. Isoko holds your money until {name} accepts, within {acceptMinutes} minutes; if they don&apos;t, you get it all back.</p>
+        <p className="text-xs text-mute -mt-2 text-center leading-relaxed">No extra fee. IsokoX holds your money until {name} accepts, within {acceptMinutes} minutes; if they don&apos;t, you get it all back.</p>
       </>) : (<>
         <button disabled={!canSend} className="btn btn-primary w-full disabled:opacity-40"><Icon name="chat" size={18} stroke="#fff" sw={2} />{open ? 'Send order on WhatsApp' : openLabel}</button>
-        <p className="text-xs text-mute -mt-2 text-center">You pay {name} directly once they confirm{payNow ? '' : '. Isoko doesn’t take a cut'}.</p></>)}
+        <p className="text-xs text-mute -mt-2 text-center">You pay {name} directly once they confirm{payNow ? '' : '. IsokoX doesn’t take a cut'}.</p></>)}
     </form>);
 
   return (

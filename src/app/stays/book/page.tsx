@@ -49,7 +49,7 @@ export default async function BookStay({ searchParams }: { searchParams: Promise
           </section>
           <section className="py-7 border-b border-line">
             <h2 className="text-[22px] font-semibold tracking-tight mb-1">Pay with</h2>
-            <p className="text-sm text-mute mb-4">You approve the payment on your phone. Isoko holds it and pays the host only after you check in.</p>
+            <p className="text-sm text-mute mb-4">You approve the payment on your phone. IsokoX holds it and pays the host only after you check in.</p>
             <div className="grid sm:grid-cols-2 gap-4">
               <label><span className="lbl">Method</span><select name="method" className="field">{PRICING.methods.map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select></label>
               <label><span className="lbl">Mobile Money number</span><input name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={u.phone ?? ''} placeholder="078 123 4567" required className="field" /></label>
@@ -66,7 +66,7 @@ export default async function BookStay({ searchParams }: { searchParams: Promise
           </section>
           <section className="py-7 flex flex-col gap-5">
             <label className="flex items-start gap-3 text-[15px] cursor-pointer"><input type="checkbox" name="agree" required className="mt-1 w-5 h-5 accent-[#222] shrink-0" />
-              <span>I agree to the cancellation policy, the <Link href="/legal/protect" className="underline">Isoko Protect terms</Link> and the <Link href="/legal/terms" className="underline">Terms</Link>. The host has {STAY_BOOKING.hostAcceptHours} hours to accept; Isoko holds my payment until then.</span></label>
+              <span>I agree to the cancellation policy, the <Link href="/legal/protect" className="underline">IsokoX Protect terms</Link> and the <Link href="/legal/terms" className="underline">Terms</Link>. The host has {STAY_BOOKING.hostAcceptHours} hours to accept; IsokoX holds my payment until then.</span></label>
             <button disabled={!!problem} className="btn btn-primary self-stretch sm:self-start !px-10 !min-h-[52px] !text-base disabled:opacity-40">{money ? `Request to book · ${rwf(money.total)}` : 'Request to book'}</button>
           </section>
         </form>
@@ -83,10 +83,10 @@ export default async function BookStay({ searchParams }: { searchParams: Promise
           {money && <div className="border-t border-line pt-5 flex flex-col gap-2.5 text-[15px]">
             <div className="font-semibold text-lg mb-1">Price details</div>
             <div className="flex justify-between"><span>{rwf(money.nightly)} × {money.nights} night{money.nights === 1 ? '' : 's'}</span><span>{rwf(money.subtotal)}</span></div>
-            {money.guestFee > 0 && <div className="flex justify-between"><span>Isoko service fee</span><span>{rwf(money.guestFee)}</span></div>}
+            {money.guestFee > 0 && <div className="flex justify-between"><span>IsokoX service fee</span><span>{rwf(money.guestFee)}</span></div>}
             <div className="flex justify-between font-semibold border-t border-line pt-3 mt-1"><span>Total (RWF)</span><span>{rwf(money.total)}</span></div>
           </div>}
-          <div className="rounded-xl bg-wash p-4 flex gap-3 text-sm text-[#484848]"><Icon name="shield" size={20} className="shrink-0" /><span><b className="text-ink">Isoko Protect.</b> Your money is held by Isoko, not sent to the host, and paid to them {STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in if nothing is wrong.</span></div>
+          <div className="rounded-xl bg-wash p-4 flex gap-3 text-sm text-[#484848]"><Icon name="shield" size={20} className="shrink-0" /><span><b className="text-ink">IsokoX Protect.</b> Your money is held by IsokoX, not sent to the host, and paid to them {STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in if nothing is wrong.</span></div>
         </aside>
       </div>
     </main></Shell>

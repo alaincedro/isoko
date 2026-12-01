@@ -58,7 +58,7 @@ export default async function Businesses({ searchParams }: { searchParams: Promi
         <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-x-4 gap-y-7">{featured.map(({ business, ...p }) => <ProductCard key={p.id} p={p} biz={cardBiz(business)} />)}</div></section>}
 
       <section className="max-w-[1280px] mx-auto px-5 md:px-10 pb-10"><div className="bg-wash rounded-3xl p-8 md:p-12 grid md:grid-cols-[1fr_auto] gap-8 items-center">
-        <div className="max-w-[640px]"><h2 className="text-3xl font-bold tracking-tight mb-3">Sell on Isoko as a business</h2>
+        <div className="max-w-[640px]"><h2 className="text-3xl font-bold tracking-tight mb-3">Sell on IsokoX as a business</h2>
           <ul className="flex flex-col gap-2.5 text-[15px] text-[#484848]">{[
             'Your own store page with your logo, products and contact buttons',
             `Up to ${POLICY.businessFreeProducts} products free, in your sector's categories`,

@@ -11,7 +11,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ ref: str
   const L = schema.listings;
   const [l] = await db.select().from(L).where(and(eq(L.ref, ref), liveCond())).limit(1);
   if (!l) return new Response('Listing not available', { status: 404 });
-  // Stays booked through Isoko and auctions: no phone until the deal is paid; send them to Isoko Messages instead.
+  // Stays booked through IsokoX and auctions: no phone until the deal is paid; send them to IsokoX Messages instead.
   if (await guardOf({ kind: 'listing', id: l.id })) {
     const u = await getUser();
     if (!u || !(await unlocked({ kind: 'listing', id: l.id }, u.id, l.ownerId))) {
@@ -21,6 +21,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ ref: str
   }
   await db.update(L).set(type === 'call' ? { calls: sql`${L.calls} + 1` } : { whatsapps: sql`${L.whatsapps} + 1` }).where(eq(L.id, l.id));
   const digits = l.contactPhone.replace(/\D/g, '');
-  const dest = type === 'call' ? `tel:${l.contactPhone}` : `https://wa.me/${digits}?text=${encodeURIComponent(`Hello, I am interested in your listing ${l.ref} on Isoko: ${l.title}${stayAsk(new URL(req.url).searchParams)}`)}`;
+  const dest = type === 'call' ? `tel:${l.contactPhone}` : `https://wa.me/${digits}?text=${encodeURIComponent(`Hello, I am interested in your listing ${l.ref} on IsokoX: ${l.title}${stayAsk(new URL(req.url).searchParams)}`)}`;
   return new Response(null, { status: 302, headers: { Location: dest } });
 }

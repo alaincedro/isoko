@@ -1,10 +1,10 @@
-# Putting Isoko online at demo.crt.rw (free)
+# Putting IsokoX online at isokox.crt.rw (free)
 
-GitHub Pages can only serve fixed files, so Isoko runs on free services that all sign in with GitHub and need no card:
+GitHub Pages can only serve fixed files, so IsokoX runs on free services that all sign in with GitHub and need no card:
 - **Vercel** (Hobby plan) runs the site and redeploys on every `git push`.
 - **Turso** (free plan) holds the database. Photos and business documents are stored in it too (`FILE_STORE=db`),
   because free hosting has no lasting disk.
-- **cron-job.org** (free) runs the 5-minute timer. **Cloudflare** (already used for crt.rw) points `demo.crt.rw` at Vercel.
+- **cron-job.org** (free) runs the 5-minute timer. **Cloudflare** (already used for crt.rw) points `isokox.crt.rw` at Vercel.
 
 Payments run on the mock gateway (no real money), texts go to the logs, and one shared password keeps the demo private.
 Each deploy creates or updates the database tables and, the first time only, loads the demo data (`vercel-build` in
@@ -33,25 +33,25 @@ to about 4.5 MB per file (photos are shrunk in the browser first; large PDFs may
 | `PAYMENTS_PROVIDER` | `mock` |
 | `PROTECT_MODE` | `live` |
 | `SMS_PROVIDER` | `console` |
-| `SITE_URL` | `https://demo.crt.rw` |
+| `SITE_URL` | `https://isokox.crt.rw` |
 | `WHATSAPP_NUMBER` | `250780000000` |
 
 4. Click **Deploy**. The first build creates the tables and loads the demo data (a few minutes).
 5. Open the `…vercel.app` address, type any username and the demo password, and check the site.
 
-## 3. demo.crt.rw (Cloudflare)
-1. Vercel › project › **Settings › Domains › Add** `demo.crt.rw`. Vercel shows the record to add (a CNAME, usually `cname.vercel-dns.com`).
-2. Cloudflare › crt.rw › **DNS › Add record**: type `CNAME`, name `demo`, target as Vercel says, **Proxy status: DNS only** (grey cloud).
-3. Vercel checks the record and issues the certificate within minutes. Open https://demo.crt.rw.
+## 3. isokox.crt.rw (Cloudflare)
+1. Vercel › project › **Settings › Domains › Add** `isokox.crt.rw`. Vercel shows the record to add (a CNAME, usually `cname.vercel-dns.com`).
+2. Cloudflare › crt.rw › **DNS › Add record**: type `CNAME`, name `isokox`, target as Vercel says, **Proxy status: DNS only** (grey cloud).
+3. Vercel checks the record and issues the certificate within minutes. Open https://isokox.crt.rw.
 
 ## 4. Timer every 5 minutes
 Refunds for unanswered bookings, deals and food orders, host payouts and auction endings run from one address.
-At cron-job.org (free), create a job: URL `https://demo.crt.rw/api/cron/protect`, method **POST**, every **5 minutes**,
+At cron-job.org (free), create a job: URL `https://isokox.crt.rw/api/cron/protect`, method **POST**, every **5 minutes**,
 header `Authorization` = `Bearer <your CRON_SECRET>`.
 
 ## 5. Use it
 - Logins (password `isoko-dev-2026`): `admin` (staff), `eric` and `aline` (buyers and sellers), `techhub` (store), `ubuto` (restaurant), `lakeview` (hotel).
-- Guide: https://demo.crt.rw/guide · Staff guide: https://demo.crt.rw/admin/guide · Fees: https://demo.crt.rw/pricing
+- Guide: https://isokox.crt.rw/guide · Staff guide: https://isokox.crt.rw/admin/guide · Fees: https://isokox.crt.rw/pricing
 - Updating: `git push`; Vercel redeploys by itself and the data in Turso is kept.
 - Start again from fresh demo data: add `DEMO_RESEED` = `1` in Vercel's environment variables, redeploy once, then remove it.
 

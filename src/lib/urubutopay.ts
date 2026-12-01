@@ -42,7 +42,7 @@ function walletChannel(method: string, phone: string) {
   return method === 'AIRTEL_MONEY' ? 'AIRTEL_MONEY' : 'MOMO';
 }
 
-// UrubutoPay refuses a reused transaction id, but Isoko retries a payout or payment under the same reference.
+// UrubutoPay refuses a reused transaction id, but IsokoX retries a payout or payment under the same reference.
 // Each attempt gets "<reference>~<attempt>"; callbacks strip the suffix to find the reference again.
 const attempt = (reference: string) => `${reference}~${Date.now().toString(36)}`;
 const referenceOf = (id: unknown) => String(id ?? '').replace(/~[0-9a-z]+$/, '');
@@ -65,7 +65,7 @@ async function payerOf(paymentId: string) {
     .from(schema.payments).innerJoin(schema.users, eq(schema.users.id, schema.payments.userId))
     .where(eq(schema.payments.id, paymentId)).limit(1);
   const host = (() => { try { return new URL(process.env.SITE_URL || '').hostname; } catch { return ''; } })() || 'isoko.rw';
-  return { names: row?.name || row?.username || 'Isoko customer', email: row?.email || process.env.UPG_PAYER_EMAIL || `payments@${host}` };
+  return { names: row?.name || row?.username || 'IsokoX customer', email: row?.email || process.env.UPG_PAYER_EMAIL || `payments@${host}` };
 }
 
 async function transfer(p: { amount: number; method: string; phone: string; reference: string; description: string }): Promise<MoneyResult> {
@@ -78,7 +78,7 @@ async function transfer(p: { amount: number; method: string; phone: string; refe
     external_transaction_ref_number: id,
     beneficiary_to_be_charged: 'NO',
     wallet_account_id: wallet,
-    beneficiaries: [{ beneficiary_names: 'Isoko customer', beneficiary_phone_number: msisdn(p.phone), amount: p.amount, beneficiary_code: id, description: p.description.slice(0, 100) }],
+    beneficiaries: [{ beneficiary_names: 'IsokoX customer', beneficiary_phone_number: msisdn(p.phone), amount: p.amount, beneficiary_code: id, description: p.description.slice(0, 100) }],
   });
   return { status: 'PENDING', providerRef: String(r.data?.internal_transaction_ref_number ?? id) };
 }
@@ -103,7 +103,7 @@ export function checkWebhookLogin(user: unknown, password: unknown) {
 const PAID_STATES = ['SUCCESSFUL', 'VALID', 'PENDING_SETTLEMENT'];
 
 /**
- * Ask UrubutoPay how a collection ended and check it against the Isoko payment it is for.
+ * Ask UrubutoPay how a collection ended and check it against the IsokoX payment it is for.
  * transactionId: our transaction id or UrubutoPay's. PAID only when UrubutoPay says so and the amount and currency match.
  */
 async function checkCollection(transactionId: string, paymentId: string): Promise<'PAID' | 'FAILED' | 'PENDING'> {
@@ -113,7 +113,7 @@ async function checkCollection(transactionId: string, paymentId: string): Promis
   if (!PAID_STATES.includes(s)) return 'PENDING';
   const [pay] = await db.select().from(schema.payments).where(eq(schema.payments.id, paymentId)).limit(1);
   if (!pay || Number(st.data?.amount) < pay.amount || String(st.data?.currency ?? 'RWF') !== pay.currency) {
-    console.error('UrubutoPay: paid transaction does not match an Isoko payment', { paymentId, amount: st.data?.amount, expected: pay?.amount });
+    console.error('UrubutoPay: paid transaction does not match an IsokoX payment', { paymentId, amount: st.data?.amount, expected: pay?.amount });
     return 'PENDING';
   }
   return 'PAID';
@@ -201,11 +201,11 @@ export const urubutopay: Gateway = {
   },
 };
 
-/** Bill validation: UrubutoPay asks whether a payer code (an Isoko payment id) is a payment we're waiting for. */
+/** Bill validation: UrubutoPay asks whether a payer code (an IsokoX payment id) is a payment we're waiting for. */
 export async function validatePayer(merchantCode: unknown, payerCode: unknown) {
   if (merchantCode !== process.env.UPG_MERCHANT_CODE || typeof payerCode !== 'string' || !payerCode) return null;
   const [pay] = await db.select().from(schema.payments).where(eq(schema.payments.id, payerCode)).limit(1);
   if (!pay || pay.status !== 'PENDING') return null;
   const payer = await payerOf(pay.id);
-  return { merchant_code: merchantCode, payer_code: pay.id, payer_names: payer.names, currency: pay.currency, payer_must_pay_total_amount: 'YES', amount: pay.amount, comment: `Isoko ${pay.kind.toLowerCase()} payment` };
+  return { merchant_code: merchantCode, payer_code: pay.id, payer_names: payer.names, currency: pay.currency, payer_must_pay_total_amount: 'YES', amount: pay.amount, comment: `IsokoX ${pay.kind.toLowerCase()} payment` };
 }
