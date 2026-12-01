@@ -8,11 +8,29 @@ import { SPACES, type Space } from '@/lib/config';
 import { HeaderMenu } from './HeaderMenu';
 import { unreadCount } from '@/lib/messages';
 
-/** `light`: white logo for the red site header. */
+/** IsokoX wordmark (source files: public/brand). `light`: all-white for the red header, where a red X would vanish;
+ *  otherwise black letters with the red woven X. */
 export function Logo({ size = 26, light = false }: { size?: number; light?: boolean }) {
+  const ink = light ? '#fff' : '#111';
+  const red = light ? '#fff' : '#D9103F';
+  const h = Math.round(size * 0.8);
   return (
-    <Link href="/" className={'flex items-center gap-2 font-bold no-underline ' + (light ? 'text-white' : 'text-brand')} style={{ fontSize: size, letterSpacing: -0.5 }}>
-      <Icon name="home" size={size + 8} stroke={light ? '#fff' : '#D9103F'} sw={2} /><span>isoko<span className={light ? "text-white" : "text-ink"}>X</span></span>
+    <Link href="/" aria-label="IsokoX home" className="flex items-center min-h-[44px] no-underline">
+      {/* Phones get a smaller wordmark so the Sell pill and menu still fit on a 375px screen. */}
+      <svg viewBox="0 0 805 100" style={{ height: h }} className="w-auto max-sm:!h-[15px]" aria-hidden="true" focusable="false">
+        <g fill={ink}>
+          <rect width="13" height="100" />
+          <rect x="359" width="13" height="100" />
+          <path d="M382.72 50L462.87 0H487.43L407.28 50L487.43 100H462.87Z" />
+          <path d="M674.79 0H694.21L736.26 37.89L726.55 46.64ZM753.45 53.36L805 100H785.79L743.74 62.11Z" />
+        </g>
+        <g fill="none" stroke={ink} strokeWidth="13">
+          <path d="M167 6.5H67.25A21.75 21.75 0 0 0 45.5 28.25A21.75 21.75 0 0 0 67.25 50H138.75A21.75 21.75 0 0 1 160.5 71.75A21.75 21.75 0 0 1 138.75 93.5H39" />
+          <rect x="199.5" y="6.5" width="127" height="87" rx="30" />
+          <rect x="515.5" y="6.5" width="127" height="87" rx="30" />
+        </g>
+        <path fill={red} d="M674.79 100H694.21L805 0H785.79Z" />
+      </svg>
     </Link>
   );
 }

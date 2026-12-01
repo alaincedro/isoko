@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 805 100" width="805" height="100" role="img" aria-label="IsokoX">
+  <title>IsokoX</title>
+  <defs><clipPath id="band"><rect x="-5" y="0" width="200" height="100"/></clipPath></defs>
+  <g transform="translate(0 0)">
+  <rect x="0" y="0" width="13" height="100" fill="#111111"/>
+  <path transform="translate(39 0)" fill="none" stroke="#111111" stroke-width="13" d="M128 6.5H28.25A21.75 21.75 0 0 0 6.5 28.25A21.75 21.75 0 0 0 28.25 50H99.75A21.75 21.75 0 0 1 121.5 71.75A21.75 21.75 0 0 1 99.75 93.5H0"/>
+  <rect x="199.5" y="6.5" width="127" height="87" rx="30" fill="none" stroke="#111111" stroke-width="13"/>
+  <rect x="515.5" y="6.5" width="127" height="87" rx="30" fill="none" stroke="#111111" stroke-width="13"/>
+  <g transform="translate(359 0)" clip-path="url(#band)"><rect x="0" y="0" width="13" height="100" fill="#111111"/><path d="M145 -18L36 50L145 118" fill="none" stroke="#111111" stroke-width="13" stroke-miterlimit="10"/></g>
+  <g transform="translate(675 0)"><path fill="#111111" d="M-0.21 0.00L19.21 0.00L61.26 37.89L51.55 46.64ZM78.45 53.36L130.21 100.00L110.79 100.00L68.74 62.11Z"/><path fill="#111111" d="M-0.21 100.00L19.21 100.00L130.21 0.00L110.79 0.00Z"/></g>
+  </g>
+</svg>
