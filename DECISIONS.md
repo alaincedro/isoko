@@ -210,3 +210,18 @@ ADMIN (all), VERIFIER (visits, listings, reports), CALLCENTRE (requests), FINANC
 - **Status chips have one name per meaning**: `success`, `warning`, `danger`, `info`, `neutral`, `primary` (the old `chip-info` was red; now `danger`). Alerts use `.note-*`.
 - **Mint is the 10% accent**: buttons and "you are here" only. The home hero moved from a mint band to a deep-green band with a two-tone headline, so the mint buttons stand out again.
 - All text/background pairs meet WCAG 2.2 AA (table in BRAND.md); axe-core finds no violations on 20 public, account and admin pages.
+
+## Site structure v2: two doors, one account (decided 3 Dec 2026, NOT BUILT YET)
+Replaces "Stays · Rent & buy · Shop" once built. Studied: Leboncoin and Avito (one category list for everything), Mercado Libre (classifieds next to buy-now items), Trade Me (a slim home page that leads into sections, each with its own search; studied from memory, the site refused automated access), Airbnb (stays), Amazon (home page tiles).
+- **Two doors instead of three tabs: Market and Stays.** Rent & buy and Shop both meant "buy", so they merge into **Market** (`rentbuy` + `shop` → `market` in `SPACES` / `categories.space`). **Stays** keeps nightly and daily lets and hotels only.
+- **Monthly and long-term rentals live in Market** (Property → Rent). Only per-night and per-day lets are Stays.
+- **"How you get it" belongs to the listing.** Every card shows one badge (Book online, Buy with IsokoX Protect, Contact the seller, Auction, Order), and the same choices are one search filter. Same words on both.
+- **One header everywhere**: logo, one search box, the Market and Stays tabs, one "Sell or host" button, account menu. Account, messages, favourites, Protect, reviews and verification badges are shared.
+- **Search detects intent**: dates or stay words go to Stays, the rest to Market, and results offer the other door when it has matches ("4 stays in Kicukiro").
+- **Selling starts with "What are you listing?"** and routes to the right form.
+- **Home becomes a slim hallway** (Trade Me): search, the two doors, a personal strip (recently viewed, saved, your listings). The current combined home page goes (it repeats both doors).
+- **Market landing**: search; Amazon-style four-photo tiles (Pick up where you left off, Deals ending soon, a category by room or budget), shown only when they have content, with category tiles for new visitors; quick finders for Property (Buy/Rent, district, budget) and Vehicles (make, model, price); deals and auctions; one row per category; verified stores; trust strip and "Sell something".
+- **Stays landing** (Airbnb): date search first; rows by destination (Kigali, Musanze, Rubavu, Karongi, Akagera, Nyungwe) and by type, each shown only when it has stays; "Host your place". No goods, deals or auctions there.
+- **Order of work**: header and search first (fixes most of the confusion), then the two landing pages.
+- **Not decided yet**: Property and Vehicles hubs with their own search (later step); a map view for Stays (needs a map provider); verifying Trade Me's details live.
+- **Rejected**: one category list for everything (Stays would lose its Airbnb feel, hotels would sit next to private classifieds, the home page would be a jumble); Amazon's whole home page (promo banners and busy tiles clash with BRAND.md, it needs far more listings and browsing history than IsokoX has, and it doesn't suit property or stays).
