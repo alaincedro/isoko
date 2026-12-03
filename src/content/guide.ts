@@ -11,16 +11,16 @@ const rwf = (n: number) => 'RWF ' + n.toLocaleString('en-US');
 
 export const GUIDE: Section[] = [
   { id: 'start', title: 'Getting started', for: 'Everyone', icon: 'home', topics: [
-    ['What IsokoX is', 'A marketplace for Rwanda with three spaces at the top of every page: Stays (hotels, guesthouses and homes by the night), Rent & buy (homes, land and vehicles) and Shop (products from people and verified businesses, including food). Homes, land and vehicles are visited by the IsokoX team before they go live.'],
+    ['What IsokoX is', 'A marketplace for Rwanda with two doors at the top of every page: Market (homes, land, vehicles and products to buy or rent by the month, from people and verified businesses, including food and auctions) and Stays (hotels, guesthouses and homes by the night or day). One account works for both. Homes, land and vehicles are visited by the IsokoX team before they go live.'],
     ['Create an account', 'Tap the menu (top right), then Log in › Sign up. Choose a username and password. Your phone number is optional: it only fills in forms for you and is never shown on your listings.', '/login'],
     ['Language', 'Tap RW or EN in the header to switch between Kinyarwanda and English. Menus are translated; most page text is English for now.'],
     ['Your account', 'The account page has two modes. Using IsokoX: trips, bids and watchlist, protected payments, favourites, food orders and requests. Hosting & selling: your listings, products, orders, reservations, auctions and store. Tabs appear only when they apply to you.', '/account'],
     ['Forgot your password', 'On the log-in page tap “Reset it by text message”, enter your username and type the 6-digit code we text to the phone on your account (it works for 15 minutes). No phone on your account? Contact support. After five wrong passwords an account locks for 15 minutes.', '/login/reset'],
   ] },
   { id: 'find', title: 'Finding what you need', for: 'Buyers and guests', icon: 'search', topics: [
-    ['Search box', 'Type what you want in your own words, in English, Kinyarwanda or French: “inzu kicukiro”, “toyota under 20m”, “3 bedroom house”, “frigo”. IsokoX understands typos, plurals, districts and price limits like “under 500k”, and suggests items as you type.'],
-    ['Categories and filters', 'Under the search box, pick a category. Filters (top right) narrow by price, bedrooms, condition, verified, in stock, seller type, buying format (Auction or Buy It Now) and, for food, Open now, Delivers and Pickup. Sort by best match, newest, price or ending soonest.'],
-    ['Stays by date', 'In the Stays tab, choose where, check-in, check-out and guests. You only see places free for every night, big enough for your group and that accept your number of nights. Cards then show the total for your stay.'],
+    ['Search box', 'Type what you want in your own words, in English, Kinyarwanda or French: “inzu kicukiro”, “toyota under 20m”, “3 bedroom house”, “frigo”. IsokoX understands typos, plurals, districts and price limits like “under 500k”, and suggests items as you type. It also picks the door: dates or words like “hotel” or “guesthouse” search Stays, everything else searches Market, and results tell you when the other door has matches too.'],
+    ['Categories and filters', 'Under the search box, pick a category. Above the results, How you get it shows only items you can Book online, Buy with IsokoX Protect, win at Auction, Order from a menu, or Contact the seller about; every card shows the same words. Filters (top right) narrow by price, bedrooms, condition, verified, in stock, seller type and, for food, Open now, Delivers and Pickup. Sort by best match, newest, price or ending soonest.'],
+    ['Stays by date', 'On Stays, choose where (a destination such as Musanze or Nyungwe, or any district), check-in, check-out and guests. You only see places free for every night, big enough for your group and that accept your number of nights. Cards then show the total for your stay.'],
     ['Favourites', 'Tap the heart on any card to save it. Find everything you saved in Account › Favourites.', '/account?tab=favorites'],
     ['Can’t find it? Make a request', `Describe what you need, where and your budget. The IsokoX team searches its network and calls you back within ${POLICY.requestCallbackHours} hours. Requests are free.`, '/request'],
   ] },
@@ -44,7 +44,7 @@ export const GUIDE: Section[] = [
     ['Your trips', 'Upcoming and past stays are in Account › Trips.', '/account?tab=trips'],
   ] },
   { id: 'auctions', title: 'Bidding on auctions', for: 'Buyers', icon: 'gavel', topics: [
-    ['Find auctions', 'Look for the Auction badge, the Live auctions row on the home page, or Filters › Buying format › Auction. Cards show the current bid, number of bids and time left.', '/search?format=auction&sort=ending'],
+    ['Find auctions', 'Look for the Auction badge on cards, the Live auctions row on the Market page, or How you get it › Auction above the results. Cards show the current bid, number of bids and time left.', '/search?space=market&get=auction&sort=ending'],
     ['How bidding works', 'Enter the most you are willing to pay. IsokoX bids for you one step at a time, only as much as needed to keep you in the lead, up to your maximum. Nobody sees your maximum. If two people enter the same maximum, the earlier bid wins.'],
     ['Reserve and Buy It Now', 'Some sellers set a hidden reserve: below it the item doesn’t sell, and you see “reserve not met”. Buy It Now lets you buy at once at a fixed price until the first bid (or until bids reach the reserve).'],
     ['Ending', 'Auctions end exactly at the time shown, with no extension. You get texts when you are outbid, when you win, and a few hours before a watched auction ends.'],
@@ -52,12 +52,12 @@ export const GUIDE: Section[] = [
     ['Bids and watchlist', 'Follow everything you bid on or watch in Account › Bids & watchlist.', '/account?tab=bids'],
   ] },
   { id: 'food', title: 'Ordering food', for: 'Customers', icon: 'bag', topics: [
-    ['Order from a menu', 'Open a restaurant in Shop › Food, add dishes with +, choose delivery or pickup and check the total. Restaurants show Open now or when they open.'],
+    ['Order from a menu', 'Open a restaurant in Market › Food, add dishes with +, choose delivery or pickup and check the total. Restaurants show Open now or when they open.'],
     ['Pay now or WhatsApp', `Where the restaurant offers it, choose Pay now and pay with Mobile Money (no extra fee). IsokoX holds the money until the restaurant accepts, within ${FOOD.acceptMinutes} minutes; otherwise you are refunded in full. Or choose Order on WhatsApp and pay the restaurant directly.`],
     ['After ordering', 'Your order page updates by itself. Once accepted, questions about your food go to the restaurant. Past orders are in Account › Food orders.'],
   ] },
   { id: 'sell', title: 'Selling and renting out', for: 'Private sellers and landlords', icon: 'list', topics: [
-    ['Post a listing', `Tap “Sell or Rent on IsokoX” (or “Host your place”, “Sell on IsokoX”). Choose a category, add details and photos, set the price and book a free verification visit for homes, land and vehicles. Listing is free and stays live ${POLICY.listingLiveDays} days; you can have up to ${POLICY.maxLivePerUser} live listings.`, '/post'],
+    ['Post a listing', `Tap “Sell or host” and answer “What are you listing?”: IsokoX opens the right form (a stay, property, a vehicle, anything else, an auction, or your store). Choose a category, add details and photos, set the price and book a free verification visit for homes, land and vehicles. Listing is free and stays live ${POLICY.listingLiveDays} days; you can have up to ${POLICY.maxLivePerUser} live listings.`, '/post'],
     ['Photos', `Add up to ${POLICY.maxPhotos} photos; large phone photos are fine. Drag to change the order (on a phone, press and hold): drop a photo on another one’s place and the rest move along. The first photo is the cover.`],
     ['Verification', 'For homes, land and vehicles, the team visits, checks the details and takes photos, then publishes the listing with a Verified badge. Electronics, furniture and other items are checked by phone.'],
     ['Editing', 'Edit from Account › My listings. On a public listing, changes wait for a quick staff check while buyers keep seeing the approved version. You see the result in Edits in review.'],
@@ -118,7 +118,7 @@ export const STAFF_GUIDE: Section[] = [
     ['Reading messages', 'Staff can open an IsokoX Messages conversation only when it is evidence: a disputed stay booking between the two people, or an open report on the listing.'],
   ] },
   { id: 'catalogue', title: 'Catalogue and settings', for: 'Admins', icon: 'list', topics: [
-    ['Categories', 'Add, rename, reorder, hide or delete categories and sub-categories. Each top category sets its tab (Stays, Rent & buy, Shop), whether private people can post, sale or rent, verification visit, condition, and its business tools. Changes apply across the site at once. Categories with items can only be hidden.', '/admin/categories'],
+    ['Categories', 'Add, rename, reorder, hide or delete categories and sub-categories. Each top category sets its door (Market or Stays, under “Shown under”), whether private people can post, sale or rent, verification visit, condition, and its business tools. Changes apply across the site at once. Categories with items can only be hidden.', '/admin/categories'],
     ['Requests', `The call centre works the request board: call back within ${POLICY.requestCallbackHours} hours, move requests through New › Searching › Matched › Called back › Closed. The overview flags late ones.`, '/admin/requests'],
     ['Settings', 'Prices, rules and staff. Prices and rules are changed in src/lib/config.ts by a developer; staff accounts are managed here.', '/admin/settings'],
   ] },

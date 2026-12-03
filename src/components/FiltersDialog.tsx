@@ -3,12 +3,12 @@ import { useRef } from 'react';
 import { Icon } from './Icon';
 
 type SP = Record<string, string | undefined>;
-const KEEP = ['q', 'category', 'sub', 'mode', 'sort', 'tag', 'district', 'store', 'space', 'checkin', 'checkout', 'guests'];
+const KEEP = ['q', 'category', 'sub', 'mode', 'sort', 'tag', 'district', 'store', 'space', 'checkin', 'checkout', 'guests', 'dest', 'get', 'format'];
 
 /** Airbnb-style "Filters" button and panel. The one place to filter search results. */
-export function FiltersDialog({ sp, base, showBeds, showCondition, showStock = true, showFormat = true, showFood = false }: { sp: SP; base: string; showBeds: boolean; showCondition: boolean; showStock?: boolean; showFormat?: boolean; showFood?: boolean }) {
+export function FiltersDialog({ sp, base, showBeds, showCondition, showStock = true, showFood = false }: { sp: SP; base: string; showBeds: boolean; showCondition: boolean; showStock?: boolean; showFood?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null);
-  // Buying format has its own switch above the results, so it doesn't count here (the button would change size).
+  // How you get it (with Auction) is its own switch above the results, not repeated here.
   const active = ['open', 'delivery', 'pickup', 'seller', 'min', 'max', 'beds', 'condition', 'verified', 'stock'].filter((k) => sp[k]).length;
   const pill = 'cursor-pointer rounded-full border border-line px-4 py-2.5 text-sm font-semibold min-h-[44px] inline-flex items-center has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:border-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2';
   const Radio = ({ name, opts }: { name: string; opts: [string, string][] }) => (
@@ -29,8 +29,6 @@ export function FiltersDialog({ sp, base, showBeds, showCondition, showStock = t
           </div>
           <div className="overflow-y-auto px-6 divide-y divide-line">
             <section className="py-7"><H>Sold by</H><Radio name="seller" opts={[['', 'Anyone'], ['private', 'Private owners'], ['business', 'Verified businesses']]} /></section>
-            {showFormat && <section className="py-7"><H>Buying format</H><Radio name="format" opts={[['', 'All'], ['auction', 'Auction'], ['bin', 'Buy It Now']]} />
-              <p className="text-sm text-mute mt-3">Buy It Now includes fixed prices and auctions you can still buy outright.</p></section>}
             <section className="py-7"><H>Price range</H>
               <div className="flex items-center gap-3"><label className="flex-1 border border-line-strong rounded-xl px-4 py-2"><span className="block text-xs text-mute">Minimum (RWF)</span><input name="min" defaultValue={sp.min} inputMode="numeric" placeholder="0" className="w-full outline-none text-base" /></label>
                 <span className="text-mute">–</span>

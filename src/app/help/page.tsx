@@ -10,7 +10,7 @@ const faq = [
   ['How does booking a stay work?', `Pick your dates on a stay, then Reserve and pay with Mobile Money. The host has ${STAY_BOOKING.hostAcceptHours} hours to accept, or you get everything back. Guests pay a ${STAY_BOOKING.guestFeePct}% service fee; the host is paid ${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in.`],
   ['How do auctions work?', `Enter the most you are willing to pay; IsokoX bids for you, one step at a time, up to that amount. Auctions end at a fixed time with no extension. If you win, you pay within ${AUCTION.payHours} hours. Buyers pay no auction fee.`],
   ['How do I order food?', 'Open a restaurant, add dishes to your basket and send the order on WhatsApp. The restaurant confirms it with you and you pay them directly.'],
-  ['How do I sell or rent something out?', 'Create an account, tap Sell or Rent on IsokoX (Host your place on Stays, Sell on IsokoX on Shop), choose a category, add details and photos, and book a free verification visit for homes, land and vehicles.'],
+  ['How do I sell or rent something out?', 'Create an account, tap Sell or host and answer “What are you listing?”, choose a category, add details and photos, and book a free verification visit for homes, land and vehicles.'],
   ['How long does my listing stay live?', `Listings stay live for ${POLICY.listingLiveDays} days and you can renew them from your account for free.`],
   ['Can I sell as a business?', 'Yes. Open a business account with your TIN and registration certificate. Once approved you get a store page and can list products.'],
   ['What does a request cost?', `Requests are free. We search our owner network and call you back within ${POLICY.requestCallbackHours} hours.`],

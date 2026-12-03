@@ -2,10 +2,10 @@ import Link from 'next/link';
 import { Icon } from './Icon';
 import { SPACES, type Space } from '@/lib/config';
 
-/** "Rent & buy › Homes › …": where an item sits on IsokoX, each step a link back to browsing. Replaces a bare "Back". */
+/** "Market › Homes › …": where an item sits on IsokoX, each step a link back to browsing. Replaces a bare "Back". */
 export function Crumbs({ space, items }: { space?: Space; items: [string, string | null][] }) {
   const tab = SPACES.find((s) => s.key === space);
-  const all: [string, string | null][] = [...(tab ? [[tab.label, `/search?space=${tab.key}`] as [string, string]] : []), ...items];
+  const all: [string, string | null][] = [...(tab ? [[tab.label, tab.href] as [string, string]] : []), ...items];
   return (
     <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-sm text-mute min-h-[44px]">
       {all.map(([label, href], i) => (

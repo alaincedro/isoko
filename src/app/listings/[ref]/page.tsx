@@ -143,7 +143,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               <img key={ph.id} src={ph.url} alt={`Photo ${i + 1} of ${l.photos.length}`} loading={i < 2 ? 'eager' : 'lazy'} className="w-full h-auto rounded-xl bg-surface-muted" />))}</div>
           </div>)}
         {auction && isLive && <AuctionMobileBar a={auction} isSeller={user?.id === l.ownerId} staff={user?.role === 'STAFF'} />}
-        <TrackView item={{ href: `/listings/${l.ref}`, title: l.title, img: l.photos[0] ? thumbUrl(l.photos[0].url) : null, price: rwf(l.price), place: l.district }} />
+        <TrackView item={{ href: `/listings/${l.ref}`, title: l.title, img: l.photos[0] ? thumbUrl(l.photos[0].url) : null, price: rwf(l.price), place: l.district, door: tabOf === 'stays' ? 'stays' : 'market' }} />
         {contactOk && !auction && !stay && <ContactBar price={rwf(l.price)} unit={unitLabel(l.priceUnit).replace('/ ', 'per ')} call={`/api/contact/${l.ref}?type=call`} whatsapp={`/api/contact/${l.ref}?type=whatsapp`} />}
         {stay && isLive && <><div className="h-20 md:hidden" /><StayMobileBar s={stay} href={viaMessages ? askHref : `/api/contact/${l.ref}?type=whatsapp${dq}`} label="Message host" offer={offer} /></>}
         {alsoViewed.length > 1 && <section className="pt-12"><h2 className="text-heading font-semibold tracking-tight mb-5">People who viewed this also viewed</h2><div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">{alsoViewed.slice(0, 4).map((s) => <ListingCard key={s.id} l={s} fav={favs.has(s.id)} />)}</div></section>}

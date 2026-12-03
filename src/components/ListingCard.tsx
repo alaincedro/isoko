@@ -11,6 +11,8 @@ import FavoriteButton from './FavoriteButton';
 import { ClassicBody, StayBody } from './CardBody';
 import type { Listing, Photo } from '@/db/schema';
 import type { AuctionCard } from '@/lib/auctions';
+import { cardAuction, howOf } from '@/lib/how';
+import { HowBadge } from './HowBadge';
 
 /** Card-sized variant for our own uploads; older or external photos fall back to the original. */
 export const thumbUrl = (u: string) => (u.startsWith('/api/img/') ? u + '?s=sm' : u);
@@ -32,19 +34,23 @@ export function Photo({ l, className = '', size = 64, full = false }: { l: Listi
 const vehicleDetails = (l: { attrs: string }) => { const a = parseJson<Record<string, string>>(l.attrs, {}); return [a.transmission, a.mileage && (/\d$/.test(a.mileage) ? `${Number(a.mileage.replace(/\D/g, '')).toLocaleString('en-US')} km` : a.mileage)].filter(Boolean).join(' · '); };
 
 /** `stay`: the Stays search's dates, carried to the page and used for the total. */
-/** `compact`: Airbnb home-page card size (landing rows). */
-export function ListingCard({ l, fav, stay, rating, compact, auction }: { l: Listing & { photos: Photo[] }; fav?: boolean; stay?: { qs: string; nights: number }; rating?: Rating; compact?: boolean; auction?: AuctionCard }) {
+/** `compact`: Airbnb home-page card size (landing rows). `auction`: null when the caller knows there is none (search). */
+export async function ListingCard({ l, fav, stay, rating, compact, auction: given }: { l: Listing & { photos: Photo[] }; fav?: boolean; stay?: { qs: string; nights: number }; rating?: Rating; compact?: boolean; auction?: AuctionCard | null }) {
+  const auction = await cardAuction('listing', l.id, given);
   const tag = activeTag(l);
-  const badge = auction ? 'Auction' : tag ? TAGS[tag] : l.verified ? 'Verified' : null;
+  const how = howOf({ kind: 'listing', category: l.category, priceUnit: l.priceUnit, auction: !!auction });
+  const stayCard = !auction && isStayItem(l.category, l.priceUnit) && l.mode === 'rent';
+  // The photo badge is for trust and deals; Auction is the "how you get it" badge, and stay cards show Verified in their text.
+  const badge = tag ? TAGS[tag] : l.verified && !stayCard ? 'Verified' : null;
   return (
     <article className={'flex flex-col group ' + (compact ? 'gap-2' : 'gap-3')}>
       <div className={'relative overflow-hidden ' + (compact ? 'aspect-[20/19] rounded-[20px]' : 'aspect-square rounded-2xl')}>
         <Link href={`/listings/${l.ref}${stay && isStayItem(l.category, l.priceUnit) ? stay.qs : ''}`} aria-label={l.title} className="block w-full h-full"><Photo l={l} className="transition duration-300 group-hover:scale-[1.03]" /></Link>
-        {badge && <span className="absolute left-3 top-3 bg-surface rounded-full px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 shadow-xs"><Icon name={auction ? 'gavel' : tag ? 'zap' : 'shield'} size={13} sw={2.4} />{badge}</span>}
+        {badge && <span className="absolute left-3 top-3 bg-surface rounded-full px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 shadow-xs"><Icon name={tag ? 'zap' : 'shield'} size={13} sw={2.4} />{badge}</span>}
         <div className="absolute right-1 top-1"><FavoriteButton id={l.id} initial={!!fav} /></div>
       </div>
       {(() => {
-        const isStay = !auction && isStayItem(l.category, l.priceUnit) && l.mode === 'rent';
+        const isStay = stayCard;
         const href = `/listings/${l.ref}${isStay && stay ? stay.qs : ''}`;
         const place = `${l.district}${l.sector ? `, ${l.sector}` : ''}`;
         // Short stays (homes rented by the day) read like Airbnb: place, name, host, price per night.
@@ -54,6 +60,7 @@ export function ListingCard({ l, fav, stay, rating, compact, auction }: { l: Lis
         return <ClassicBody href={href} name={vehicle ? listingVehicleName(l) : l.title} tag={l.mode === 'rent' ? 'For rent' : 'For sale'} price={l.price} unit={l.priceUnit}
           seller={<span className="truncate">{l.contactName}</span>} location={place} extra={(vehicle ? vehicleDetails(l) : metaLine(l)) || catLabel(l.category)} refCode={l.ref} compact={compact} auction={auction} />;
       })()}
+      <HowBadge how={how} rent={l.mode === 'rent'} compact={compact} />
     </article>
   );
 }

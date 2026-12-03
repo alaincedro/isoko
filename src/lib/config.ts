@@ -9,17 +9,25 @@ export const DISTRICTS = [
   'Karongi','Ngororero','Nyabihu','Nyamasheke','Rubavu','Rusizi','Rutsiro',
 ] as const;
 
+/** The five provinces and their districts, in the order of DISTRICTS (the Stays menu lists every district by province). */
+export const PROVINCES: { name: string; districts: readonly string[] }[] = [
+  { name: 'Kigali City', districts: DISTRICTS.slice(0, 3) }, { name: 'Northern', districts: DISTRICTS.slice(3, 8) }, { name: 'Southern', districts: DISTRICTS.slice(8, 16) },
+  { name: 'Eastern', districts: DISTRICTS.slice(16, 23) }, { name: 'Western', districts: DISTRICTS.slice(23, 30) },
+];
+
 // Categories live in the database (Admin → Categories). See src/lib/catalog.ts.
 
-// The three top-level tabs (Airbnb-style). Each top category belongs to one space (categories.space, set in Admin → Categories).
+// The two doors (Trade Me, Airbnb): Market (buy, rent by the month, auctions, stores) and Stays (nightly and daily lets,
+// hotels). Each top category belongs to one door (categories.space, set in Admin → Categories → "Shown under").
 export const SPACES = [
-  { key: 'stays', label: 'Stays', icon: 'bed', blurb: 'Hotels, guesthouses and homes by the night' },
-  { key: 'rentbuy', label: 'Rent & buy', icon: 'home', blurb: 'Homes, land and vehicles, visited by our team' },
-  { key: 'shop', label: 'Shop', icon: 'shop', blurb: 'Products from people and verified businesses' },
+  { key: 'market', label: 'Market', icon: 'shop', href: '/market', blurb: 'Homes, land, vehicles and products to buy or rent' },
+  { key: 'stays', label: 'Stays', icon: 'bed', href: '/stays', blurb: 'Hotels, guesthouses and homes by the night' },
 ] as const;
 export type Space = (typeof SPACES)[number]['key'];
-export const DEFAULT_SPACE: Space = 'rentbuy';
+export const DEFAULT_SPACE: Space = 'market';
 export const isSpace = (v: unknown): v is Space => SPACES.some((s) => s.key === v);
+/** The three tabs before December 2026: Rent & buy and Shop merged into Market. Old links are redirected (middleware). */
+export const OLD_SPACES = ['rentbuy', 'shop'];
 export const SPACE_COOKIE = 'isoko_space';
 // Rentals priced per night or day in these listing categories also show under Stays (a flat let by the night is a stay).
 export const NIGHTLY_UNITS = ['night', 'day'];
@@ -27,6 +35,32 @@ export const NIGHTLY_LISTING_CATS = ['home'];
 export const MAX_GUESTS = 16;
 export const STAY_CALENDAR_DAYS = 365; // how far ahead hosts manage and guests see availability
 export const MAX_MIN_NIGHTS = 30;
+/**
+ * Stays destinations (rows on the Stays page, the Stays menu, ?dest= in search). A destination is one or more districts:
+ * Akagera National Park lies in Kayonza; Nyungwe's lodges are in Nyamasheke, Nyamagabe, Rusizi and Nyaruguru.
+ */
+export const DESTINATIONS = [
+  { key: 'kigali', label: 'Kigali', blurb: 'The capital: business, food and nightlife', districts: ['Gasabo', 'Kicukiro', 'Nyarugenge'] },
+  { key: 'musanze', label: 'Musanze', blurb: 'Volcanoes and gorilla trekking', districts: ['Musanze'] },
+  { key: 'rubavu', label: 'Rubavu', blurb: 'Lake Kivu beaches in Gisenyi', districts: ['Rubavu'] },
+  { key: 'karongi', label: 'Karongi', blurb: 'Lake Kivu islands in Kibuye', districts: ['Karongi'] },
+  { key: 'akagera', label: 'Akagera', blurb: 'Savannah safaris in the east', districts: ['Kayonza'] },
+  { key: 'nyungwe', label: 'Nyungwe', blurb: 'Rainforest, chimpanzees and the canopy walk', districts: ['Nyamasheke', 'Nyamagabe', 'Rusizi', 'Nyaruguru'] },
+] as const;
+export const destBy = (k?: string | null) => DESTINATIONS.find((d) => d.key === k);
+/**
+ * "How you get it": one per item, the same words on cards and in the search filter. Book online and Buy with IsokoX
+ * Protect only while payments are live (PROTECT_MODE); otherwise those items are Contact the seller. See src/lib/how.ts.
+ */
+export const HOW_GET = [
+  { key: 'book', label: 'Book online', icon: 'calendar', space: 'stays' },
+  { key: 'protect', label: 'Buy with IsokoX Protect', icon: 'shield', space: 'market' },
+  { key: 'auction', label: 'Auction', icon: 'gavel', space: 'market' },
+  { key: 'order', label: 'Order', icon: 'bag', space: 'market' },
+  { key: 'contact', label: 'Contact the seller', icon: 'chat', space: 'both' },
+] as const;
+export type HowGet = (typeof HOW_GET)[number]['key'];
+export const isHowGet = (v: unknown): v is HowGet => HOW_GET.some((h) => h.key === v);
 
 /**
  * Business tools: what businesses in a top category can do, set per category in Admin → Categories ("Business tools").

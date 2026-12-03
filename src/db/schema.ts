@@ -29,7 +29,7 @@ export const categories = sqliteTable('categories', {
   condition: integer('condition', { mode: 'boolean' }).notNull().default(false), // new / used / refurbished applies
   prefix: text('prefix').notNull().default('X'), // listing reference prefix
   tools: text('tools').notNull().default('auctions'), // business tools: comma list of BUSINESS_TOOLS keys (config)
-  space: text('space').notNull().default('shop'), // top-level tab it belongs to: stays | rentbuy | shop (see SPACES in config)
+  space: text('space').notNull().default('shop'), // door it belongs to: market | stays (SPACES in config). The column default is the pre-2026-12 'shop'; loadCatalog reads any unknown value as market
   createdAt: created(),
 }, (t) => [index('cat_parent').on(t.parentId, t.position)]);
 

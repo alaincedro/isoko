@@ -141,7 +141,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             {trips.length === 0 ? <div className="card p-8 md:p-12 max-w-[760px]"><Icon name="suitcase" size={40} sw={1.4} />
               <div className="text-xl font-semibold mt-4">No trips booked… yet</div>
               <p className="text-body text-mute mt-2 mb-6 leading-relaxed">Find a hotel room or a home by the night, pick your dates and book with IsokoX Protect: your money is held until you check in.</p>
-              <Link href="/search?space=stays" className="btn btn-dark">Find a stay</Link></div>
+              <Link href="/stays" className="btn btn-dark">Find a stay</Link></div>
               : <BookingList rows={trips} titles={titles} as="guest" toReview={toReview} />}</>)}
 
           {tab === 'reservations' && (<><h1 className="text-title font-bold tracking-tight mt-1 mb-2">Reservations</h1>

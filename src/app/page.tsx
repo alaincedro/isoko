@@ -1,103 +1,112 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { cookies } from 'next/headers';
-import { and, desc, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, desc, eq, ne } from 'drizzle-orm';
 import { Shell } from '@/components/Chrome';
-import { CategorySections, HitRow, SpaceSearch } from '@/components/Browse';
+import { HitCard, PER_ROW, ROW_ITEM, SearchPill, hitKey } from '@/components/Browse';
+import { Carousel } from '@/components/Carousel';
+import { HitThumb, hasPhoto } from '@/components/Landing';
 import { Icon } from '@/components/Icon';
 import { RecentlyViewed } from '@/components/RecentlyViewed';
-import { ListingCard } from '@/components/ListingCard';
+import { Photo } from '@/components/ListingCard';
 import { db, schema } from '@/lib/db';
 import { getUser } from '@/lib/session';
 import { getFavIds } from '@/lib/queries';
-import { liveCond, type SearchParams } from '@/lib/listings';
+import { searchAll, type Hit } from '@/lib/search';
 import { loadCatalog, spaceCats } from '@/lib/catalog';
-import { SPACES, protectMode } from '@/lib/config';
-import { getT } from '@/lib/i18n';
+import { DESTINATIONS, LISTING_STATUS, SPACES, protectMode, type Space } from '@/lib/config';
+import { lastDoor } from '@/lib/space';
+import { cardBiz } from '@/components/ProductCard';
+import { rwf } from '@/lib/util';
 
 /**
- * Home page, organised like Amazon, eBay and Jiji: a short banner with the promises, popular categories, your rows,
- * deals and auctions, then one section per space (Stays with its dates search, Rent & buy, Shop), then the request
- * banner. The search box is in the header, as on every page. Any search or filter goes to /search.
+ * Home: a slim hallway (Trade Me). One search box, the two doors (Market and Stays), and a personal strip (recently
+ * viewed, saved, your listings). Browsing happens behind the doors, on /market and /stays. The visitor's last door
+ * (cookie) is shown first.
  */
 export const dynamic = 'force-dynamic';
-export default async function Home({ searchParams }: { searchParams: Promise<SearchParams> }) {
+export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
   const params = Object.entries(sp).filter(([, v]) => typeof v === 'string' && v) as [string, string][];
-  if (params.length) redirect('/search?' + new URLSearchParams(params).toString()); // old links like /?space=stays
+  // Old links: /?space=stays opens that door; anything else is a search.
+  if (params.length === 1 && params[0][0] === 'space') { const d = SPACES.find((s) => s.key === params[0][1]); if (d) redirect(d.href); }
+  if (params.length) redirect('/search?' + new URLSearchParams(params).toString());
   await loadCatalog();
-  const { t } = await getT();
-
-  // "Inspired by your browsing" (Amazon): popular live listings in the categories this visitor viewed, minus what they saw.
   const user = await getUser();
-  const viewer = user?.id ?? (await cookies()).get('isoko_vid')?.value;
-  const seen = viewer ? await db.select({ id: schema.listingViews.listingId, cat: schema.listings.category }).from(schema.listingViews).innerJoin(schema.listings, eq(schema.listings.id, schema.listingViews.listingId)).where(eq(schema.listingViews.viewer, viewer)).orderBy(desc(schema.listingViews.createdAt)).limit(50) : [];
-  const cats = [...new Set(seen.map((x) => x.cat))];
-  const inspired = cats.length ? await db.query.listings.findMany({ where: and(liveCond(), inArray(schema.listings.category, cats), notInArray(schema.listings.id, seen.map((x) => x.id))), with: { photos: { limit: 1 } }, orderBy: [desc(schema.listings.views)], limit: 8 }) : [];
-  const favs = inspired.length ? await getFavIds(user?.id) : new Set<string>();
+  const last = await lastDoor();
+  const doors = [...SPACES].sort((a, b) => Number(b.key === last) - Number(a.key === last));
+  const [market, stays] = await Promise.all([searchAll({ space: 'market' }), searchAll({ space: 'stays' })]);
+  // Door pictures: up to three items with real photos (looking a few pages deep), else the tinted placeholders.
+  const pictures = async (space: Space, first: Awaited<ReturnType<typeof searchAll>>) => {
+    const out = first.items.filter(hasPhoto);
+    for (let page = 2; out.length < 3 && page <= Math.min(first.pages, 4); page++) out.push(...(await searchAll({ space, page: String(page) })).items.filter(hasPhoto));
+    return [...out, ...first.items.filter((h) => !hasPhoto(h))].slice(0, 3);
+  };
+  const [marketPics, staysPics] = await Promise.all([pictures('market', market), pictures('stays', stays)]);
+  const info: Record<Space, { total: number; items: Hit[]; noun: string; links: [string, string][] }> = {
+    market: { total: market.total, items: marketPics, noun: 'listings and products', links: spaceCats('market').slice(0, 5).map((c) => [c.name, `/search?space=market&category=${c.slug}`]) },
+    stays: { total: stays.total, items: staysPics, noun: 'places to stay', links: DESTINATIONS.slice(0, 4).map((d) => [d.label, `/search?space=stays&dest=${d.key}`]) },
+  };
 
-  const promises: [string, string][] = [['shield', 'Listings and stores checked by our team'], ['chat', 'Deal directly, no commission for buyers'], protectMode() !== 'off' ? ['wallet', 'Payments held until handover'] : ['pin', 'Local help, Monday to Saturday']];
-  // Popular categories (eBay): the first ones of each space in admin order, then "All categories".
-  const popular = [...spaceCats('stays').slice(0, 1), ...spaceCats('rentbuy').slice(0, 4), ...spaceCats('shop').slice(0, 6)];
-  const H2 = 'section-title';
+  // Personal strip: saved items and the visitor's own listings (recently viewed is read in the browser).
+  const customer = user && user.role !== 'STAFF' ? user : null;
+  const [favL, favP, mine, favIds] = customer ? await Promise.all([
+    db.query.favorites.findMany({ where: eq(schema.favorites.userId, customer.id), with: { listing: { with: { photos: { limit: 1 } } } }, orderBy: desc(schema.favorites.createdAt), limit: PER_ROW }),
+    db.select({ p: schema.products, b: schema.businesses }).from(schema.productFavorites).innerJoin(schema.products, eq(schema.products.id, schema.productFavorites.productId)).innerJoin(schema.businesses, eq(schema.businesses.id, schema.products.businessId)).where(eq(schema.productFavorites.userId, customer.id)).orderBy(desc(schema.productFavorites.createdAt)).limit(PER_ROW),
+    db.query.listings.findMany({ where: and(eq(schema.listings.ownerId, customer.id), ne(schema.listings.status, 'REMOVED')), with: { photos: { limit: 1 } }, orderBy: desc(schema.listings.createdAt), limit: PER_ROW }),
+    getFavIds(customer.id),
+  ]) : [[], [], [], new Set<string>()];
+  const saved: Hit[] = [
+    ...favL.filter((f) => f.listing && f.listing.status === 'LIVE').map((f) => ({ kind: 'listing' as const, l: f.listing!, at: 0, boost: 0, price: f.listing!.price })),
+    ...favP.filter((r) => r.p.status === 'LIVE').map((r) => ({ kind: 'product' as const, p: r.p, biz: cardBiz(r.b), at: 0, boost: 0, price: r.p.price })),
+  ].slice(0, PER_ROW);
   const wrap = 'max-w-[1440px] mx-auto px-4 md:px-10';
+  const promises: [string, string][] = [['shield', 'Checked by our team'], ['chat', 'Deal directly, no commission for buyers'], protectMode() !== 'off' ? ['wallet', 'Payments held until handover'] : ['pin', 'Local help, Monday to Saturday']];
 
   return (
-    <Shell><main>
-      {/* Signature band (BRAND.md → colour proportions): deep green carries the brand, mint is the 10% accent. */}
-      <section aria-labelledby="hero" className="relative overflow-hidden bg-primary-deep text-white">
-        <div aria-hidden="true" className="absolute -right-32 -top-40 w-[560px] h-[560px] rounded-full bg-primary/30 blur-3xl" />
+    <Shell search={false} doors={false}><main>
+      <section aria-labelledby="hero" className="relative bg-primary-deep text-white">
+        <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none"><div className="absolute -right-32 -top-40 w-[560px] h-[560px] rounded-full bg-primary/30 blur-3xl" /></div>
         <div className={wrap + ' relative py-10 md:py-16 flex flex-col gap-6'}>
-          <h1 id="hero" className="display max-w-[820px]">Buy, sell and rent <span className="text-primary">across Rwanda.</span></h1>
+          <h1 id="hero" className="display max-w-[900px]">Buy, sell, rent and stay <span className="text-primary">across Rwanda.</span></h1>
+          <div className="text-ink max-w-[720px]"><SearchPill sp={{}} /></div>
           <ul className="flex flex-wrap gap-x-6 gap-y-2 text-body font-medium text-white/90">
             {promises.map(([i, l]) => <li key={l} className="flex items-center gap-2"><Icon name={i} size={18} sw={2} className="text-primary" />{l}</li>)}
           </ul>
         </div>
       </section>
 
-      <section aria-labelledby="popular" className={wrap + ' pt-10'}>
-        <div className="flex items-baseline justify-between gap-3 mb-4"><h2 id="popular" className={H2}>Popular categories</h2><Link href="/categories" className="hidden md:inline text-sm font-semibold underline whitespace-nowrap">All categories</Link></div>
-        <div className="-mx-4 px-4 md:mx-0 md:px-0 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {popular.map((c) => (
-            <Link key={c.slug} href={`/search?space=${c.space}&category=${c.slug}`} className="shrink-0 w-[84px] md:w-[104px] flex flex-col items-center gap-2 rounded-2xl px-2 py-3 no-underline text-center hover:bg-surface-muted transition-colors group">
-              <span className="w-14 h-14 rounded-full bg-surface-muted grid place-items-center group-hover:bg-primary-soft group-hover:text-primary-deep transition-colors"><Icon name={c.icon} size={24} /></span>
-              <span className="text-small font-medium leading-tight">{c.name}</span>
-            </Link>))}
-        </div>
-      </section>
-
-      <RecentlyViewed />
-      {inspired.length > 0 && <section aria-labelledby="inspired" className={wrap + ' pt-10'}>
-        <h2 id="inspired" className={H2 + ' mb-4'}>Inspired by your browsing</h2>
-        <div className="-mx-4 px-4 md:mx-0 md:px-0 grid grid-flow-col auto-cols-[160px] md:auto-cols-[200px] gap-4 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{inspired.map((x) => <div key={x.id} className="snap-start"><ListingCard l={x} fav={favs.has(x.id)} compact /></div>)}</div>
-      </section>}
-
-      <div className={wrap + ' pt-10 flex flex-col gap-14'}>
-        <div className="flex flex-col gap-10">
-          <HitRow id="deals" title="Deals" icon="zap" sub="Urgent sales and quick deals, for a limited time." href="/search?tag=deals" sp={{ tag: 'deals' }} />
-          <HitRow id="ending" title={t('liveAuctions')} icon="gavel" sub={<>Bid now. Closing soonest first, or <Link href="/post?format=auction" className="underline font-medium text-ink">start your own</Link>.</>} href="/search?format=auction&sort=ending" sp={{ format: 'auction', sort: 'ending' }} />
-        </div>
-        {SPACES.map((s) => (
-          <section key={s.key} aria-labelledby={`space-${s.key}`} className="flex flex-col gap-8 border-t border-line pt-10">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div><h2 id={`space-${s.key}`} className="section-title md:text-title flex items-center gap-3"><Icon name={s.icon} size={28} className="text-primary-deep" />{s.label}</h2><p className="text-body text-mute mt-1">{s.blurb}</p></div>
-              <Link href={`/search?space=${s.key}`} className="text-sm font-semibold underline whitespace-nowrap">See everything in {s.label}</Link>
+      <section aria-label="Market and Stays" className={wrap + ' pt-8 md:pt-10 grid md:grid-cols-2 gap-4 md:gap-6'}>
+        {doors.map((d) => { const x = info[d.key]; const thumbs = x.items; return (
+          <article key={d.key} className="card p-5 md:p-7 flex flex-col gap-5">
+            {thumbs.length > 0 && <div aria-hidden="true" className="grid grid-cols-3 gap-2">{thumbs.map((h) => <span key={hitKey(h)} className="aspect-[4/3] rounded-xl overflow-hidden block"><HitThumb h={h} /></span>)}</div>}
+            <div>
+              {d.key === last && <div className="eyebrow mb-1.5">Last visited</div>}
+              <h2 className="section-title"><Link href={d.href} className="no-underline hover:underline flex items-center gap-2.5"><Icon name={d.icon} size={26} className="text-primary-deep" />{d.label}<Icon name="chevR" size={18} sw={2.4} /></Link></h2>
+              <p className="text-body text-ink-soft mt-1">{d.blurb}. <span className="text-mute">{x.total.toLocaleString('en-US')} {x.noun}.</span></p>
             </div>
-            {s.key === 'stays' && <div className="[&>*]:mx-0"><SpaceSearch sp={{}} space="stays" /></div>}
-            <CategorySections space={s.key} auctions={false} />
-          </section>))}
-      </div>
-
-      <section aria-labelledby="request" className={wrap + ' pt-16'}>
-        <div className="relative overflow-hidden rounded-3xl bg-ink text-white px-7 py-10 md:px-14 md:py-14 flex flex-wrap items-center justify-between gap-8">
-          <div aria-hidden="true" className="absolute -right-24 -top-24 w-[420px] h-[420px] rounded-full bg-primary/25 blur-3xl" />
-          <div className="relative flex flex-col gap-3 max-w-[620px]">
-            <h2 id="request" className="text-[28px] md:text-[40px] font-bold leading-[1.05]">Can’t find it? <span className="text-white/70">Tell us what you need.</span></h2>
-            <p className="text-subhead leading-relaxed text-white/80">A place to stay for a group, a house, a plot, a car or a product in bulk: say where, when and your budget. We search our network and call you back within 24 hours.</p>
-          </div>
-          <Link href="/request" className="relative btn btn-primary px-8 min-h-[56px] text-base">{t('request')}</Link>
-        </div>
+            <ul aria-label={d.key === 'stays' ? 'Popular destinations' : 'Popular categories'} className="flex flex-wrap gap-2 mt-auto">{x.links.map(([l, h]) => (
+              <li key={h}><Link href={h} className="inline-flex items-center rounded-full border border-line px-4 min-h-[40px] text-sm font-medium no-underline hover:border-ink">{l}</Link></li>))}</ul>
+          </article>); })}
       </section>
+
+      <div className={wrap + ' pt-12 flex flex-col gap-12'}>
+        <RecentlyViewed />
+        {saved.length > 0 && <section aria-labelledby="saved">
+          <div className="flex items-baseline justify-between gap-3 mb-4 md:pr-[88px]"><h2 id="saved" className="section-title">Saved</h2><Link href="/account?tab=favorites" className="text-sm font-semibold underline whitespace-nowrap min-h-[44px] flex items-center">See all saved</Link></div>
+          <Carousel label="Saved">{saved.map((h) => <div key={hitKey(h)} role="listitem" className={ROW_ITEM}><HitCard h={h} favs={favIds} compact /></div>)}</Carousel>
+        </section>}
+        {mine.length > 0 && <section aria-labelledby="mine">
+          <div className="flex items-baseline justify-between gap-3 mb-4 md:pr-[88px]"><h2 id="mine" className="section-title">Your listings</h2><Link href="/account?mode=hosting&tab=listings" className="text-sm font-semibold underline whitespace-nowrap min-h-[44px] flex items-center">Manage your listings</Link></div>
+          <Carousel label="Your listings">{mine.map((l) => (
+            <div key={l.id} role="listitem" className={ROW_ITEM}>
+              <Link href={`/account/listings/${l.ref}`} className="flex flex-col gap-2 no-underline group">
+                <span className="aspect-[20/19] rounded-[20px] overflow-hidden block"><Photo l={l} size={40} className="transition duration-300 group-hover:scale-[1.03]" /></span>
+                <span className="text-small leading-4 font-semibold line-clamp-2 group-hover:underline">{l.title}</span>
+                <span className="flex flex-wrap items-center gap-1.5 text-xs text-mute">{rwf(l.price)}<span className={`chip chip-${LISTING_STATUS[l.status]?.tone ?? 'neutral'}`}>{LISTING_STATUS[l.status]?.label ?? l.status}</span></span>
+              </Link></div>))}
+          </Carousel>
+        </section>}
+      </div>
     </main></Shell>
   );
 }

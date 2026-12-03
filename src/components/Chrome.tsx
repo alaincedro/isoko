@@ -4,11 +4,12 @@ import { getUser } from '@/lib/session';
 import { getT } from '@/lib/i18n';
 import { Icon } from './Icon';
 import { logoutAction, setLang } from '@/app/login/actions';
-import { DEFAULT_SPACE, SPACES, type Space } from '@/lib/config';
+import { type Space } from '@/lib/config';
 import { SearchPill } from './Browse';
 import type { SearchParams } from '@/lib/listings';
-import { clientCats, loadCatalog } from '@/lib/catalog';
-import { CategoryMenu } from './CategoryMenu';
+import { loadCatalog } from '@/lib/catalog';
+import { doorMenus } from '@/lib/doors';
+import { DoorTabs } from './CategoryMenu';
 import { HeaderMenu } from './HeaderMenu';
 import { BottomNav } from './BottomNav';
 import { Suspense } from 'react';
@@ -35,20 +36,6 @@ export function Logo({ size = 26, light = false }: { size?: number; light?: bool
   );
 }
 
-const spaceHref = (k: string) => `/search?space=${k}`;
-
-/** Stays · Rent & buy · Shop as one segmented control: the three spaces read as modes of one marketplace. */
-function SpaceTabs({ active, className = '' }: { active?: Space; className?: string }) {
-  return (
-    <nav aria-label="Browse" className={'bg-surface-muted rounded-full p-1 ' + className}>
-      {SPACES.map((s) => { const on = s.key === active; return (
-        <Link key={s.key} href={spaceHref(s.key)} aria-current={on ? 'page' : undefined}
-          className={'flex items-center justify-center gap-2 min-h-[40px] px-3 md:px-5 rounded-full no-underline text-[14px] md:text-body whitespace-nowrap transition-all ' + (on ? 'bg-surface text-ink font-semibold shadow-pill' : 'text-mute font-medium hover:text-ink')}>
-          <Icon name={s.icon} size={18} sw={on ? 2 : 1.7} />{s.label}</Link>); })}
-    </nav>
-  );
-}
-
 /** `className` hides an item at the widths where the header or the phone tab bar already shows it (no duplicates). */
 function MenuLink({ href, icon, children, strong, badge, className = '' }: { href: string; icon: string; children: React.ReactNode; strong?: boolean; badge?: number; className?: string }) {
   return (
@@ -61,25 +48,25 @@ const Group = ({ title, children, className = '' }: { title: string; children: R
   <div className={'py-1.5 border-t border-line first:border-t-0 ' + className}><div className="eyebrow px-5 pt-2 pb-1.5">{title}</div>{children}</div>);
 
 /**
- * One header, identical on every page (Amazon, eBay, Alibaba; WCAG 3.2.3 consistent navigation): logo, the search box
- * (prefilled on results pages), Sell, Saved and Inbox, language, menu; then the space tabs and shortcuts. Phones get the
- * search box on its own row.
+ * One header, identical on every page (Trade Me, Amazon, eBay; WCAG 3.2.3 consistent navigation): logo, one search box
+ * (prefilled on results pages; it finds the right door itself), Sell or host, Saved and Inbox, language, menu; then the
+ * Market and Stays tabs with their mega menus, and shortcuts. Phones get the search box and the tabs on their own rows.
  */
-export async function Header({ space, query }: { active?: string; space?: Space; query?: SearchParams }) {
+export async function Header({ space, query, search = true, doors = true }: { active?: string; space?: Space; query?: SearchParams; search?: boolean; doors?: boolean }) {
   await loadCatalog();
   const user = await getUser();
   const { t, l } = await getT();
   const unread = user && user.role !== 'STAFF' ? await unreadCount(user.id) : 0;
-  // Only browsing pages (home, search, an item, a store) highlight a space; account, posting, help… highlight none.
+  // Only browsing pages (the two landing pages, search, an item, a store) highlight a door; home, account, posting… none.
   const tab = space;
-  const postLabel = t(tab === 'stays' ? 'postStays' : tab === 'shop' ? 'postShop' : 'post');
+  const menus = doorMenus();
   return (
     <header className="md:sticky md:top-0 z-40 bg-surface/90 backdrop-blur-xl backdrop-saturate-150 border-b border-line">
       <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 px-4 md:px-10 h-16 md:h-[76px]">
         <div className="shrink-0"><Logo /></div>
-        <div className="hidden md:flex flex-1 justify-center min-w-0"><SearchPill sp={query ?? {}} space={tab === 'stays' ? undefined : tab} /></div>
+        <div className="hidden md:flex flex-1 justify-center min-w-0">{search && <SearchPill sp={query ?? {}} />}</div>
         <div className="flex items-center justify-end gap-1.5 shrink-0">
-          <Link href="/post" className="hidden md:flex items-center gap-1.5 text-body font-semibold px-4 min-h-[44px] rounded-full hover:bg-surface-muted no-underline whitespace-nowrap"><Icon name="plus" size={16} sw={2.2} /><span className="xl:hidden">{tab === 'stays' ? 'Host' : 'Sell'}</span><span className="hidden xl:inline">{postLabel}</span></Link>
+          <Link href="/post" className="hidden md:flex items-center gap-1.5 text-body font-semibold px-4 min-h-[44px] rounded-full hover:bg-surface-muted no-underline whitespace-nowrap"><Icon name="plus" size={16} sw={2.2} />{t('post')}</Link>
           {user && <>
             <Link href="/account?tab=favorites" aria-label="Saved" title="Saved" className="hidden lg:grid place-items-center w-11 h-11 rounded-full hover:bg-surface-muted"><Icon name="heart" size={20} /></Link>
             <Link href="/messages" aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox" className="hidden lg:grid relative place-items-center w-11 h-11 rounded-full hover:bg-surface-muted"><Icon name="chat" size={20} />{unread > 0 && <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-white" />}</Link>
@@ -104,11 +91,10 @@ export async function Header({ space, query }: { active?: string; space?: Space;
                 <MenuLink href="/account?mode=hosting&tab=business" icon="building">My business store</MenuLink>
                 {user.agent?.status === 'APPROVED' ? <MenuLink href="/agent" icon="users">Agent dashboard</MenuLink> : <MenuLink href="/agents" icon="users">Become an agent</MenuLink>}
               </Group>
-              <Group title="Discover" className="xl:hidden">
-                <MenuLink href="/categories" icon="grid" className="md:hidden">All categories</MenuLink>
-                <MenuLink href="/search?tag=deals" icon="zap" className="xl:hidden">Deals</MenuLink>
-                <MenuLink href="/search?format=auction&sort=ending" icon="gavel" className="lg:hidden">{t('liveAuctions')}</MenuLink>
-                <MenuLink href="/businesses" icon="shop" className="lg:hidden">{t('businesses')}</MenuLink>
+              <Group title="Discover">
+                <MenuLink href="/search?space=market&tag=deals" icon="zap">Deals</MenuLink>
+                <MenuLink href="/search?space=market&get=auction&sort=ending" icon="gavel">{t('liveAuctions')}</MenuLink>
+                <MenuLink href="/businesses" icon="building" className="lg:hidden">{t('businesses')}</MenuLink>
                 <MenuLink href="/request" icon="send" className="lg:hidden">{t('request')}</MenuLink>
               </Group>
               <Group title="Account">
@@ -119,11 +105,10 @@ export async function Header({ space, query }: { active?: string; space?: Space;
               </Group>
             </>) : (<>
               <div className="px-4 pt-2 pb-3"><Link href="/login" className="btn btn-primary w-full">{t('login')}</Link></div>
-              <Group title="Discover" className="xl:hidden">
-                <MenuLink href="/categories" icon="grid" className="md:hidden">All categories</MenuLink>
-                <MenuLink href="/search?tag=deals" icon="zap" className="xl:hidden">Deals</MenuLink>
-                <MenuLink href="/search?format=auction&sort=ending" icon="gavel" className="lg:hidden">{t('liveAuctions')}</MenuLink>
-                <MenuLink href="/businesses" icon="shop" className="lg:hidden">{t('businesses')}</MenuLink>
+              <Group title="Discover">
+                <MenuLink href="/search?space=market&tag=deals" icon="zap">Deals</MenuLink>
+                <MenuLink href="/search?space=market&get=auction&sort=ending" icon="gavel">{t('liveAuctions')}</MenuLink>
+                <MenuLink href="/businesses" icon="building" className="lg:hidden">{t('businesses')}</MenuLink>
                 <MenuLink href="/request" icon="send" className="lg:hidden">{t('request')}</MenuLink>
               </Group>
               <Group title="Earn with IsokoX">
@@ -137,15 +122,14 @@ export async function Header({ space, query }: { active?: string; space?: Space;
           </HeaderMenu>
         </div>
       </div>
-      <div className="relative hidden md:flex max-w-[1440px] mx-auto px-10 pb-3 items-center justify-between gap-4">
-        <SpaceTabs active={tab} className="flex" />
+      {doors && <div className="relative hidden md:flex max-w-[1440px] mx-auto px-10 pb-3 items-center justify-between gap-4">
+        <Suspense><DoorTabs {...menus} active={tab} extras={[{ href: '/search?space=market&tag=deals', label: 'Deals', icon: 'zap' }, { href: '/search?space=market&get=auction&sort=ending', label: t('liveAuctions'), icon: 'gavel' }]} /></Suspense>
         <nav aria-label="Shortcuts" className="flex items-center gap-0.5 text-[14px] font-medium">
-          <Suspense><CategoryMenu initial={tab ?? DEFAULT_SPACE} spaces={SPACES.map(({ key, label, icon, blurb }) => ({ key, label, icon, blurb }))} cats={clientCats().map(({ slug, space, name, icon, subs }) => ({ slug, space, name, icon, subs }))} /></Suspense>
-          {([['/search?tag=deals', 'zap', 'Deals'], ['/search?format=auction&sort=ending', 'gavel', t('liveAuctions')], ['/request', 'send', t('request')], ['/businesses', 'shop', t('businesses')]] as const).map(([h, i, label], n) => (
-            <Link key={h} href={h} className={(n === 0 ? 'hidden xl:flex' : 'hidden lg:flex') + ' items-center gap-1.5 px-3 min-h-[40px] rounded-full text-mute hover:text-ink hover:bg-surface-muted no-underline whitespace-nowrap'}><Icon name={i} size={16} />{label}</Link>))}
+          {([['/request', 'send', t('request')], ['/businesses', 'building', t('businesses')]] as const).map(([h, i, label]) => (
+            <Link key={h} href={h} className={'hidden lg:flex items-center gap-1.5 px-3 min-h-[40px] rounded-full text-mute hover:text-ink hover:bg-surface-muted no-underline whitespace-nowrap'}><Icon name={i} size={16} />{label}</Link>))}
         </nav>
-      </div>
-      <div className="md:hidden px-4 pb-3 flex flex-col gap-3"><SearchPill sp={query ?? {}} space={tab === 'stays' ? undefined : tab} /><SpaceTabs active={tab} className="grid grid-cols-3" /></div>
+      </div>}
+      {(search || doors) && <div className="md:hidden px-4 pb-3 flex flex-col gap-3">{search && <SearchPill sp={query ?? {}} />}{doors && <Suspense><DoorTabs {...menus} active={tab} menus={false} /></Suspense>}</div>}
     </header>
   );
 }
@@ -182,7 +166,8 @@ export function Footer() {
  * /admin, except the case pages the console links to (`staffView`: a listing, product, store, auction, protected
  * payment or booking), which they see read-only under a slim staff bar.
  */
-export async function Shell({ children, active, space, query, staffView }: { children: React.ReactNode; active?: string; space?: Space; query?: SearchParams; staffView?: boolean }) {
+/** `search={false}`: the page has its own big search box (home, Market, Stays), so the header doesn't repeat it. `doors={false}`: the page is the two doors (home). */
+export async function Shell({ children, active, space, query, staffView, search, doors }: { children: React.ReactNode; active?: string; space?: Space; query?: SearchParams; staffView?: boolean; search?: boolean; doors?: boolean }) {
   const user = await getUser();
   if (user?.role === 'STAFF') {
     if (!staffView) redirect('/admin');
@@ -191,8 +176,8 @@ export async function Shell({ children, active, space, query, staffView }: { chi
   const unread = user ? await unreadCount(user.id) : 0;
   // Skip link (WCAG 2.4.1): keyboard and screen-reader users jump past the header to the page.
   return (<>
-    <Header active={active} space={space} query={query} /><div id="content" tabIndex={-1} className="outline-none">{children}</div><Footer />
-    <Suspense><BottomNav signedIn={!!user} unread={unread} sellLabel={space === 'stays' ? 'Host' : 'Sell'} /></Suspense></>);
+    <Header active={active} space={space} query={query} search={search} doors={doors} /><div id="content" tabIndex={-1} className="outline-none">{children}</div><Footer />
+    <Suspense><BottomNav signedIn={!!user} unread={unread} sellLabel="Sell or host" /></Suspense></>);
 }
 function StaffBar() {
   return (

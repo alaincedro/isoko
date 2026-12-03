@@ -9,8 +9,10 @@ import { db, schema } from '@/lib/db';
 import { Shell } from '@/components/Chrome';
 import { Icon } from '@/components/Icon';
 import { ProductCard, ProductThumb, cardBiz, moqLabel } from '@/components/ProductCard';
+import { thumbUrl } from '@/components/ListingCard';
 import { getUser } from '@/lib/session';
 import { initials, liveProductCond, productPhotos, productSpecs } from '@/lib/business';
+import { TrackView } from '@/components/RecentlyViewed';
 import { STOCK_LABEL } from '@/lib/config';
 import { catLabel, hasTool, loadCatalog, spaceOf } from '@/lib/catalog';
 import { foodOf, openState } from '@/lib/food';
@@ -123,6 +125,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
           <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-x-4 gap-y-7">{more.map((x) => <ProductCard key={x.id} p={x} biz={cardBiz(b)} fav={!!favs?.has(x.id)} />)}</div></section>}
         {similar.length > 0 && <section className="pt-12"><h2 className="text-heading font-semibold tracking-tight mb-5">Similar from other businesses</h2>
           <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-x-4 gap-y-7">{similar.map(({ business, ...x }) => <ProductCard key={x.id} p={x} biz={cardBiz(business)} fav={!!favs?.has(x.id)} />)}</div></section>}
+      {isPublic && <TrackView item={{ href: `/b/${b.slug}/p/${p.ref}`, title: p.title, img: photos[0] ? thumbUrl(photos[0]) : null, price: rwf(p.price), place: b.district, door: tabOf === 'stays' ? 'stays' : 'market' }} />}
       </main>
     </Shell>
   );

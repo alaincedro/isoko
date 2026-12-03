@@ -17,14 +17,14 @@ const ERR: Record<string, string> = {
   builtin: 'Homes, Land, Vehicles, Electronics and Furniture have special fields in the posting form and can be hidden, not deleted.',
 };
 
-/** Which top tab (Stays / Rent & buy / Shop) shows the category. Allowed on built-in types too. */
+/** Which door (Market / Stays) shows the category. Allowed on built-in types too. */
 function SpacePick({ c }: { c?: Cat }) {
   return (
     <fieldset><legend className="lbl">Shown under</legend>
       <div className="flex flex-wrap gap-2">{SPACES.map((s) => (
         <label key={s.key} className="cursor-pointer rounded-full border border-line px-4 min-h-[40px] inline-flex items-center gap-2 text-sm font-semibold has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:border-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2">
-          <input type="radio" name="space" value={s.key} defaultChecked={(c?.space ?? 'shop') === s.key} className="sr-only" /><Icon name={s.icon} size={16} />{s.label}</label>))}</div>
-      <p className="text-xs text-mute mt-1.5">The tab whose category bar, home page and menu list it. Search across all tabs still finds it.</p>
+          <input type="radio" name="space" value={s.key} defaultChecked={(c?.space ?? 'market') === s.key} className="sr-only" /><Icon name={s.icon} size={16} />{s.label}</label>))}</div>
+      <p className="text-xs text-mute mt-1.5">The door whose page, menu and category bar list it. Search finds it from either door and offers the other door when it has matches.</p>
     </fieldset>);
 }
 
@@ -35,7 +35,7 @@ function Rules({ c }: { c?: Cat }) {
     <label className={'flex items-start gap-2.5 text-sm ' + (lock ? 'opacity-60' : 'cursor-pointer')}><input type="checkbox" name={name} defaultChecked={on} disabled={lock} className="mt-0.5 w-[18px] h-[18px] accent-ink" /><span><span className="font-medium">{label}</span><span className="block text-xs text-mute">{hint}</span></span></label>);
   return (
     <div className="grid sm:grid-cols-2 gap-3">
-      {box('allowListings', 'Private ads allowed', c?.allowListings ?? false, 'People can list here from "Sell or Rent on IsokoX". Businesses can always list products.')}
+      {box('allowListings', 'Private ads allowed', c?.allowListings ?? false, 'People can list here from "Sell or host". Businesses can always list products.')}
       <div className="flex gap-4 items-start">{box('mode_sale', 'For sale', c ? c.modes.includes('sale') : true, '')}{box('mode_rent', 'For rent', c ? c.modes.includes('rent') : false, '')}</div>
       {box('needsVisit', 'Verification visit', c?.needsVisit ?? false, 'Private ads need a visit before going live.')}
       {box('condition', 'Condition applies', c?.condition ?? false, 'Shows New / Used / Refurbished.')}

@@ -2,7 +2,8 @@ import { and, eq, gte, inArray, like, lte, or, type SQL } from 'drizzle-orm';
 import { db, schema } from './db';
 import { isPromoted, searchListings, type ListingWithPhotos, type SearchParams } from './listings';
 import { liveProductCond, productSpecs, publicBizCond } from './business';
-import { RENT_UNITS, isSpace } from './config';
+import { RENT_UNITS, destBy, isHowGet, isSpace } from './config';
+import { howOf } from './how';
 import { availableForStay, isStayItem, parseStay } from './stays';
 import { activeCats, catBySlug, catLabel, hasTool, loadCatalog, tabCats } from './catalog';
 import { indexDoc, parseQuery, scoreDoc, type ParsedQuery } from './searchText';
@@ -36,15 +37,21 @@ export async function searchAll(input: SearchParams) {
   // Free text is matched in code (searchText.ts): word by word, synonyms, typos. A district or "under 500k" typed in the
   // box becomes a filter unless the visitor already set one.
   const pq: ParsedQuery | null = input.q?.trim() ? parseQuery(input.q) : null;
-  const sp: SearchParams = pq ? { ...input, q: undefined, district: input.district || pq.district, max: input.max || (pq.max ? String(pq.max) : undefined) } : input;
+  const parsed: SearchParams = pq ? { ...input, q: undefined, district: input.district || pq.district, max: input.max || (pq.max ? String(pq.max) : undefined) } : input;
+  // How you get it: Auction reuses the buying-format filter (old ?format=auction links keep working).
+  const get = isHowGet(parsed.get) ? parsed.get : undefined;
+  const sp: SearchParams = get === 'auction' ? { ...parsed, format: 'auction' } : parsed;
+  const dest = destBy(sp.dest);
+  const inPlace = (district: string) => (!dest || (dest.districts as readonly string[]).includes(district));
   const cat = catBySlug(sp.category);
   // Hidden categories and sub-categories drop out of browsing everywhere.
   const visible = activeCats();
   const visibleSlugs = visible.map((c) => c.slug);
-  // ?space=: only that tab's categories (a category from another tab overrides it). Stays also keeps only stay-like items.
+  // ?space=: only that door's categories (a category from another door overrides it). Stays keeps only stays; Market
+  // leaves them out (a home let by the night is a stay, the same home let by the month is Market).
   const space = isSpace(sp.space) && (!cat || tabCats(sp.space).some((c) => c.slug === cat.slug)) ? sp.space : undefined;
   const scopeSlugs = space ? tabCats(space).map((c) => c.slug) : visibleSlugs;
-  const staysOnly = space === 'stays';
+  const staysOnly = space === 'stays', noStays = space === 'market';
   const hiddenSub = (sector: string, name: string) => !!visible.find((c) => c.slug === sector)?.subs.some((s) => s.name === name && !s.active);
   const min = parseInt(sp.min || '', 10), max = parseInt(sp.max || '', 10), beds = parseInt(sp.beds || '', 10);
   const foodFilter = sp.open === '1' || sp.delivery === '1' || sp.pickup === '1'; // restaurant filters: only menu businesses can match
@@ -57,7 +64,7 @@ export async function searchAll(input: SearchParams) {
   let listings: ListingWithPhotos[] = [];
   if (wantListings) {
     // Reuse the listing search (all its filters), unpaginated.
-    listings = (await searchListings({ ...sp, category: cat?.slug, sort: undefined, page: undefined }, { all: true })).items.filter((l) => scopeSlugs.includes(l.category) && (!staysOnly || isStayItem(l.category, l.priceUnit)));
+    listings = (await searchListings({ ...sp, category: cat?.slug, sort: undefined, page: undefined }, { all: true })).items.filter((l) => scopeSlugs.includes(l.category) && (!staysOnly || isStayItem(l.category, l.priceUnit)) && (!noStays || !isStayItem(l.category, l.priceUnit)) && inPlace(l.district));
     if (sp.condition) listings = listings.filter((l) => { const c = String(parseJson<Record<string, string>>(l.attrs, {}).condition ?? '').toLowerCase(); return sp.condition === 'new' ? c === 'new' : sp.condition === 'used' ? !!c && c !== 'new' : false; });
     if (sp.store) listings = listings.filter((l) => !!store && l.ownerId === store.ownerId);
     if (sp.seller === 'private' || sp.seller === 'business') {
@@ -76,7 +83,7 @@ export async function searchAll(input: SearchParams) {
       sp.condition ? eq(P.condition, sp.condition) : undefined, sp.stock === '1' ? eq(P.stock, 'in_stock') : undefined,
       sp.mode === 'rent' ? inArray(P.priceUnit, RENT_UNITS) : undefined];
     let rows = await db.select({ p: P, slug: B.slug, name: B.name, verified: B.verified, district: B.district, sector: B.sector, food: B.food }).from(P).innerJoin(B, eq(B.id, P.businessId)).where(and(...conds)).limit(500);
-    rows = rows.filter((r) => !hiddenSub(r.p.sector, r.p.category) && (!staysOnly || isStayItem(r.p.sector, r.p.priceUnit)));
+    rows = rows.filter((r) => !hiddenSub(r.p.sector, r.p.category) && (!staysOnly || isStayItem(r.p.sector, r.p.priceUnit)) && (!noStays || !isStayItem(r.p.sector, r.p.priceUnit)) && inPlace(r.district));
     if (sp.mode === 'sale') rows = rows.filter((r) => !RENT_UNITS.includes(r.p.priceUnit));
     if (Number.isFinite(beds)) rows = rows.filter((r) => Number(productSpecs(r.p).find(([k]) => /^bedrooms?$/i.test(k))?.[1]) >= beds);
     // Restaurants: open now, delivers (to the Where district when set), pickup. Cards show Open now / Closed.
@@ -112,6 +119,7 @@ export async function searchAll(input: SearchParams) {
     if (sp.format === 'bin' && !card.buyNow) return [];
     return [{ ...h, auction: card, price: card.price }];
   });
+  if (get) hits = hits.filter((h) => howOf(h.kind === 'listing' ? { kind: 'listing', category: h.l.category, priceUnit: h.l.priceUnit, auction: !!h.auction } : { kind: 'product', category: h.p.sector, priceUnit: h.p.priceUnit, auction: !!h.auction }) === get);
   const byPrice = (dir: 1 | -1) => (a: Hit, b: Hit) => (a.price ?? (dir === 1 ? 1e15 : -1)) * dir - (b.price ?? (dir === 1 ? 1e15 : -1)) * dir;
   // Interest per day live: contacts count five times a view, so what people act on rises, and new items aren't buried by old ones.
   const pop = (h: Hit) => (h.kind === 'listing' ? h.l.views + 5 * (h.l.calls + h.l.whatsapps) : h.p.views + 5 * h.p.enquiries) / (3 + (now - h.at) / 864e5);

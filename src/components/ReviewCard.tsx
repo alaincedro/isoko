@@ -16,7 +16,7 @@ export function ReviewCard({ r, author, replyAs, back, replyLabel = 'Response fr
         <span className="w-11 h-11 rounded-full bg-ink text-white grid place-items-center font-semibold shrink-0" aria-hidden>{name.replace('@', '')[0]?.toUpperCase()}</span>
         <div><div className="font-semibold">{name}</div><div className="text-sm text-mute">{month(r.publishedAt ?? r.createdAt)}</div></div>
       </div>
-      <div className="flex items-center gap-0.5" aria-label={`Rated ${r.rating} out of 5`}>{Array.from({ length: 5 }, (_, i) => <Star key={i} size={11} className={i < r.rating ? 'text-ink' : 'text-line-strong'} />)}</div>
+      <div role="img" className="flex items-center gap-0.5" aria-label={`Rated ${r.rating} out of 5`}>{Array.from({ length: 5 }, (_, i) => <Star key={i} size={11} className={i < r.rating ? 'text-ink' : 'text-line-strong'} />)}</div>
       <p className="text-body leading-relaxed whitespace-pre-line">{r.comment}</p>
       {r.response && <div className="ml-4 pl-4 border-l-2 border-line text-body"><div className="text-sm font-semibold">{replyLabel}</div><p className="text-ink-soft leading-relaxed mt-0.5 whitespace-pre-line">{r.response}</p></div>}
       {replyAs === r.subjectId && !r.response && r.status === 'PUBLISHED' && (

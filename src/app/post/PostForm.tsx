@@ -13,11 +13,14 @@ import { compressImage } from '@/lib/compress-image';
 const STEPS = ['Category', 'Details', 'Photos', 'Price & contact', 'Verification visit', 'Publish'];
 type A = Record<string, string>;
 
-export default function PostForm({ name, phone, cats, auction: startAuction = false, freeUntil = null }: { name: string; phone: string; cats: ClientCat[]; auction?: boolean; freeUntil?: string | null }) {
-  const [step, setStep] = useState(1);
-  const [cat, setCat] = useState<string>(cats[0]?.slug ?? 'home');
-  const [mode, setMode] = useState<'sale' | 'rent'>(startAuction ? 'sale' : 'rent');
-  const [f, setF] = useState({ title: '', description: '', district: 'Gasabo', sector: '', bedrooms: '', bathrooms: '', sizeSqm: '', price: '', priceUnit: 'month', maxGuests: '', minNights: '1', cancelPolicy: 'moderate', onRequest: false, contactName: name, contactPhone: phone, meetAt: '', visitDate: '', visitSlot: POLICY.visitSlots[0], premium: false, agree: false, format: startAuction ? 'auction' : 'fixed', aStart: '', aReserve: '', aBuyNow: '', aDays: String(AUCTION.defaultDays) });
+/** `initial`: the answer from "What are you listing?" (/post). When it also settles sale or rent (a stay), the form opens on the details. */
+export default function PostForm({ name, phone, cats, auction: startAuction = false, freeUntil = null, initial }: { name: string; phone: string; cats: ClientCat[]; auction?: boolean; freeUntil?: string | null; initial?: { category: string; mode?: 'sale' | 'rent'; unit?: string } }) {
+  const first = cats.find((x) => x.slug === initial?.category) ?? cats[0];
+  const startMode: 'sale' | 'rent' = startAuction ? 'sale' : initial?.mode ?? (first && !first.modes.includes('rent') ? 'sale' : 'rent');
+  const [step, setStep] = useState(initial?.mode ? 2 : 1);
+  const [cat, setCat] = useState<string>(first?.slug ?? 'home');
+  const [mode, setMode] = useState<'sale' | 'rent'>(startMode);
+  const [f, setF] = useState({ title: '', description: '', district: 'Gasabo', sector: '', bedrooms: '', bathrooms: '', sizeSqm: '', price: '', priceUnit: initial?.unit ?? (startMode === 'sale' ? 'once' : 'month'), maxGuests: '', minNights: '1', cancelPolicy: 'moderate', onRequest: false, contactName: name, contactPhone: phone, meetAt: '', visitDate: '', visitSlot: POLICY.visitSlots[0], premium: false, agree: false, format: startAuction ? 'auction' : 'fixed', aStart: '', aReserve: '', aBuyNow: '', aDays: String(AUCTION.defaultDays) });
   const [attrs, setAttrs] = useState<A>({});
   const [photos, setPhotos] = useState<string[]>([]);
   const [err, setErr] = useState(''); const [upErr, setUpErr] = useState('');
@@ -79,7 +82,7 @@ export default function PostForm({ name, phone, cats, auction: startAuction = fa
               <p className="text-body text-mute -mt-3">Free to start. Pick a category; you set the starting bid, reserve and duration under Price.</p></>)
               : (<div><h1 className="text-title md:text-4xl font-bold tracking-tight">List it for free</h1>
                 <p className="text-body md:text-subhead text-ink-soft mt-2 max-w-[560px]">Sell or rent out in a few minutes. Homes, land and vehicles get a free visit from our team, and verified listings get more calls. <Link href="/pricing" className="underline">What IsokoX costs</Link></p>
-                <h2 className="text-xl font-semibold tracking-tight mt-7">What are you listing?</h2></div>)}
+                <h2 className="text-xl font-semibold tracking-tight mt-7">Category</h2></div>)}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">{cats.map((x) => (
               <button key={x.slug} onClick={() => pick(x.slug)} aria-pressed={cat === x.slug} className={box(cat === x.slug)}><Icon name={x.icon} size={28} sw={1.5} /><div className="mt-3 text-base font-semibold">{x.name}</div><div className="text-small text-mute mt-0.5">{startAuction ? 'Sell by auction' : x.modes.length === 2 ? 'Rent or sell' : 'Sell'}</div></button>))}</div>
             {c.modes.length === 2 && !(startAuction && f.format === 'auction') && <div><div className="lbl">Is it for…</div><div className="flex gap-3"><button onClick={() => { setMode('sale'); set('priceUnit', 'once'); }} className={pill(mode === 'sale')}>Sale</button><button onClick={() => { setMode('rent'); set('priceUnit', 'month'); }} className={pill(mode === 'rent')}>Rent</button></div></div>}
