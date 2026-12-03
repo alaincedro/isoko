@@ -17,7 +17,7 @@ export function AdminNav({ items }: { items: NavItem[] }) {
       <Link key={n.href} href={n.href} aria-current={active ? 'page' : undefined}
         className={`flex shrink-0 items-center gap-3 px-3.5 py-2.5 rounded-xl text-[15px] min-h-[44px] no-underline whitespace-nowrap md:whitespace-normal ${active ? 'bg-wash font-semibold text-ink' : 'font-medium hover:bg-wash'}`}>
         <Icon name={n.icon} size={20} sw={active ? 2.2 : 1.8} className={active ? 'text-ink' : 'text-mute'} />{n.label}
-        {!!n.badge && <span className="ml-auto bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${n.badge} waiting`}>{n.badge}</span>}
+        {!!n.badge && <span className="ml-auto bg-brand text-ink rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${n.badge} waiting`}>{n.badge}</span>}
       </Link>
     );
   };

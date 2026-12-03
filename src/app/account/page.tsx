@@ -39,7 +39,8 @@ const modeOf = (tab: string): Mode | undefined => (Object.keys(MODES) as Mode[])
 export default async function Account({ searchParams }: { searchParams: Promise<{ tab?: string; view?: string; mode?: string; posted?: string; paid?: string; payment?: string; saved?: string; error?: string; applied?: string; edit?: string }> }) {
   await loadCatalog();
   const sp = await searchParams;
-  const u = await requireUser('/account');
+  // After logging in, land on the tab that was asked for (e.g. Saved from the phone tab bar), not the account's first tab.
+  const u = await requireUser(`/account${sp.tab || sp.mode ? '?' + new URLSearchParams({ ...(sp.mode ? { mode: sp.mode } : {}), ...(sp.tab ? { tab: sp.tab } : {}) }).toString() : ''}`);
   const note = sp.edit ? `Changes to ${sp.edit} sent. Our team will check them; buyers see the current version until then.` : sp.applied ? 'Application received. We will check your documents and let you know, usually within 48 hours.' : sp.posted ? `Listing ${sp.posted} submitted. Our team will verify it${''} and publish it.` : sp.paid ? `Payment received. ${sp.paid} is now promoted.` : sp.payment === 'pending' ? 'Payment started. We will activate your promotion once it is confirmed.' : sp.saved && sp.tab !== 'settings' ? 'Changes saved.' : '';
   const my = await db.query.listings.findMany({ where: eq(schema.listings.ownerId, u.id), with: { photos: { limit: 1 }, edits: { orderBy: (e, { desc }) => [desc(e.createdAt)], limit: 1 } }, orderBy: desc(schema.listings.createdAt) });
   // Hosting tabs that don't apply stay out of the way: Reservations and Reviews only for hosts with stays, Products
@@ -98,7 +99,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           <nav id="account-tabs" aria-label={MODES[mode].label} className="flex md:flex-col gap-1 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0">
             {[...tabsOf(mode), ...SHARED].map(([k, l, i]) => (<Link key={k} href={`/account?mode=${mode}&tab=${k}`} aria-current={tab === k ? 'page' : undefined}
               className={'flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-3 text-[15px] min-h-[44px] no-underline whitespace-nowrap ' + (tab === k ? 'bg-wash font-semibold' : 'font-medium hover:bg-wash') + (k === 'settings' ? ' md:mt-3 md:border-t md:border-line md:rounded-t-none md:pt-4' : '')}>
-              <Icon name={i} size={20} sw={1.8} />{l}{k === 'orders' && kitchenOrders.some((o) => o.status === 'PAID') && <span className="ml-auto bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5">{kitchenOrders.filter((o) => o.status === 'PAID').length}</span>}{k === 'reservations' && requests > 0 && <span className="ml-auto bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${requests} waiting`}>{requests}</span>}{k === 'edits' && edits.some((l) => l.edits[0].status === 'PENDING') && <span className="ml-auto bg-ink text-white rounded-full text-xs font-semibold px-2 py-0.5">{edits.filter((l) => l.edits[0].status === 'PENDING').length}</span>}</Link>))}
+              <Icon name={i} size={20} sw={1.8} />{l}{k === 'orders' && kitchenOrders.some((o) => o.status === 'PAID') && <span className="ml-auto bg-brand text-ink rounded-full text-xs font-semibold px-2 py-0.5">{kitchenOrders.filter((o) => o.status === 'PAID').length}</span>}{k === 'reservations' && requests > 0 && <span className="ml-auto bg-brand text-ink rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${requests} waiting`}>{requests}</span>}{k === 'edits' && edits.some((l) => l.edits[0].status === 'PENDING') && <span className="ml-auto bg-ink text-white rounded-full text-xs font-semibold px-2 py-0.5">{edits.filter((l) => l.edits[0].status === 'PENDING').length}</span>}</Link>))}
           </nav>
           <form action={logoutAction} className="hidden md:block mt-2"><button className="px-3.5 py-3 text-sm font-semibold underline min-h-[44px]">Log out</button></form>
         </aside>
@@ -140,7 +141,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             {trips.length === 0 ? <div className="card p-8 md:p-12 max-w-[760px]"><Icon name="suitcase" size={40} sw={1.4} />
               <div className="text-xl font-semibold mt-4">No trips booked… yet</div>
               <p className="text-[15px] text-mute mt-2 mb-6 leading-relaxed">Find a hotel room or a home by the night, pick your dates and book with IsokoX Protect: your money is held until you check in.</p>
-              <Link href="/?space=stays" className="btn btn-dark">Find a stay</Link></div>
+              <Link href="/search?space=stays" className="btn btn-dark">Find a stay</Link></div>
               : <BookingList rows={trips} titles={titles} as="guest" toReview={toReview} />}</>)}
 
           {tab === 'reservations' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-2">Reservations</h1>

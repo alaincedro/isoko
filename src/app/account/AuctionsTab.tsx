@@ -96,7 +96,7 @@ export async function SellerAuctionsTab({ userId, error }: { userId: string; err
       <div key={l as string} className="card p-5"><div className="flex justify-between items-center text-sm text-mute font-medium">{l}<Icon name={i as string} size={20} /></div><div className="text-[26px] font-bold tracking-tight mt-2">{typeof v === 'number' ? v.toLocaleString('en-US') : v}</div></div>))}</div>}
     {rows.length === 0 ? <div className="card p-8 md:p-10">
       <ol className="grid sm:grid-cols-3 gap-5">{[['1', 'Say what it’s worth', 'Quick setup suggests a starting bid, an optional reserve and Buy It Now.'], ['2', 'Buyers bid', 'IsokoX bids for them up to their maximum, and texts you as it ends.'], ['3', 'Get paid', `The winner pays through IsokoX within ${AUCTION.payHours} hours. Listing is free.`]].map(([n, h, d]) => (
-        <li key={n} className="flex gap-3"><span className="w-8 h-8 rounded-full bg-brand text-white grid place-items-center font-semibold shrink-0">{n}</span><span><b className="block">{h}</b><span className="text-sm text-mute">{d}</span></span></li>))}</ol>
+        <li key={n} className="flex gap-3"><span className="w-8 h-8 rounded-full bg-brand text-ink grid place-items-center font-semibold shrink-0">{n}</span><span><b className="block">{h}</b><span className="text-sm text-mute">{d}</span></span></li>))}</ol>
       <Link href={startHref} className="btn btn-primary mt-6">Start your first auction</Link></div> : (
       <div className="flex flex-col gap-3">{rows.map((a) => { const st = AUCTION_STATUS[a.status]; return (
         <Row key={a.id} a={a} info={info.get(a.itemId)}

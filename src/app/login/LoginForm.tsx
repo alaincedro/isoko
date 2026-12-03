@@ -38,12 +38,12 @@ export default function LoginForm({ next }: { next: string }) {
 
       <div className="border border-[#B0B0B0] rounded-xl overflow-hidden focus-within:border-ink">
         {mode === 'signup' && (
-          <div className="px-4 py-2.5 border-b border-[#B0B0B0]"><label htmlFor="nm" className="block text-xs text-mute">Full name</label>
+          <div className="px-4 py-2.5 border-b border-[#B0B0B0] focus-within:shadow-[inset_0_0_0_2px_#0B1012]"><label htmlFor="nm" className="block text-xs text-mute">Full name</label>
             <input id="nm" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" className="w-full text-base py-1 outline-none" /></div>
         )}
-        <div className="px-4 py-2.5 border-b border-[#B0B0B0]"><label htmlFor="un" className="block text-xs text-mute">Username</label>
+        <div className="px-4 py-2.5 border-b border-[#B0B0B0] focus-within:shadow-[inset_0_0_0_2px_#0B1012]"><label htmlFor="un" className="block text-xs text-mute">Username</label>
           <input id="un" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} className="w-full text-base py-1 outline-none" /></div>
-        <div className="px-4 py-2.5 flex items-end gap-2">
+        <div className="px-4 py-2.5 flex items-end gap-2 focus-within:shadow-[inset_0_0_0_2px_#0B1012]">
           <div className="flex-1"><label htmlFor="pw" className="block text-xs text-mute">Password</label>
             <input id="pw" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} className="w-full text-base py-1 outline-none" /></div>
           <button type="button" onClick={() => setShow(!show)} aria-pressed={show} className="text-sm font-semibold underline min-h-[44px] px-1">{show ? 'Hide' : 'Show'}</button>

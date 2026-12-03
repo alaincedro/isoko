@@ -67,7 +67,7 @@ export function LookingFor({ cats, defaultQ, placeholder = 'House, car, phone, c
     <div ref={box} className="flex-1 min-w-[120px]">
       <label className="block px-5 py-1.5 border-r border-line"><span className="block text-xs font-semibold">Looking for</span>
         <input name="q" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} autoComplete="off"
-          placeholder={placeholder} aria-expanded={open} aria-controls={panelId} aria-haspopup="dialog" className="w-full text-sm outline-none placeholder:text-mute bg-transparent" /></label>
+          placeholder={placeholder} role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={panelId} aria-haspopup="dialog" className="w-full text-sm outline-none placeholder:text-mute bg-transparent" /></label>
       {open && cats.length > 0 && (
         <div id={panelId} role="dialog" aria-label="Browse categories" className="absolute left-0 right-0 sm:right-auto top-[calc(100%+10px)] z-40 w-auto sm:w-[min(820px,calc(100vw-40px))] bg-white rounded-3xl border border-line shadow-[0_8px_28px_rgba(0,0,0,.16)] overflow-hidden text-left">
           {term ? (

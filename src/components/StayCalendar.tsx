@@ -82,7 +82,7 @@ export function StayCalendar({ today, horizon, unavailable, booked = [], mode, c
               <button type="button" disabled={dis} onClick={() => pick(d)} aria-pressed={end}
                 aria-label={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${isBooked ? ', booked' : isOff ? (mode === 'host' ? ', blocked' : ', unavailable') : ''}`}
                 className={'mx-auto w-11 h-11 rounded-full text-sm font-medium flex items-center justify-center transition-colors '
-                  + (end ? 'bg-ink text-white ' : dis ? 'text-[#B0B0B0] ' : 'hover:border hover:border-ink ')
+                  + (end ? 'bg-ink text-white ' : dis ? 'text-[#707076] ' : 'hover:border hover:border-ink ')
                   + (!end && isOff && mode === 'guest' && dis ? 'line-through ' : '')
                   + (!end && mode === 'host' && isBooked ? 'bg-[#222]/80 text-white ' : '')
                   + (!end && mode === 'host' && isOff && !isBooked ? 'bg-[repeating-linear-gradient(135deg,#EBEBEB_0_4px,#fff_4px_8px)] text-mute line-through ' : '')}>
@@ -110,7 +110,7 @@ export function StayCalendar({ today, horizon, unavailable, booked = [], mode, c
           <span className="flex items-center gap-2"><span className="w-4 h-4 rounded-full border border-line" />Open</span>
           <span className="flex items-center gap-2"><span className="w-4 h-4 rounded-full bg-[repeating-linear-gradient(135deg,#EBEBEB_0_3px,#fff_3px_6px)] border border-line" />Blocked by you</span>
           <span className="flex items-center gap-2"><span className="w-4 h-4 rounded-full bg-[#222]/80" />Booked</span>
-        </>) : <span className="flex items-center gap-2"><span className="line-through text-[#B0B0B0] text-sm">14</span>Unavailable</span>}
+        </>) : <span className="flex items-center gap-2"><span className="line-through text-[#707076] text-sm">14</span>Unavailable</span>}
         {(a || b) && <button type="button" onClick={() => { setA(undefined); setB(undefined); if (mode === 'guest') pushDates(); }} className="ml-auto font-semibold underline text-ink text-sm min-h-[44px]">Clear dates</button>}
       </div>
       {mode === 'host' && a && action && (

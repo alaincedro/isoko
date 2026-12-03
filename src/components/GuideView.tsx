@@ -16,7 +16,7 @@ export function GuideView({ title, intro, sections }: { title: string; intro: st
         </nav>
         <div className="flex flex-col gap-12 min-w-0">{sections.map((s) => (
           <section key={s.id} id={s.id} aria-labelledby={`h-${s.id}`} className="scroll-mt-6">
-            <div className="flex items-center gap-3"><span className="w-10 h-10 rounded-xl bg-brand-soft text-brand grid place-items-center shrink-0"><Icon name={s.icon} size={20} sw={2} /></span>
+            <div className="flex items-center gap-3"><span className="w-10 h-10 rounded-xl bg-brand-soft text-brand-dark grid place-items-center shrink-0"><Icon name={s.icon} size={20} sw={2} /></span>
               <div><h2 id={`h-${s.id}`} className="text-2xl font-semibold tracking-tight">{s.title}</h2><div className="text-sm text-mute">For {s.for.toLowerCase()}</div></div></div>
             <dl className="mt-4 border-t border-line">{s.topics.map(([h, t, href]) => (
               <div key={h} className="py-4 border-b border-line grid md:grid-cols-[220px_1fr] gap-1 md:gap-6">

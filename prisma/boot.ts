@@ -4,7 +4,8 @@ import { hashPassword } from '../src/lib/password';
 /**
  * Production start-up (isokox.crt.rw), run by `npm run vercel-build` after the tables are updated:
  *  1. Seed the demo data only when the database is empty, so redeploys keep what testers did (DEMO_RESEED=1 wipes and reseeds).
- *  2. STAFF_PASSWORD: give every staff account (admin, verifier, callcentre, finance) this password instead of the shared
+ *  2. Apply one-time data updates not yet applied (prisma/catalog-update.ts).
+ *  3. STAFF_PASSWORD: give every staff account (admin, verifier, callcentre, finance) this password instead of the shared
  *     demo password, so a tester who knows `isoko-dev-2026` can't open the admin console. Applied on every deploy.
  */
 (async () => {
@@ -15,6 +16,8 @@ import { hashPassword } from '../src/lib/password';
     c.close();
     await (await import('./seed')).seeded;
   } else { console.log(`[boot] database has ${n} users, keeping it`); c.close(); }
+
+  await (await import('./catalog-update')).updated; // one-time data updates (new categories…)
 
   const staffPw = (process.env.STAFF_PASSWORD || '').trim();
   if (staffPw) {

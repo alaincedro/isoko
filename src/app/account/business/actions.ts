@@ -77,6 +77,8 @@ export async function saveProduct(fd: FormData) {
   // "Label: value" per line, like a spec sheet.
   const specs = str(fd, 'specs', 2000).split('\n').map((l) => l.split(/:(.*)/s).map((x) => x.trim())).filter(([k, v]) => k && v).slice(0, 15).map(([k, v]) => [k.slice(0, 40), v.slice(0, 120)]);
   const minOrder = tools.includes('bulk') || existing?.minOrder ? intOrNull(fd.get('minOrder')) : null;
+  // Bulk price tiers: "from N units, X each", up to three, sorted by quantity, cheaper as quantity grows.
+  const tiers = tools.includes('bulk') || existing?.tiers !== '[]' ? [1, 2, 3].map((i) => [intOrNull(fd.get(`tierQty${i}`)), intOrNull(fd.get(`tierPrice${i}`))]).filter(([q, pr]) => q && q > 1 && pr && pr > 0).sort((a, b) => a[0]! - b[0]!) : [];
   let featured = b.plan === 'pro' && fd.get('featured') === 'on';
   if (featured && !existing?.featured) {
     const [{ n }] = await db.select({ n: count() }).from(P).where(and(eq(P.businessId, b.id), eq(P.featured, true), eq(P.status, 'LIVE')));
@@ -85,7 +87,7 @@ export async function saveProduct(fd: FormData) {
     const stay = isNightlyStay(sector, unit); // stay fields only for a Stays item priced per night or day
   const guests = intOrNull(fd.get('maxGuests')), minN = intOrNull(fd.get('minNights'));
   const policy = stay && isCancelPolicy(str(fd, 'cancelPolicy')) ? str(fd, 'cancelPolicy') : null;
-  const values = { cancelPolicy: policy, maxGuests: stay && guests ? Math.min(guests, MAX_GUESTS) : null, minNights: stay && minN ? Math.min(Math.max(minN, 1), MAX_MIN_NIGHTS) : null, sector, category, title, description: str(fd, 'description', 3000), brand: str(fd, 'brand', 60) || null, price, priceUnit: unit, minOrder: minOrder && minOrder > 1 ? minOrder : null, stock, condition, specs: JSON.stringify(specs), photos: JSON.stringify(photos), featured, updatedAt: new Date() };
+  const values = { cancelPolicy: policy, maxGuests: stay && guests ? Math.min(guests, MAX_GUESTS) : null, minNights: stay && minN ? Math.min(Math.max(minN, 1), MAX_MIN_NIGHTS) : null, sector, category, title, description: str(fd, 'description', 3000), brand: str(fd, 'brand', 60) || null, price, priceUnit: unit, minOrder: minOrder && minOrder > 1 ? minOrder : null, tiers: JSON.stringify(tiers), stock, condition, specs: JSON.stringify(specs), photos: JSON.stringify(photos), featured, updatedAt: new Date() };
 
   let id = existing?.id;
   if (existing) await db.update(P).set(values).where(eq(P.id, existing.id));

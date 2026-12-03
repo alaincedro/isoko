@@ -22,6 +22,8 @@ export function middleware(req: NextRequest) {
   const res = NextResponse.next();
   if (isSpace(space) && req.cookies.get(SPACE_COOKIE)?.value !== space)
     res.cookies.set(SPACE_COOKIE, space, { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax' });
+  // Anonymous visitor id for "also viewed" (no personal data; a random id).
+  if (!req.cookies.get('isoko_vid')) res.cookies.set('isoko_vid', crypto.randomUUID(), { path: '/', maxAge: 60 * 60 * 24 * 365, sameSite: 'lax', httpOnly: true });
   if (process.env.DEMO_PASSWORD) res.headers.set('X-Robots-Tag', 'noindex, nofollow');
   return res;
 }

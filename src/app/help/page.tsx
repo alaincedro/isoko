@@ -20,8 +20,8 @@ const faq = [
 export default function Help() {
   const wa = process.env.WHATSAPP_NUMBER || '250780000000';
   return (
-    <Shell active="Help">
-      <section className="max-w-[1080px] mx-auto px-5 md:px-10 pt-14 text-center"><h1 className="text-4xl md:text-[40px] font-bold tracking-tight">How can we help?</h1></section>
+    <Shell active="Help"><main>
+      <section className="max-w-[1080px] mx-auto px-5 md:px-10 pt-14 text-center"><h1 className="page-title">How can we help?</h1></section>
       <section className="max-w-[1080px] mx-auto px-5 md:px-10 pt-8"><h2 className="text-2xl font-bold tracking-tight mb-4">Common questions</h2>
         <Link href="/pricing" className="mb-5 flex items-center gap-3 rounded-2xl bg-wash px-4 py-3 no-underline hover:bg-gray-100"><Icon name="wallet" size={20} sw={2} /><span className="flex-1 text-[15px]"><b>What IsokoX costs:</b> every fee in one place, with a calculator.</span><Icon name="chevR" size={14} sw={2.4} /></Link>
         <Link href="/guide" className="mb-5 -mt-2 flex items-center gap-3 rounded-2xl bg-wash px-4 py-3 no-underline hover:bg-gray-100"><Icon name="list" size={20} sw={2} /><span className="flex-1 text-[15px]"><b>How IsokoX works:</b> the full guide to buying, booking, bidding, selling, hosting and stores.</span><Icon name="chevR" size={14} sw={2.4} /></Link>
@@ -34,6 +34,6 @@ export default function Help() {
         <div id="terms"><h2 className="text-2xl font-bold tracking-tight mb-3">Terms and privacy</h2><p className="text-[15px] leading-relaxed text-[#484848]">Read the <Link href="/legal/terms" className="underline">Terms of Use</Link>, <Link href="/legal/privacy" className="underline">Privacy Policy</Link>, <Link href="/legal/protect" className="underline">IsokoX Protect Terms</Link> and <Link href="/legal/sellers" className="underline">Seller and Business Terms</Link> (drafts pending legal review).</p></div>
         <div id="privacy" />
       </section>
-    </Shell>
+    </main></Shell>
   );
 }

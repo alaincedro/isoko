@@ -16,6 +16,8 @@ export const users = sqliteTable('users', {
 });
 
 // Site-wide category tree, managed by admins (Admin → Categories). Top level: parentId null. Sub-categories: parentId set.
+/** One-time data updates already applied (prisma/boot.ts), so each runs exactly once per database. */
+export const appMigrations = sqliteTable('app_migrations', { name: text('name').primaryKey(), appliedAt: created() });
 export const categories = sqliteTable('categories', {
   id: pk(), slug: text('slug').notNull().unique(), name: text('name').notNull(), parentId: text('parent_id'),
   icon: text('icon').notNull().default('grid'), blurb: text('blurb').notNull().default(''), position: integer('position').notNull().default(0),
@@ -70,6 +72,16 @@ export const favorites = sqliteTable('favorites', {
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   listingId: text('listing_id').notNull().references(() => listings.id, { onDelete: 'cascade' }), createdAt: created(),
 }, (t) => [primaryKey({ columns: [t.userId, t.listingId] })]);
+/** Who viewed which listing (signed-in user id or an anonymous visitor cookie), for "People who viewed this also viewed". */
+export const listingViews = sqliteTable('listing_views', {
+  listingId: text('listing_id').notNull().references(() => listings.id, { onDelete: 'cascade' }),
+  viewer: text('viewer').notNull(), createdAt: created(),
+}, (t) => [primaryKey({ columns: [t.listingId, t.viewer] }), index('listing_views_viewer').on(t.viewer)]);
+/** Saved searches (Zillow, eBay): the query string of a results page, to reopen in one tap. */
+export const savedSearches = sqliteTable('saved_searches', {
+  id: pk(), userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  query: text('query').notNull(), label: text('label').notNull(), createdAt: created(),
+}, (t) => [uniqueIndex('saved_search_user_query').on(t.userId, t.query)]);
 /** Saved business products (Favourites holds listings and products side by side). */
 export const productFavorites = sqliteTable('product_favorites', {
   userId: text('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
@@ -161,6 +173,7 @@ export const products = sqliteTable('products', {
   sector: text('sector').notNull(), category: text('category').notNull(), // category is a sub-category of the sector (config PRODUCT_CATEGORIES)
   title: text('title').notNull(), description: text('description').notNull().default(''), brand: text('brand'),
   price: integer('price'), priceUnit: text('price_unit').notNull().default('once'), minOrder: integer('min_order'), // minimum order quantity, B2B
+  tiers: text('tiers').notNull().default('[]'), // JSON [[from qty, unit price]], Alibaba-style bulk pricing
   stock: text('stock').notNull().default('in_stock'), // in_stock | made_to_order | out_of_stock
   condition: text('condition'), // new | used | refurbished, only for sectors where it applies
   specs: text('specs').notNull().default('[]'), // JSON: [label, value][]
@@ -311,6 +324,15 @@ export const messages = sqliteTable('messages', {
   masked: integer('masked', { mode: 'boolean' }).notNull().default(false), // contact details were hidden before the deal was paid
   createdAt: created(),
 }, (t) => [index('msg_conv').on(t.conversationId)]);
+/** Offers inside a conversation (eBay Best Offer, Alibaba quotes): the buyer offers, the other side accepts, declines or counters. */
+export const offers = sqliteTable('offers', {
+  id: pk(), conversationId: text('conversation_id').notNull().references(() => conversations.id, { onDelete: 'cascade' }),
+  fromId: text('from_id').notNull().references(() => users.id), toId: text('to_id').notNull().references(() => users.id),
+  amount: integer('amount').notNull(), qty: integer('qty'), // price per unit; qty for bulk quotes
+  status: text('status').notNull().default('PENDING'), // PENDING | ACCEPTED | DECLINED | COUNTERED | REPLACED
+  createdAt: created(),
+}, (t) => [index('offer_conv').on(t.conversationId)]);
+export type Offer = typeof offers.$inferSelect;
 export type Conversation = typeof conversations.$inferSelect;
 export type Message = typeof messages.$inferSelect;
 

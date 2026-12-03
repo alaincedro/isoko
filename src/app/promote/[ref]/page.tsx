@@ -22,7 +22,7 @@ export default async function Promote({ params, searchParams }: { params: Promis
       <div className="flex flex-wrap gap-5 mb-10">
         <div className="flex-[1_1_280px] card p-7 flex flex-col gap-4"><div><div className="text-xl font-bold">Standard</div><div className="text-sm text-mute mt-1">Everyone starts here</div></div><div className="text-[28px] font-bold">Free</div>
           {['Listed after verification', 'Appears in normal results', 'Call and WhatsApp buttons'].map((t) => <div key={t} className="flex gap-2.5"><Icon name="check" size={20} stroke="#0B5D33" sw={2.4} /><span>{t}</span></div>)}</div>
-        <div className="flex-[1_1_280px] border-2 border-ink rounded-2xl p-7 flex flex-col gap-4"><span className="self-start chip bg-brand text-white">Premium Express</span><div><div className="text-xl font-bold">Fast and visible</div><div className="text-sm text-mute mt-1">From RWF {PRICING.premium[0].amount.toLocaleString('en-US')} for {PRICING.premium[0].days} days</div></div>
+        <div className="flex-[1_1_280px] border-2 border-ink rounded-2xl p-7 flex flex-col gap-4"><span className="self-start chip bg-brand text-ink">Premium Express</span><div><div className="text-xl font-bold">Fast and visible</div><div className="text-sm text-mute mt-1">From RWF {PRICING.premium[0].amount.toLocaleString('en-US')} for {PRICING.premium[0].days} days</div></div>
           {perks.map((t) => <div key={t} className="flex gap-2.5"><Icon name="check" size={20} stroke="#0B5D33" sw={2.4} /><span>{t}</span></div>)}</div>
       </div>
       <form action={buyPremium} className="flex flex-wrap gap-12 items-start pb-4">

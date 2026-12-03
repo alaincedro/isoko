@@ -1,10 +1,15 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { and, eq, ne, sql } from 'drizzle-orm';
+import { and, eq, inArray, ne, sql } from 'drizzle-orm';
+import { cookies } from 'next/headers';
 import { db, schema } from '@/lib/db';
 import { Shell } from '@/components/Chrome';
 import { Icon } from '@/components/Icon';
-import { ListingCard, Photo, tintFor } from '@/components/ListingCard';
+import { ListingCard, Photo, thumbUrl, tintFor } from '@/components/ListingCard';
+import { TrackView } from '@/components/RecentlyViewed';
+import { OfferBox } from '@/components/OfferBox';
+import { CompareButton } from '@/components/CompareButton';
+import { SellerStats } from '@/components/SellerStats';
 import FavoriteButton from '@/components/FavoriteButton';
 import { activeTag, liveCond, metaLine } from '@/lib/listings';
 import { getUser } from '@/lib/session';
@@ -40,8 +45,16 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   const canSee = isLive || (user && (user.id === l.ownerId || user.role === 'STAFF' || (auction && (auction.winnerId === user.id || auction.leaderId === user.id))));
   if (!canSee) notFound();
   if (isLive && user?.id !== l.ownerId) await db.update(schema.listings).set({ views: sql`${schema.listings.views} + 1` }).where(eq(schema.listings.id, l.id));
+  // "People who viewed this also viewed" (Amazon): record this view, then rank listings by shared viewers.
+  const viewer = user?.id ?? (await cookies()).get('isoko_vid')?.value;
+  if (isLive && viewer && user?.id !== l.ownerId && user?.role !== 'STAFF') await db.insert(schema.listingViews).values({ listingId: l.id, viewer }).onConflictDoNothing();
+  const coIds = (await db.all<{ id: string }>(sql`select v2.listing_id as id from listing_views v1 join listing_views v2 on v2.viewer = v1.viewer and v2.listing_id <> v1.listing_id where v1.listing_id = ${l.id} group by v2.listing_id order by count(*) desc, max(v2.created_at) desc limit 12`)).map((r) => r.id);
+  const alsoViewed = coIds.length ? (await db.query.listings.findMany({ where: and(liveCond(), inArray(schema.listings.id, coIds)), with: { photos: { limit: 1 } } })).sort((a, b) => coIds.indexOf(a.id) - coIds.indexOf(b.id)).slice(0, 8) : [];
   const favs = await getFavIds(user?.id);
+  // eBay-style social proof: how many people saved this listing.
+  const [{ watching }] = await db.select({ watching: sql<number>`count(*)` }).from(schema.favorites).where(eq(schema.favorites.listingId, l.id));
   const similar = await db.query.listings.findMany({ where: and(liveCond(), eq(schema.listings.category, l.category), eq(schema.listings.mode, l.mode), ne(schema.listings.id, l.id)), with: { photos: { limit: 1 } }, limit: 4 });
+  const simShown = similar.filter((x) => alsoViewed.length < 2 || !alsoViewed.slice(0, 4).some((a) => a.id === x.id));
   const stay = l.mode === 'rent' && isNightlyStay(l.category, l.priceUnit) ? await loadStay({ kind: 'listing', id: l.id }, { price: l.price, unit: l.priceUnit, maxGuests: l.maxGuests, minNights: l.minNights }, sp) : null;
   const dq = stay ? stayContactQs(stay) : '';
   // Stays booked through IsokoX and auctions: questions go through IsokoX Messages until the deal is paid.
@@ -61,28 +74,30 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   return (
     <Shell staffView space={tabOf}>
       <main className="max-w-[1180px] mx-auto px-4 md:px-10 pt-4">
-        <Crumbs space={tabOf} items={[[catLabel(l.category), `/search?space=${tabOf}&category=${l.category}`], [l.ref, null]]} />
+        <Crumbs space={tabOf} items={[[catLabel(l.category), `/search?space=${tabOf}&category=${l.category}`]]} />
         {pendingEdit && <div className="mb-4 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">Your changes are waiting for approval. Buyers see this version until our team approves them. <Link href={`/account/listings/${l.ref}`} className="underline font-semibold">See your changes</Link></div>}
         {!isLive && <div className="mb-4 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">This listing is not public yet (status: {l.status.replace('_', ' ').toLowerCase()}). Only you and our staff can see it.</div>}
         {sp.reported && <div role="status" className="mb-4 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm">Thanks. Our team will review this listing.</div>}
-        <div className="flex flex-wrap items-end justify-between gap-3 mt-2 mb-5">
-          <div><h1 className="text-[28px] font-semibold tracking-tight">{l.title}</h1><div className="mt-1.5 text-[15px] text-[#484848]">{l.district}{l.sector ? `, ${l.sector}` : ''} · Ref {l.ref} · {stay ? `Stay${l.maxGuests ? ` · sleeps ${l.maxGuests}` : ''}` : auction ? 'Auction' : l.mode === 'rent' ? 'For rent' : 'For sale'}{stay && <> · <StayRatingLine kind="listing" id={l.id} /></>}</div></div>
-          {user?.role !== 'STAFF' && user?.id !== l.ownerId && <div className="flex items-center gap-1"><span className="text-sm font-semibold">Save</span><FavoriteButton id={l.id} initial={favs.has(l.id)} /></div>}
+        <div className="flex flex-col">
+        <div className="flex flex-wrap items-end justify-between gap-3 mt-5 md:mt-2 mb-0 md:mb-5">
+          <div><h1 className="text-[28px] font-semibold tracking-tight">{l.title}</h1><div className="mt-1.5 text-[15px] text-[#484848]">{l.district}{l.sector ? `, ${l.sector}` : ''} · {stay ? `Stay${l.maxGuests ? ` · sleeps ${l.maxGuests}` : ''}` : auction ? 'Auction' : l.mode === 'rent' ? 'For rent' : 'For sale'}{stay && <> · <StayRatingLine kind="listing" id={l.id} /></>}</div></div>
+          {user?.role !== 'STAFF' && user?.id !== l.ownerId && <div className="flex items-center gap-1"><CompareButton item={`listing:${l.ref}`} /><span className="text-sm font-semibold ml-2">Save</span><FavoriteButton id={l.id} initial={favs.has(l.id)} /></div>}
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-2 rounded-2xl overflow-hidden h-auto md:h-[408px]">
+        <div className="order-first md:order-none -mx-4 md:mx-0 grid grid-cols-1 md:grid-cols-4 md:grid-rows-2 gap-2 md:rounded-2xl overflow-hidden h-auto md:h-[408px]">
           <div className="md:col-span-2 md:row-span-2 h-[260px] md:h-auto relative">{l.photos[0] ? <Link href="?photos=1" scroll={false} aria-label={`Show all ${l.photos.length} photos`} className="block w-full h-full"><Photo l={l} size={88} full /></Link> : <Photo l={l} size={88} />}
             {l.photos.length > 1 && <Link href="?photos=1" scroll={false} className="absolute right-3 bottom-3 md:hidden rounded-full bg-white shadow-pill px-3 py-1.5 text-xs font-semibold no-underline">1 / {l.photos.length}</Link>}</div>
           {[1, 2, 3, 4].map((i) => (l.photos[i] ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <Link key={i} href="?photos=1" scroll={false} className="hidden md:block relative"><img src={l.photos[i].url} alt="" className="w-full h-full object-cover" />{i === 4 && l.photos.length > 5 && <span className="absolute right-3 bottom-3 rounded-lg bg-white border border-ink px-3 py-1.5 text-sm font-semibold flex items-center gap-1.5"><Icon name="grid" size={14} />Show all {l.photos.length} photos</span>}</Link>) : <div key={i} className="hidden md:block" style={{ background: tintFor(l.category), opacity: 0.6 + i * 0.1 }} />))}
+            <Link key={i} href="?photos=1" scroll={false} aria-label={`Photo ${i + 1} of ${l.photos.length}: show all photos`} className="hidden md:block relative"><img src={l.photos[i].url} alt="" className="w-full h-full object-cover" />{i === 4 && l.photos.length > 5 && <span className="absolute right-3 bottom-3 rounded-lg bg-white border border-ink px-3 py-1.5 text-sm font-semibold flex items-center gap-1.5"><Icon name="grid" size={14} />Show all {l.photos.length} photos</span>}</Link>) : <div key={i} className="hidden md:block" style={{ background: tintFor(l.category), opacity: 0.6 + i * 0.1 }} />))}
         </div>
-        <div className="flex flex-wrap gap-12 lg:gap-16 mt-10 items-start">
+        </div>
+        <div className="flex flex-wrap gap-12 lg:gap-16 mt-8 md:mt-10 items-start">
           <div className="flex-[1_1_520px] min-w-0">
-            <div className="flex items-center gap-4 pb-6 border-b border-line">
+            {specs.length > 0 && <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-4 pb-6 border-b border-line">{specs.map(([v, k]) => <div key={k}><div className="text-xl font-semibold">{v}</div><div className="text-sm text-mute">{k}</div></div>)}</div>}
+            <div className="flex items-center gap-4 py-6 border-b border-line">
               <div className="w-12 h-12 rounded-full bg-ink text-white grid place-items-center text-lg font-semibold shrink-0" aria-hidden>{l.contactName.trim().charAt(0).toUpperCase() || '?'}</div>
-              <div><div className="text-lg font-semibold">Listed by {l.contactName}</div><div className="text-sm text-mute mt-0.5">{l.verified ? (visited ? 'Visited and photographed by the IsokoX team' : 'Details checked by phone by the IsokoX team') : 'Awaiting verification'}</div></div>
+              <div><div className="text-lg font-semibold">Listed by {l.contactName}</div><div className="text-sm text-mute mt-0.5">{l.verified ? (visited ? 'Visited and photographed by the IsokoX team' : 'Details checked by phone by the IsokoX team') : 'Awaiting verification'}</div><SellerStats userId={l.ownerId} className="mt-1" /></div>
             </div>
-            {specs.length > 0 && <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-4 py-6 border-b border-line">{specs.map(([v, k]) => <div key={k}><div className="text-xl font-semibold">{v}</div><div className="text-sm text-mute">{k}</div></div>)}</div>}
             <div className="py-6 border-b border-line"><h2 className="text-[22px] font-semibold tracking-tight mb-3">{l.category === 'home' ? 'About this home' : l.category === 'land' ? 'About this plot' : l.category === 'vehicle' ? 'About this vehicle' : 'About this item'}</h2><p className="text-base leading-relaxed whitespace-pre-line">{l.description || 'No description yet.'}</p></div>
             {auction && <AuctionHistory a={auction} viewerId={user?.id} />}
             {stay && isLive && <StayAvailability s={stay} place={l.sector || l.district} />}
@@ -99,12 +114,14 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
             {auction ? <AuctionPanel a={auction} user={user} back={`/listings/${l.ref}`} notice={sp.auction === 'bin-gone' ? 'Buy It Now just closed: someone bid first. You can still bid.' : undefined} />
               : stay ? <StayQuote s={stay} action={`/listings/${l.ref}`} offer={offer} /> : <div><span className="text-[26px] font-semibold">{rwf(l.price)}</span> {l.price != null && <span className="text-base text-[#484848]">{unitLabel(l.priceUnit)}</span>}</div>}
             {tag && <span className="self-start chip chip-brand flex items-center gap-1.5"><Icon name="zap" size={13} sw={2.4} />{tag === 'URGENT' ? 'Urgent' : 'Quick deal'}</span>}
+            {isLive && (watching > 0 || l.views > 9) && <div className="flex items-center gap-2 text-sm font-semibold text-brand-dark"><Icon name="eye" size={16} sw={2} />{[watching > 0 && `${watching} ${watching === 1 ? 'person' : 'people'} saved this`, l.views > 9 && `${l.views.toLocaleString('en-US')} views`].filter(Boolean).join(' · ')}</div>}
             <div className="border border-line rounded-xl px-4 py-3"><div className="text-xs font-semibold">Reference</div><div className="text-[15px] text-[#484848]">{l.ref} · quote it when you call</div></div>
             {user?.role === 'STAFF' ? <div className="text-sm text-mute">Staff view: contact buttons are hidden so staff clicks don&apos;t count as enquiries.</div> : user?.id === l.ownerId ? <><Link href={`/account/listings/${l.ref}`} className="btn btn-dark w-full">Edit your listing</Link>{!auction && l.mode === 'sale' && catBySlug(l.category)?.tools.includes('auctions') && isLive && <Link href={`/account/listings/${l.ref}/auction`} className="btn btn-outline w-full"><Icon name="gavel" size={18} sw={2} />Auction it</Link>}</> : isLive ? (<>
               {viaMessages ? <a href={askHref} className={'btn w-full ' + (auction ? 'btn-outline' : 'btn-primary')}><Icon name="chat" size={18} stroke={auction ? 'currentColor' : '#fff'} sw={2} />{guard === 'stay' ? 'Message the host' : 'Ask the seller a question'}</a> : <>
               <a href={`/api/contact/${l.ref}?type=call${dq}`} className={'btn w-full ' + (auction ? 'btn-outline' : 'btn-primary')}><Icon name="phone" size={18} stroke={auction ? 'currentColor' : '#fff'} sw={2} />{auction ? 'Call the seller' : 'Call owner'}</a>
               <a href={`/api/contact/${l.ref}?type=whatsapp${dq}`} className="btn btn-outline w-full"><Icon name="chat" size={18} sw={2} />Message on WhatsApp</a></>}
             </>) : <div className="text-sm text-mute">Contact buttons appear once the listing is live.</div>}
+            {contactOk && !stay && !auction && l.price != null && <OfferBox kind="listing" id={l.id} back={`/listings/${l.ref}`} price={l.price} />}
             {isLive && !stay && !auction && PROTECT.categories.includes(l.category) && user?.id !== l.ownerId && protectMode() !== 'off' && (
               <div className="rounded-xl bg-wash p-4 flex flex-col gap-2.5">
                 <div className="flex items-center gap-2 font-semibold"><Icon name="shield" size={18} sw={2} />IsokoX Protect{protectMode() === 'preview' && <span className="chip chip-blue ml-auto">Coming soon</span>}</div>
@@ -114,7 +131,6 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
             {stay ? <div className="text-center text-sm text-mute leading-relaxed">{viaMessages ? 'Questions first? Message the host on IsokoX. Contact details unlock once your booking is confirmed.' : offer?.live ? 'Questions first? Call or message the host; your message names the dates.' : 'Your message names the dates. You confirm the stay and pay the host directly.'}</div> :
             auction ? <div className="text-center text-sm text-mute leading-relaxed">{PROTECT.categories.includes(l.category) && protectMode() === 'live' ? 'The winner pays through IsokoX Protect: the money is held until you have the keys.' : 'The winner pays within the time shown and arranges the handover with the seller.'}{viaMessages ? ' Contact details unlock once it’s paid.' : ''}</div> :
             <div className="text-center text-sm text-mute leading-relaxed">No commission. IsokoX introduces you to the owner{protectMode() === 'live' ? ', and can hold the payment until handover' : ', then steps out of the deal'}.</div>}
-            {l.verified && <div className="border-t border-line pt-4 flex gap-3 items-center text-sm text-[#484848]"><Icon name="shield" size={24} sw={1.6} />{visited ? 'Verified: our team visited this listing and took the photos.' : 'Verified: our team checked the details with the seller by phone.'}</div>}
           </aside>
         </div>
         {sp.photos && l.photos.length > 0 && (
@@ -127,9 +143,11 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               <img key={ph.id} src={ph.url} alt={`Photo ${i + 1} of ${l.photos.length}`} loading={i < 2 ? 'eager' : 'lazy'} className="w-full h-auto rounded-xl bg-wash" />))}</div>
           </div>)}
         {auction && isLive && <AuctionMobileBar a={auction} isSeller={user?.id === l.ownerId} staff={user?.role === 'STAFF'} />}
+        <TrackView item={{ href: `/listings/${l.ref}`, title: l.title, img: l.photos[0] ? thumbUrl(l.photos[0].url) : null, price: rwf(l.price), place: l.district }} />
         {contactOk && !auction && !stay && <ContactBar price={rwf(l.price)} unit={unitLabel(l.priceUnit).replace('/ ', 'per ')} call={`/api/contact/${l.ref}?type=call`} whatsapp={`/api/contact/${l.ref}?type=whatsapp`} />}
         {stay && isLive && <><div className="h-20 md:hidden" /><StayMobileBar s={stay} href={viaMessages ? askHref : `/api/contact/${l.ref}?type=whatsapp${dq}`} label="Message host" offer={offer} /></>}
-        {similar.length > 0 && <section className="pt-12"><h2 className="text-[22px] font-semibold tracking-tight mb-5">Similar listings</h2><div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">{similar.map((s) => <ListingCard key={s.id} l={s} fav={favs.has(s.id)} />)}</div></section>}
+        {alsoViewed.length > 1 && <section className="pt-12"><h2 className="text-[22px] font-semibold tracking-tight mb-5">People who viewed this also viewed</h2><div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">{alsoViewed.slice(0, 4).map((s) => <ListingCard key={s.id} l={s} fav={favs.has(s.id)} />)}</div></section>}
+        {simShown.length > 0 && <section className="pt-12"><h2 className="text-[22px] font-semibold tracking-tight mb-5">Similar listings</h2><div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">{simShown.map((s) => <ListingCard key={s.id} l={s} fav={favs.has(s.id)} />)}</div></section>}
       </main>
     </Shell>
   );

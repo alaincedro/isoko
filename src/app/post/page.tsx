@@ -8,5 +8,5 @@ export default async function Post({ searchParams }: { searchParams: Promise<{ f
   const u = await requireUser(auction ? '/post?format=auction' : '/post');
   await loadCatalog();
   // Only categories where private people may post (set per category in Admin → Categories).
-  return <Shell><PostForm name={u.name || ''} phone={u.phone ?? ''} cats={clientCats().filter((c) => c.allowListings && c.modes.length > 0 && (!auction || (c.auctions && c.modes.includes('sale'))))} auction={auction} freeUntil={inAuctionLaunchOffer() ? auctionFreeUntil() : null} /></Shell>;
+  return <Shell><main><PostForm name={u.name || ''} phone={u.phone ?? ''} cats={clientCats().filter((c) => c.allowListings && c.modes.length > 0 && (!auction || (c.auctions && c.modes.includes('sale'))))} auction={auction} freeUntil={inAuctionLaunchOffer() ? auctionFreeUntil() : null} /></main></Shell>;
 }

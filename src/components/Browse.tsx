@@ -37,18 +37,19 @@ export function SpaceSearch({ sp, space }: { sp: SearchParams; space: Space }) {
   return <SearchPill sp={sp} space={space} />;
 }
 
-export function SearchPill({ sp, space }: { sp: SearchParams; space: Space }) {
+/** Search box. Without `space` it searches everything (home page, and the header on pages outside a space). */
+export function SearchPill({ sp, space }: { sp: SearchParams; space?: Space }) {
   // Keep filters that belong to this tab; drop stay-only fields and a category from another tab.
   const drop = ['q', 'district', 'page', 'space', 'checkin', 'checkout', 'guests'];
-  const keep = Object.entries(sp).filter(([k, v]) => v && !drop.includes(k) && !(k === 'category' && !tabCats(space).some((c) => c.slug === v)));
+  const keep = Object.entries(sp).filter(([k, v]) => v && !drop.includes(k) && !(k === 'category' && (!space || !tabCats(space).some((c) => c.slug === v))));
   return (
-    <form action="/search" className="relative flex items-center rounded-full border border-line shadow-pill p-2 bg-white w-full max-w-[720px]">
-      <input type="hidden" name="space" value={space} />
+    <form action="/search" role="search" className="relative flex items-center rounded-full border border-line shadow-pill p-2 bg-white w-full max-w-[720px] focus-within:ring-2 focus-within:ring-ink">
+      {space && <input type="hidden" name="space" value={space} />}
       {keep.map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
-      <LookingFor cats={clientCats(space).map(({ slug, space, name, icon, blurb, subs }) => ({ slug, space, name, icon, blurb, subs }))} defaultQ={sp.q} placeholder={space === 'shop' ? 'Phone, sofa, cement…' : 'House, plot, car…'} />
+      <LookingFor cats={clientCats(space).map(({ slug, space, name, icon, blurb, subs }) => ({ slug, space, name, icon, blurb, subs }))} defaultQ={sp.q} placeholder={space === 'shop' ? 'Phone, sofa, cement…' : space ? 'House, plot, car…' : 'House, car, phone, sofa…'} />
       <label className="px-5 py-1.5 hidden sm:block"><span className="block text-xs font-semibold">Where</span>
         <select name="district" defaultValue={sp.district || ''} className="text-sm outline-none bg-white text-mute"><option value="">Any district</option>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}</select></label>
-      <button aria-label="Search" className="w-11 h-11 rounded-full bg-brand hover:bg-brand-dark transition-colors flex items-center justify-center shrink-0"><Icon name="search" size={18} stroke="#fff" sw={2.4} /></button>
+      <button aria-label="Search" className="w-11 h-11 rounded-full bg-brand hover:bg-brand-light transition-colors flex items-center justify-center shrink-0"><Icon name="search" size={18} stroke="#fff" sw={2.4} /></button>
     </form>
   );
 }
@@ -123,10 +124,10 @@ export async function Results({ sp, base, sortBar = false }: { sp: SearchParams;
         <span className="text-mute">{res.total.toLocaleString('en-US')} {sp.space === 'stays' ? `stay${res.total === 1 ? '' : 's'}` : `result${res.total === 1 ? '' : 's'}`}{sp.q ? <> for <b className="text-ink">&ldquo;{sp.q}&rdquo;</b></> : null} {sp.space !== 'stays' && <span className="hidden sm:inline">({parts})</span>}</span>
         {sortBar && <div className="flex gap-x-4 gap-y-2 flex-wrap items-center justify-between">
           <FormatSwitch sp={sp} base={base} />
-          <div className="flex gap-1.5 flex-wrap">{[['', 'Best match'], ...(sp.space === 'stays' || (catBySlug(sp.category) && !catBySlug(sp.category)!.tools.includes('auctions')) ? [] : [['ending', 'Ending soonest']]), ['new', 'Newest'], ['price_asc', 'Lowest price'], ['price_desc', 'Highest price']].map(([k, l]) => <Link key={k} href={base + qs(sp, { sort: k || undefined })} className={'rounded-full px-3.5 py-2 font-semibold no-underline ' + ((sp.sort || '') === k ? 'bg-ink text-white' : 'border border-line')}>{l}</Link>)}</div></div>}
+          <div className="flex gap-1.5 flex-wrap">{[['', 'Best match'], ...(sp.space === 'stays' || (catBySlug(sp.category) && !catBySlug(sp.category)!.tools.includes('auctions')) ? [] : [['ending', 'Ending soonest']]), ['new', 'New arrivals'], ['price_asc', 'Lowest price'], ['price_desc', 'Highest price']].map(([k, l]) => <Link key={k} href={base + qs(sp, { sort: k || undefined })} className={'rounded-full px-3.5 py-2 font-semibold no-underline ' + ((sp.sort || '') === k ? 'bg-ink text-white' : 'border border-line')}>{l}</Link>)}</div></div>}
       </div>
       {sp.format === 'auction' && <Link href="/post?format=auction" className="mb-6 flex items-center gap-3 rounded-2xl bg-brand-soft/60 border border-brand/20 px-4 py-3 no-underline hover:border-brand/50 transition">
-        <Icon name="gavel" size={20} sw={2} className="text-brand shrink-0" /><span className="text-sm flex-1"><b>Got something to sell?</b> Start an auction in minutes. Free to list; Quick setup suggests the prices.</span><Icon name="chevR" size={14} sw={2.4} /></Link>}
+        <Icon name="gavel" size={20} sw={2} className="text-brand-dark shrink-0" /><span className="text-sm flex-1"><b>Got something to sell?</b> Start an auction in minutes. Free to list; Quick setup suggests the prices.</span><Icon name="chevR" size={14} sw={2.4} /></Link>}
       <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 sm:gap-x-6 gap-y-8">{res.items.map((h) => <HitCard key={hitKey(h)} h={h} favs={favs} stay={stayCtx(sp)} ratings={ratings} />)}</div>
       {res.pages > 1 && (
         <nav className="flex justify-center items-center gap-2 mt-10 flex-wrap" aria-label="Pages">
@@ -171,7 +172,7 @@ const PER_ROW = 10;
 const ROW_ITEM = 'snap-start shrink-0 w-[calc((100%-12px)/2)] min-[744px]:w-[calc((100%-36px)/4)] min-[950px]:w-[calc((100%-48px)/5)] min-[1128px]:w-[calc((100%-60px)/6)] min-[1440px]:w-[calc((100%-72px)/7)]';
 
 /** Landing page: one horizontal row per category in the active tab, each linking to its full results. Empty categories are skipped. */
-export async function CategorySections({ space }: { space: Space }) {
+export async function CategorySections({ space, auctions = true }: { space: Space; auctions?: boolean }) {
   const user = await getUser();
   await loadCatalog();
   const [favs, rows] = await Promise.all([getFavIds(user?.id), Promise.all(tabCats(space).map(async (c) => ({ c, res: await searchAll({ category: c.slug, space }) })))]);
@@ -180,7 +181,7 @@ export async function CategorySections({ space }: { space: Space }) {
   const places = new Map<string, Restaurant[]>(await Promise.all(shown.filter(({ c }) => c.tools.includes('menu')).map(async ({ c }) => [c.slug, await restaurantsIn(c.slug)] as [string, Restaurant[]])));
   // "Live auctions": every running auction in the tab, closest to the end first (a sort, so not called "Ending soon").
   const { t } = await getT();
-  const ending = space === 'stays' ? null : await searchAll({ space, format: 'auction', sort: 'ending' });
+  const ending = space === 'stays' || !auctions ? null : await searchAll({ space, format: 'auction', sort: 'ending' });
   const ratings = await hitRatings(shown.flatMap(({ res }) => res.items.slice(0, PER_ROW)));
   if (!shown.length) return <div className="border border-line rounded-2xl p-12 text-center text-mute">Nothing here yet. New places and products appear as soon as they are approved.</div>;
   return (
@@ -188,7 +189,7 @@ export async function CategorySections({ space }: { space: Space }) {
       {ending && ending.total > 0 && (
         <section aria-labelledby="sec-ending">
           <div className="flex items-end justify-between gap-4 mb-4 md:pr-[88px]">
-            <div className="min-w-0"><h2 id="sec-ending" className="text-lg md:text-xl font-semibold tracking-tight flex items-center gap-2"><Icon name="gavel" size={20} sw={2} /><Link href={`/search?space=${space}&format=auction&sort=ending`} className="no-underline hover:underline">{t('liveAuctions')}</Link></h2>
+            <div className="min-w-0"><h3 id="sec-ending" className="text-lg md:text-xl font-semibold tracking-tight flex items-center gap-2"><Icon name="gavel" size={20} sw={2} /><Link href={`/search?space=${space}&format=auction&sort=ending`} className="no-underline hover:underline">{t('liveAuctions')}</Link></h3>
               <p className="text-sm text-mute mt-0.5 truncate">Bid now. Closing soonest first, or <Link href="/post?format=auction" className="underline font-medium text-ink">start your own</Link>.</p></div>
             <Link href={`/search?space=${space}&format=auction&sort=ending`} className="text-sm font-semibold underline whitespace-nowrap shrink-0 min-h-[44px] md:min-h-0 flex items-end">Show all {ending.total > PER_ROW ? `(${ending.total})` : ''}</Link>
           </div>
@@ -204,9 +205,9 @@ export async function CategorySections({ space }: { space: Space }) {
         const href = rest?.length ? `/businesses?sector=${c.slug}` : `/search?space=${space}&category=${c.slug}`;
         const total = rest?.length ? rest.length : res.total;
         return (
-          <section key={c.slug} aria-labelledby={`sec-${c.slug}`}>
+          <section key={c.slug} aria-labelledby={`sec-${space}-${c.slug}`}>
             <div className="flex items-end justify-between gap-4 mb-4 md:pr-[88px]">
-              <div className="min-w-0"><h2 id={`sec-${c.slug}`} className="text-lg md:text-xl font-semibold tracking-tight"><Link href={href} className="no-underline hover:underline">{title}</Link></h2>
+              <div className="min-w-0"><h3 id={`sec-${space}-${c.slug}`} className="text-lg md:text-xl font-semibold tracking-tight"><Link href={href} className="no-underline hover:underline">{title}</Link></h3>
                 {sub && <p className="text-sm text-mute mt-0.5 truncate">{sub}</p>}</div>
               <Link href={href} className="text-sm font-semibold underline whitespace-nowrap shrink-0 min-h-[44px] md:min-h-0 flex items-end">Show all {total > PER_ROW ? `(${total})` : ''}</Link>
             </div>
@@ -222,3 +223,22 @@ export async function CategorySections({ space }: { space: Space }) {
 
 /** Heading line for stays results: "12 Dec – 15 Dec · 3 nights · 2 guests". */
 export const stayLabel = (sp: SearchParams) => parseStay(sp).label;
+
+/** One titled row of results for any search (home page: Deals, Live auctions). Renders nothing when empty. */
+export async function HitRow({ id, title, sub, icon, href, sp }: { id: string; title: string; sub?: React.ReactNode; icon?: string; href: string; sp: SearchParams }) {
+  const user = await getUser();
+  await loadCatalog();
+  const [favs, res] = await Promise.all([getFavIds(user?.id), searchAll(sp)]);
+  if (!res.total) return null;
+  return (
+    <section aria-labelledby={`sec-${id}`}>
+      <div className="flex items-end justify-between gap-4 mb-4 md:pr-[88px]">
+        <div className="min-w-0"><h2 id={`sec-${id}`} className="text-lg md:text-xl font-semibold tracking-tight flex items-center gap-2">{icon && <Icon name={icon} size={20} sw={2} />}<Link href={href} className="no-underline hover:underline">{title}</Link></h2>
+          {sub && <p className="text-sm text-mute mt-0.5 truncate">{sub}</p>}</div>
+        <Link href={href} className="text-sm font-semibold underline whitespace-nowrap shrink-0 min-h-[44px] md:min-h-0 flex items-end">Show all {res.total > PER_ROW ? `(${res.total})` : ''}</Link>
+      </div>
+      <Carousel label={title}>{res.items.slice(0, PER_ROW).map((h) => (
+        <div key={hitKey(h)} role="listitem" className={ROW_ITEM}><HitCard h={h} favs={favs} compact /></div>))}
+      </Carousel>
+    </section>);
+}

@@ -70,7 +70,7 @@ export async function AuctionPanel({ a, user, back, notice }: { a: Auction; user
       {!running && a.status !== 'SCHEDULED' && <AuctionOutcome a={a} userId={user?.id} />}
 
       {(running || a.status === 'SCHEDULED') && !staff && <form action={toggleWatchAction}><input type="hidden" name="auctionId" value={a.id} /><input type="hidden" name="back" value={back} />
-        <button aria-pressed={watched} className="btn btn-soft w-full"><Icon name="heart" size={18} sw={2} fill={watched ? '#D9103F' : 'none'} stroke={watched ? '#D9103F' : 'currentColor'} />{watched ? 'Watching' : 'Add to watchlist'}</button></form>}
+        <button aria-pressed={watched} className="btn btn-soft w-full"><Icon name="heart" size={18} sw={2} fill={watched ? '#13D0AA' : 'none'} stroke={watched ? '#06463A' : 'currentColor'} />{watched ? 'Watching' : 'Add to watchlist'}</button></form>}
 
       <details className="text-sm"><summary className="cursor-pointer font-semibold underline list-none min-h-[44px] flex items-center gap-2"><Icon name="info" size={16} />How bidding works</summary>
         <ul className="mt-1 flex flex-col gap-1.5 text-[#484848] leading-relaxed list-disc pl-5">
@@ -121,7 +121,7 @@ export function AuctionMobileBar({ a, isSeller, staff }: { a: Auction; isSeller:
   if (!isRunning(a) || isSeller || staff) return null;
   return (<>
     <div className="h-20 md:hidden" />
-    <div className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line px-4 py-3 flex items-center justify-between gap-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+    <div className="md:hidden action-bar fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line px-4 py-3 flex items-center justify-between gap-3 pb-[max(12px,env(safe-area-inset-bottom))]">
       <div className="min-w-0"><div className="font-semibold">{rwf(a.price)} <span className="text-sm text-mute font-normal">· {plural(a.bidCount, 'bid')}</span></div>
         <Countdown until={a.endsAt!.toISOString()} variant="text" now={Date.now()} className="text-sm font-semibold" /></div>
       <a href="#auction" className="btn btn-primary !min-h-[48px] !px-7">Bid</a>

@@ -94,7 +94,7 @@ export function StayMobileBar({ s, href, label, offer }: { s: Loaded; href: stri
   const total = info.price != null && q.nights && !problem ? (offer?.q ? offer.q.total : info.price * q.nights) : null;
   const book = offer?.live && !problem && q.nights > 0;
   return (
-    <div className="md:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line px-4 py-3 flex items-center justify-between gap-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+    <div className="md:hidden action-bar fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line px-4 py-3 flex items-center justify-between gap-3 pb-[max(12px,env(safe-area-inset-bottom))]">
       <a href="#avail" className="min-w-0 no-underline">
         {total != null ? <><div className="font-semibold">{rwf(total)}</div><div className="text-sm underline">{q.nights} night{q.nights === 1 ? '' : 's'}</div></>
           : <><div className="font-semibold">{info.price == null ? 'Price on request' : `${rwf(info.price)} night`}</div><div className="text-sm underline">{problem ?? 'Add dates'}</div></>}

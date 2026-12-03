@@ -17,7 +17,10 @@ import { foodOf, openState } from '@/lib/food';
 import { isNightlyStay } from '@/lib/stays';
 import { inWindow } from '@/lib/onlineWindow';
 import { StayAvailability, StayMobileBar, StayQuote, StayRatingLine, StayReviews, bookingOffer, loadStay, stayContactQs } from '@/components/StayDetails';
-import { rwf, unitLabel } from '@/lib/util';
+import { parseJson, rwf, unitLabel } from '@/lib/util';
+import { OfferBox } from '@/components/OfferBox';
+import { CompareButton } from '@/components/CompareButton';
+import { SellerStats } from '@/components/SellerStats';
 import { AuctionHistory, AuctionMobileBar, AuctionPanel, loadAuctionView } from '@/components/AuctionPanel';
 
 export const dynamic = 'force-dynamic';
@@ -45,6 +48,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
   const photos = productPhotos(p); const at = Math.min(Math.max(0, Number(sp.i) || 0), Math.max(0, photos.length - 1));
   const specs: [string, string][] = [...(p.brand ? [['Brand', p.brand] as [string, string]] : []), ...(p.condition ? [['Condition', COND[p.condition] ?? p.condition] as [string, string]] : []), ...productSpecs(p)];
   const moq = moqLabel(p);
+  const tiers = p.price != null ? parseJson<number[][]>(p.tiers, []).filter((t) => t.length === 2) : [];
   const more = await db.select().from(P).where(and(eq(P.businessId, b.id), liveProductCond(), ne(P.id, p.id))).orderBy(desc(P.featured), desc(P.views)).limit(8);
   const similar = await db.query.products.findMany({ where: and(liveProductCond(), eq(P.category, p.category), ne(P.businessId, b.id)), with: { business: true }, orderBy: desc(P.views), limit: 4 });
   const stay = isNightlyStay(p.sector, p.priceUnit) ? await loadStay({ kind: 'product', id: p.id }, { price: p.price, unit: p.priceUnit, maxGuests: p.maxGuests, minNights: p.minNights }, sp) : null;
@@ -78,12 +82,14 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
 
           <div className="flex flex-col gap-5">
             <div><div className="text-sm text-mute">{p.category}{p.brand ? ` · ${p.brand}` : ''}</div>
-              <div className="flex items-start justify-between gap-3"><h1 className="text-[26px] md:text-[30px] font-semibold tracking-tight leading-tight mt-1">{p.title}</h1>
-                {user?.role !== 'STAFF' && !isOwner && <div className="flex items-center gap-1 shrink-0"><span className="text-sm font-semibold hidden sm:inline">Save</span><FavoriteButton id={p.id} kind="product" initial={!!favs?.has(p.id)} /></div>}</div>{stay && <div className="text-[15px] mt-1.5"><StayRatingLine kind="product" id={p.id} /></div>}</div>
+              <div className="flex flex-col items-start gap-3"><h1 className="text-[26px] md:text-[30px] font-semibold tracking-tight leading-tight mt-1">{p.title}</h1>
+                {user?.role !== 'STAFF' && !isOwner && <div className="flex items-center gap-1 shrink-0"><CompareButton item={`product:${p.ref}`} /><span className="text-sm font-semibold hidden sm:inline ml-2">Save</span><FavoriteButton id={p.id} kind="product" initial={!!favs?.has(p.id)} /></div>}</div>{stay && <div className="text-[15px] mt-1.5"><StayRatingLine kind="product" id={p.id} /></div>}</div>
             {auction ? <div className="pb-5 border-b border-line"><AuctionPanel a={auction} user={user} back={`/b/${b.slug}/p/${p.ref}`} notice={sp.auction === 'bin-gone' ? 'Buy It Now just closed: someone bid first. You can still bid.' : undefined} /></div>
               : stay ? <div className="pb-5 border-b border-line"><StayQuote s={stay} action={`/b/${b.slug}/p/${p.ref}`} offer={offer} /></div> : <>
             <div className="pb-5 border-b border-line"><span className="text-[30px] font-bold tracking-tight">{rwf(p.price)}</span> {p.price != null && <span className="text-base text-[#484848]">{unitLabel(p.priceUnit)}</span>}
-              <div className="flex flex-wrap gap-2 mt-3">{p.priceUnit === 'service' && p.stock !== 'out_of_stock' ? <span className="chip chip-blue">Service</span> : <span className={'chip ' + (p.stock === 'out_of_stock' ? 'chip-info' : p.stock === 'made_to_order' ? 'chip-pending' : 'chip-live')}>{STOCK_LABEL[p.stock]}</span>}{moq && <span className="chip chip-off">{moq}</span>}<span className="chip chip-off">Ref {p.ref}</span></div></div>
+              <div className="flex flex-wrap gap-2 mt-3">{p.priceUnit === 'service' && p.stock !== 'out_of_stock' ? <span className="chip chip-blue">Service</span> : <span className={'chip ' + (p.stock === 'out_of_stock' ? 'chip-info' : p.stock === 'made_to_order' ? 'chip-pending' : 'chip-live')}>{STOCK_LABEL[p.stock]}</span>}{moq && <span className="chip chip-off">{moq}</span>}<span className="chip chip-off">Ref {p.ref}</span></div>
+              {tiers.length > 0 && <div className="mt-4 grid grid-cols-[repeat(auto-fit,minmax(110px,1fr))] rounded-xl border border-line overflow-hidden">{[[p.minOrder && p.minOrder > 1 ? p.minOrder : 1, p.price], ...tiers].map(([q, pr], i, all) => (
+                <div key={q} className={'px-4 py-3 ' + (i ? 'border-l border-line' : 'bg-wash')}><div className="text-[17px] font-bold">{rwf(pr)}</div><div className="text-xs text-mute">{all[i + 1] ? `${q}–${all[i + 1][0]! - 1}` : `${q}+`} {unitLabel(p.priceUnit).replace('/ ', '') || 'units'}</div></div>))}</div>}</div>
             </>}
             {menuOpen && isPublic && user?.role !== 'STAFF' && p.stock !== 'out_of_stock' && p.price ? <div className="flex flex-col gap-1.5">
               <Link href={`/b/${b.slug}?add=${p.ref}#menu`} className="btn btn-primary w-full"><Icon name="plus" size={18} stroke="#fff" sw={2.4} />Add to your order</Link>
@@ -93,6 +99,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
               <a href={contact('whatsapp')} className={'btn flex-1 ' + (auction || menuOpen ? 'btn-outline' : 'btn-primary')}><Icon name="chat" size={18} stroke={auction || menuOpen ? 'currentColor' : '#fff'} sw={2} />Message on WhatsApp</a>
               <a href={contact('call')} className="btn btn-outline flex-1"><Icon name="phone" size={18} sw={2} />Call seller</a></div>
               : null}
+            {isPublic && user?.role !== 'STAFF' && !isOwner && !auction && !stay && !menuOpen && p.price != null && p.stock !== 'out_of_stock' && <OfferBox kind="product" id={p.id} back={`/b/${b.slug}/p/${p.ref}`} price={p.price} bulk={!!p.minOrder || tiers.length > 0} />}
             <p className="text-sm text-mute -mt-2">{viaMessages ? 'Ask on IsokoX so your booking or purchase stays protected. Contact details unlock once it’s paid.' : stay ? 'Your WhatsApp message includes the room, its reference and your dates.' : 'Your WhatsApp message includes the product and reference, so the seller knows what you are asking about.'}</p>
 
             <Link href={`/b/${b.slug}`} className="card p-4 flex items-center gap-4 no-underline hover:border-ink transition">
@@ -100,7 +107,7 @@ export default async function ProductPage({ params, searchParams }: { params: Pr
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {b.logoUrl ? <img src={b.logoUrl} alt="" className="w-full h-full object-cover" /> : <span className="font-bold text-lg text-ink/70">{initials(b.name)}</span>}</div>
               <div className="min-w-0 flex-1"><div className="font-semibold flex items-center gap-1.5">{b.name}{b.verified && <Icon name="shield" size={15} sw={2.2} className="text-[#0B5D33]" />}</div>
-                <div className="text-sm text-mute">{b.verified ? 'Verified business' : 'Business'} · {b.district}{b.hours ? ` · ${b.hours}` : ''}</div></div>
+                <div className="text-sm text-mute">{b.verified ? 'Verified business' : 'Business'} · {b.district}{b.hours ? ` · ${b.hours}` : ''}</div>{b.ownerId && <SellerStats userId={b.ownerId} className="mt-1" />}</div>
               <span className="text-sm font-semibold whitespace-nowrap">Visit store</span></Link>
 
             {specs.length > 0 && <div><h2 className="text-lg font-semibold mb-2">Details</h2>

@@ -27,7 +27,7 @@ export default async function Requests() {
               {r.events.some((e) => e.note) && <ul className="flex flex-col gap-1 text-[13px] text-[#484848] bg-wash rounded-lg px-3 py-2">{r.events.filter((e) => e.note).map((e) => <li key={e.id}><span className="text-mute">{timeAgo(e.createdAt)}:</span> {e.note}</li>)}</ul>}
               <form action={updateRequest} className="flex flex-col gap-2 border-t border-[#EBEBEB] pt-2"><input type="hidden" name="id" value={r.id} />
                 <select name="status" defaultValue={r.status} className="field !min-h-[40px] !py-1.5 !text-sm" aria-label="Status">{REQUEST_STATUS.map((x) => <option key={x} value={x}>{REQUEST_LABEL[x]}</option>)}</select>
-                <input name="note" placeholder="Note (optional)" className="field !min-h-[40px] !py-1.5 !text-sm" />
+                <input name="note" aria-label="Note (optional)" placeholder="Note (optional)" className="field !min-h-[40px] !py-1.5 !text-sm" />
                 <button className="rounded-[10px] bg-ink text-white text-[13px] font-semibold min-h-[40px] hover:bg-black">Update</button></form>
             </div>); })}
         </div>); })}

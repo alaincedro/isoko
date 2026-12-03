@@ -113,10 +113,12 @@ export async function searchAll(input: SearchParams) {
     return [{ ...h, auction: card, price: card.price }];
   });
   const byPrice = (dir: 1 | -1) => (a: Hit, b: Hit) => (a.price ?? (dir === 1 ? 1e15 : -1)) * dir - (b.price ?? (dir === 1 ? 1e15 : -1)) * dir;
+  // Interest per day live: contacts count five times a view, so what people act on rises, and new items aren't buried by old ones.
+  const pop = (h: Hit) => (h.kind === 'listing' ? h.l.views + 5 * (h.l.calls + h.l.whatsapps) : h.p.views + 5 * h.p.enquiries) / (3 + (now - h.at) / 864e5);
   const ends = (h: Hit) => (h.auction ? Date.parse(h.auction.endsAt) : Infinity);
-  hits.sort(sp.sort === 'price_asc' ? byPrice(1) : sp.sort === 'price_desc' ? byPrice(-1) : sp.sort === 'new' ? (a, b) => b.at - a.at : sp.sort === 'ending' ? (a, b) => ends(a) - ends(b) || b.at - a.at
+  hits.sort(sp.sort === 'price_asc' ? byPrice(1) : sp.sort === 'price_desc' ? byPrice(-1) : sp.sort === 'new' ? (a, b) => b.at - a.at :  sp.sort === 'ending' ? (a, b) => ends(a) - ends(b) || b.at - a.at
     : score.size ? (a, b) => (score.get(b) ?? 0) - (score.get(a) ?? 0) || b.boost - a.boost || b.at - a.at // Best match with words: relevance first
-    : (a, b) => b.boost - a.boost || b.at - a.at);
+    : (a, b) => b.boost - a.boost || pop(b) - pop(a) || b.at - a.at); // Best match without words: paid boosts, then interest (Amazon-style)
   const page = Math.max(1, parseInt(sp.page || '1', 10) || 1);
   const pages = Math.max(1, Math.ceil(hits.length / PER_PAGE));
   // "Showing results for samsung" when a typo was corrected; the district or price ceiling read from the words.

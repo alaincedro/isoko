@@ -19,13 +19,13 @@ export default async function Businesses({ searchParams }: { searchParams: Promi
   const featured = await db.query.products.findMany({ where: and(liveProductCond(), eq(P.featured, true), sp.sector ? eq(P.sector, sp.sector) : undefined), with: { business: true }, orderBy: desc(P.views), limit: 6 });
   const href = (sector?: string) => '/businesses' + (sector ? `?sector=${encodeURIComponent(sector)}` : '');
   return (
-    <Shell active="Businesses">
+    <Shell active="Businesses"><main>
       <section className="max-w-[1280px] mx-auto px-5 md:px-10 pt-12 md:pt-14 pb-6">
-        <h1 className="text-4xl md:text-[44px] font-bold tracking-tight leading-[1.08]">Verified businesses across Rwanda</h1>
+        <h1 className="page-title">Verified businesses across Rwanda</h1>
         <p className="mt-3 mb-7 text-lg text-[#484848] max-w-[640px] leading-relaxed">Every business here showed us its registration before opening its store. Browse their products, then call or message them directly.</p>
         <form className="flex flex-wrap gap-3 items-center">
           {sp.sector && <input type="hidden" name="sector" value={sp.sector} />}
-          <div className="flex-[1_1_320px] flex items-center gap-3 border border-line rounded-full px-5 py-3.5 shadow-pill"><Icon name="search" size={20} sw={2} /><input name="q" defaultValue={sp.q} placeholder="Search businesses by name or service" className="w-full outline-none text-[15px]" aria-label="Search businesses" /></div>
+          <div className="flex-[1_1_320px] flex items-center gap-3 border border-line rounded-full px-5 py-3.5 shadow-pill focus-within:ring-2 focus-within:ring-ink"><Icon name="search" size={20} sw={2} /><input name="q" defaultValue={sp.q} placeholder="Search businesses by name or service" className="w-full outline-none text-[15px]" aria-label="Search businesses" /></div>
           <select name="district" defaultValue={sp.district || ''} className="field !w-auto" aria-label="District"><option value="">Any district</option>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}</select>
           <button className="btn btn-dark">Search</button>
           <Link href={'/search?seller=business' + (sp.sector ? `&category=${sp.sector}` : '')} className="btn btn-outline">Browse all products</Link>
@@ -66,6 +66,6 @@ export default async function Businesses({ searchParams }: { searchParams: Promi
             `Pro plan ${rwf(PRICING.businessYear)} / year: unlimited products and top placement`,
           ].map((t) => <li key={t} className="flex gap-2.5"><Icon name="check" size={18} sw={2.4} className="shrink-0 mt-0.5" />{t}</li>)}</ul></div>
         <Link href="/businesses/new" className="btn btn-primary !px-7">Open a business account</Link></div></section>
-    </Shell>
+    </main></Shell>
   );
 }

@@ -14,7 +14,7 @@ export default async function Agents() {
   const u = await getUser();
   const steps = [['Register', 'Send your details. We approve you after a short check.'], ['Get your code', 'Receive a personal code and a ready-made share link.'], ['Bring requests', 'Clients tell us what they need using your code or link.'], ['Track and get paid', 'See every request’s status in your portal. Rewards are paid monthly.']];
   return (
-    <Shell active="Agents">
+    <Shell active="Agents"><main>
       <section className="max-w-[1280px] mx-auto px-5 md:px-10 pt-16 pb-6 flex flex-wrap gap-12 items-center">
         <div className="flex-[1_1_460px]"><h1 className="text-4xl md:text-5xl font-bold tracking-tight leading-[1.05]">Bring us requests. Get credit for every one.</h1>
           <p className="mt-5 mb-7 text-lg leading-relaxed text-[#484848] max-w-[520px]">Register as an agent, get your own code, and every request you bring in is tracked to you from first call to closed deal.</p>
@@ -35,6 +35,6 @@ export default async function Agents() {
       </section>
       <section className="max-w-[1280px] mx-auto px-5 md:px-10 pb-8"><h2 className="text-[28px] font-bold tracking-tight mb-5">Questions agents ask</h2>
         <div className="border-t border-line">{faq.map(([q, a]) => (<details key={q} className="border-b border-line py-5"><summary className="text-[17px] font-semibold cursor-pointer list-none flex justify-between items-center">{q}<Icon name="chevD" /></summary><p className="mt-3 text-[15px] leading-relaxed text-[#484848]">{a}</p></details>))}</div></section>
-    </Shell>
+    </main></Shell>
   );
 }

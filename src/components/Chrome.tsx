@@ -4,15 +4,21 @@ import { getUser } from '@/lib/session';
 import { getT } from '@/lib/i18n';
 import { Icon } from './Icon';
 import { logoutAction, setLang } from '@/app/login/actions';
-import { SPACES, type Space } from '@/lib/config';
+import { DEFAULT_SPACE, SPACES, type Space } from '@/lib/config';
+import { SearchPill } from './Browse';
+import type { SearchParams } from '@/lib/listings';
+import { clientCats, loadCatalog } from '@/lib/catalog';
+import { CategoryMenu } from './CategoryMenu';
 import { HeaderMenu } from './HeaderMenu';
+import { BottomNav } from './BottomNav';
+import { Suspense } from 'react';
 import { unreadCount } from '@/lib/messages';
 
 /** IsokoX wordmark (sources: public/brand): Alain's design exactly, heavy capitals with the X's arm sweeping
- *  up-left as a swoosh. `light`: for the red header (white letters, black X); otherwise ink letters with a red X. */
+ *  up-left as a swoosh. `light`: white letters with a black X (dark backgrounds); otherwise ink letters with the mint X (Accio Work palette). */
 export function Logo({ size = 26, light = false }: { size?: number; light?: boolean }) {
   const ink = light ? '#fff' : '#111';
-  const x = light ? '#111' : '#D9103F';
+  const x = light ? '#111' : '#13D0AA';
   return (
     <Link href="/" aria-label="IsokoX home" className="flex items-center min-h-[44px] no-underline">
       <svg viewBox="0 0 379.45 84.55" style={{ height: Math.round(size * 1.2) }} className="w-auto max-sm:!h-[26px]" aria-hidden="true" focusable="false">
@@ -29,80 +35,117 @@ export function Logo({ size = 26, light = false }: { size?: number; light?: bool
   );
 }
 
-const spaceHref = (k: string) => `/?space=${k}`;
+const spaceHref = (k: string) => `/search?space=${k}`;
 
-/** Stays · Rent & buy · Shop, Airbnb-style (icon over label, underline on the active one). */
+/** Stays · Rent & buy · Shop as one segmented control: the three spaces read as modes of one marketplace. */
 function SpaceTabs({ active, className = '' }: { active?: Space; className?: string }) {
   return (
-    <nav aria-label="Browse" className={className}>
+    <nav aria-label="Browse" className={'bg-wash rounded-full p-1 ' + className}>
       {SPACES.map((s) => { const on = s.key === active; return (
         <Link key={s.key} href={spaceHref(s.key)} aria-current={on ? 'page' : undefined}
-          className={'group flex flex-col md:flex-row items-center justify-center gap-1 md:gap-2 min-h-[44px] px-2 md:px-4 pt-2 pb-2.5 no-underline border-b-2 transition-colors ' + (on ? 'border-white text-white' : 'border-transparent text-white/90 hover:text-white hover:border-white/50')}>
-          <Icon name={s.icon} size={24} sw={on ? 2 : 1.6} /><span className={'text-[13px] md:text-[15px] whitespace-nowrap ' + (on ? 'font-semibold' : 'font-medium')}>{s.label}</span></Link>); })}
+          className={'flex items-center justify-center gap-2 min-h-[40px] px-3 md:px-5 rounded-full no-underline text-[14px] md:text-[15px] whitespace-nowrap transition-all ' + (on ? 'bg-white text-ink font-semibold shadow-pill' : 'text-mute font-medium hover:text-ink')}>
+          <Icon name={s.icon} size={18} sw={on ? 2 : 1.7} />{s.label}</Link>); })}
     </nav>
   );
 }
 
-export async function Header({ space, search }: { active?: string; space?: Space; search?: React.ReactNode }) {
+/** `className` hides an item at the widths where the header or the phone tab bar already shows it (no duplicates). */
+function MenuLink({ href, icon, children, strong, badge, className = '' }: { href: string; icon: string; children: React.ReactNode; strong?: boolean; badge?: number; className?: string }) {
+  return (
+    <Link href={href} className={'menu-item ' + className + (strong ? ' font-semibold' : '')}>
+      <Icon name={icon} size={18} className="text-mute" /><span className="flex-1">{children}</span>
+      {!!badge && <span className="bg-brand text-ink rounded-full text-xs font-semibold px-2 py-0.5">{badge}</span>}
+    </Link>);
+}
+const Group = ({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) => (
+  <div className={'py-1.5 border-t border-line first:border-t-0 ' + className}><div className="eyebrow px-5 pt-2 pb-1.5">{title}</div>{children}</div>);
+
+/**
+ * One header, identical on every page (Amazon, eBay, Alibaba; WCAG 3.2.3 consistent navigation): logo, the search box
+ * (prefilled on results pages), Sell, Saved and Inbox, language, menu; then the space tabs and shortcuts. Phones get the
+ * search box on its own row.
+ */
+export async function Header({ space, query }: { active?: string; space?: Space; query?: SearchParams }) {
+  await loadCatalog();
   const user = await getUser();
   const { t, l } = await getT();
   const unread = user && user.role !== 'STAFF' ? await unreadCount(user.id) : 0;
-  // Only browsing pages (home, search, an item, a store) underline a tab; account, posting, help… underline none.
+  // Only browsing pages (home, search, an item, a store) highlight a space; account, posting, help… highlight none.
   const tab = space;
-  const item = 'flex items-center gap-3 px-4 py-2.5 min-h-[44px] no-underline hover:bg-wash';
-  const hr = <hr className="my-2 border-line" />;
+  const postLabel = t(tab === 'stays' ? 'postStays' : tab === 'shop' ? 'postShop' : 'post');
   return (
-    <header className="bg-brand">
-      <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 px-4 md:px-10 pt-3 md:pt-0 md:h-20">
-        <div className="md:flex-1"><Logo light /></div>
-        <SpaceTabs active={tab} className="hidden md:flex gap-2 self-end" />
-        <div className="md:flex-1 flex items-center justify-end gap-1">
-          {/* Phones: a compact "Sell" pill (Jiji keeps Sell in reach on every screen); wider screens show the full label. */}
-          <Link href="/post" aria-label={t(tab === 'stays' ? 'postStays' : tab === 'shop' ? 'postShop' : 'post')} className="sm:hidden flex items-center gap-1 text-sm font-semibold text-brand bg-white px-3 min-h-[36px] rounded-full no-underline"><Icon name="plus" size={14} sw={2.6} />{tab === 'stays' ? 'Host' : 'Sell'}</Link>
-          <Link href="/post" className="hidden sm:flex items-center text-[15px] font-semibold text-white px-3.5 min-h-[44px] rounded-full hover:bg-white/15 no-underline">{t(tab === 'stays' ? 'postStays' : tab === 'shop' ? 'postShop' : 'post')}</Link>
-          <form action={setLang}><input type="hidden" name="lang" value={l === 'en' ? 'rw' : 'en'} /><button className="text-sm font-semibold text-white px-3 min-h-[44px] min-w-[44px] rounded-full hover:bg-white/15" aria-label="Switch language">{l === 'en' ? 'RW' : 'EN'}</button></form>
+    <header className="md:sticky md:top-0 z-40 bg-white/90 backdrop-blur-xl backdrop-saturate-150 border-b border-line">
+      <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 px-4 md:px-10 h-16 md:h-[76px]">
+        <div className="shrink-0"><Logo /></div>
+        <div className="hidden md:flex flex-1 justify-center min-w-0"><SearchPill sp={query ?? {}} space={tab === 'stays' ? undefined : tab} /></div>
+        <div className="flex items-center justify-end gap-1.5 shrink-0">
+          <Link href="/post" className="hidden md:flex items-center gap-1.5 text-[15px] font-semibold px-4 min-h-[44px] rounded-full hover:bg-wash no-underline whitespace-nowrap"><Icon name="plus" size={16} sw={2.2} /><span className="xl:hidden">{tab === 'stays' ? 'Host' : 'Sell'}</span><span className="hidden xl:inline">{postLabel}</span></Link>
+          {user && <>
+            <Link href="/account?tab=favorites" aria-label="Saved" title="Saved" className="hidden lg:grid place-items-center w-11 h-11 rounded-full hover:bg-wash"><Icon name="heart" size={20} /></Link>
+            <Link href="/messages" aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox" className="hidden lg:grid relative place-items-center w-11 h-11 rounded-full hover:bg-wash"><Icon name="chat" size={20} />{unread > 0 && <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-brand ring-2 ring-white" />}</Link>
+          </>}
+          <form action={setLang}><input type="hidden" name="lang" value={l === 'en' ? 'rw' : 'en'} /><button className="text-sm font-semibold text-mute hover:text-ink px-3 min-h-[44px] min-w-[44px] rounded-full hover:bg-wash" aria-label="Switch language">{l === 'en' ? 'RW' : 'EN'}</button></form>
           <HeaderMenu ariaLabel={user ? 'Account menu' : 'Menu'} label={<><Icon name="menu" size={16} sw={2} />
-            <span className="relative w-[30px] h-[30px] rounded-full bg-[#717171] flex items-center justify-center"><Icon name="user" size={18} stroke="#fff" sw={2} />{unread > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-white text-[11px] font-bold grid place-items-center ring-2 ring-white" aria-label={`${unread} unread messages`}>{unread > 9 ? '9+' : unread}</span>}</span></>}>
+            <span className="relative w-[30px] h-[30px] rounded-full bg-ink flex items-center justify-center"><Icon name="user" size={16} stroke="#fff" sw={2} />{unread > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-ink text-[11px] font-bold grid place-items-center ring-2 ring-white" aria-label={`${unread} unread messages`}>{unread > 9 ? '9+' : unread}</span>}</span></>}>
             {user ? (<>
-              <Link href="/messages" className={item + ' font-semibold'}><span className="flex-1">Messages</span>{unread > 0 && <span className="bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5">{unread}</span>}</Link>
-              {hr}
-              <div className="px-4 pt-1.5 pb-2 text-xs font-semibold text-mute">USING ISOKOX</div>
-              <Link href="/account?tab=trips" className={item + ' font-semibold'}>Trips</Link>
-              <Link href="/account?tab=bids" className={item + ' font-semibold'}>Bids &amp; watchlist</Link>
-              <Link href="/account?tab=favorites" className={item + ' font-semibold'}>Favourites</Link>
-              <Link href="/account?tab=payments" className={item}>Protected payments</Link>
-              <Link href="/account?tab=requests" className={item}>My requests</Link>
-              {hr}
-              <div className="px-4 pt-1.5 pb-2 text-xs font-semibold text-mute">HOSTING &amp; SELLING</div>
-              <Link href="/post" className={item + ' font-semibold'}>{t('post')}</Link>
-              <Link href="/post?format=auction" className={item}>Start an auction</Link>
-              <Link href="/account?mode=hosting" className={item}><span className="flex-1">Manage listings &amp; store</span><Icon name="swap" size={18} /></Link>
-              {hr}
-              <Link href="/search?format=auction&sort=ending" className={item}>{t('liveAuctions')}</Link>
-              <Link href="/businesses" className={item}>{t('businesses')}</Link>
-              <Link href="/request" className={item}>{t('request')}</Link>
-              {user.agent?.status === 'APPROVED' ? <Link href="/agent" className={item}>Agent dashboard</Link> : <Link href="/agents" className={item}>Become an agent</Link>}
-              {hr}
-              <Link href="/account?tab=settings" className={item}>Profile &amp; settings</Link>
-              <Link href="/guide" className={item}>How IsokoX works</Link>
-              <Link href="/help" className={item}>{t('help')}</Link>
-              <form action={logoutAction}><button className={item + ' w-full text-left'}>Log out</button></form>
+              <Group title="Inbox" className="hidden md:block lg:hidden"><MenuLink href="/messages" icon="chat" strong badge={unread}>Messages</MenuLink></Group>
+              <Group title="Buying & booking">
+                <MenuLink href="/account?tab=trips" icon="suitcase">Trips</MenuLink>
+                <MenuLink href="/account?tab=bids" icon="gavel">Bids &amp; watchlist</MenuLink>
+                <MenuLink href="/account?tab=favorites" icon="heart" className="hidden md:flex lg:hidden">Favourites</MenuLink>
+                <MenuLink href="/searches" icon="bell">Saved searches</MenuLink>
+                <MenuLink href="/account?tab=payments" icon="shield">Protected payments</MenuLink>
+                <MenuLink href="/account?tab=requests" icon="list">My requests</MenuLink>
+              </Group>
+              <Group title="Hosting & selling">
+                <MenuLink href="/post?format=auction" icon="clock">Start an auction</MenuLink>
+                <MenuLink href="/account?mode=hosting&tab=listings" icon="list">My listings</MenuLink>
+                <MenuLink href="/account?mode=hosting&tab=reservations" icon="calendar">Reservations</MenuLink>
+                <MenuLink href="/account?mode=hosting&tab=business" icon="building">My business store</MenuLink>
+                {user.agent?.status === 'APPROVED' ? <MenuLink href="/agent" icon="users">Agent dashboard</MenuLink> : <MenuLink href="/agents" icon="users">Become an agent</MenuLink>}
+              </Group>
+              <Group title="Discover" className="xl:hidden">
+                <MenuLink href="/categories" icon="grid" className="md:hidden">All categories</MenuLink>
+                <MenuLink href="/search?tag=deals" icon="zap" className="xl:hidden">Deals</MenuLink>
+                <MenuLink href="/search?format=auction&sort=ending" icon="gavel" className="lg:hidden">{t('liveAuctions')}</MenuLink>
+                <MenuLink href="/businesses" icon="shop" className="lg:hidden">{t('businesses')}</MenuLink>
+                <MenuLink href="/request" icon="send" className="lg:hidden">{t('request')}</MenuLink>
+              </Group>
+              <Group title="Account">
+                <MenuLink href="/account?tab=settings" icon="user">Profile &amp; settings</MenuLink>
+                <MenuLink href="/guide" icon="info">How IsokoX works</MenuLink>
+                <MenuLink href="/help" icon="mail">{t('help')}</MenuLink>
+                <form action={logoutAction}><button className="menu-item w-[calc(100%-16px)] text-left"><Icon name="send" size={18} className="text-mute" /><span>Log out</span></button></form>
+              </Group>
             </>) : (<>
-              <Link href="/login" className={item + ' font-semibold'}>{t('login')}</Link>
-              {hr}
-              <Link href="/search?format=auction&sort=ending" className={item}>{t('liveAuctions')}</Link>
-              <Link href="/post" className={item}>{t('post')}</Link>
-              <Link href="/businesses" className={item}>{t('businesses')}</Link>
-              <Link href="/agents" className={item}>Become an agent</Link>
-              <Link href="/request" className={item}>{t('request')}</Link>
-              <Link href="/guide" className={item}>How IsokoX works</Link>
-              <Link href="/help" className={item}>{t('help')}</Link>
+              <div className="px-4 pt-2 pb-3"><Link href="/login" className="btn btn-primary w-full">{t('login')}</Link></div>
+              <Group title="Discover" className="xl:hidden">
+                <MenuLink href="/categories" icon="grid" className="md:hidden">All categories</MenuLink>
+                <MenuLink href="/search?tag=deals" icon="zap" className="xl:hidden">Deals</MenuLink>
+                <MenuLink href="/search?format=auction&sort=ending" icon="gavel" className="lg:hidden">{t('liveAuctions')}</MenuLink>
+                <MenuLink href="/businesses" icon="shop" className="lg:hidden">{t('businesses')}</MenuLink>
+                <MenuLink href="/request" icon="send" className="lg:hidden">{t('request')}</MenuLink>
+              </Group>
+              <Group title="Earn with IsokoX">
+                <MenuLink href="/agents" icon="users">Become an agent</MenuLink>
+              </Group>
+              <Group title="Support">
+                <MenuLink href="/guide" icon="info">How IsokoX works</MenuLink>
+                <MenuLink href="/help" icon="mail">{t('help')}</MenuLink>
+              </Group>
             </>)}
           </HeaderMenu>
         </div>
       </div>
-      <SpaceTabs active={tab} className="md:hidden grid grid-cols-3 px-2 mt-1" />
-      {search && <div className="flex justify-center px-4 pt-3 pb-5 md:pt-4 md:pb-6">{search}</div>}
+      <div className="relative hidden md:flex max-w-[1440px] mx-auto px-10 pb-3 items-center justify-between gap-4">
+        <SpaceTabs active={tab} className="flex" />
+        <nav aria-label="Shortcuts" className="flex items-center gap-0.5 text-[14px] font-medium">
+          <Suspense><CategoryMenu initial={tab ?? DEFAULT_SPACE} spaces={SPACES.map(({ key, label, icon, blurb }) => ({ key, label, icon, blurb }))} cats={clientCats().map(({ slug, space, name, icon, subs }) => ({ slug, space, name, icon, subs }))} /></Suspense>
+          {([['/search?tag=deals', 'zap', 'Deals'], ['/search?format=auction&sort=ending', 'gavel', t('liveAuctions')], ['/request', 'send', t('request')], ['/businesses', 'shop', t('businesses')]] as const).map(([h, i, label], n) => (
+            <Link key={h} href={h} className={(n === 0 ? 'hidden xl:flex' : 'hidden lg:flex') + ' items-center gap-1.5 px-3 min-h-[40px] rounded-full text-mute hover:text-ink hover:bg-wash no-underline whitespace-nowrap'}><Icon name={i} size={16} />{label}</Link>))}
+        </nav>
+      </div>
+      <div className="md:hidden px-4 pb-3 flex flex-col gap-3"><SearchPill sp={query ?? {}} space={tab === 'stays' ? undefined : tab} /><SpaceTabs active={tab} className="grid grid-cols-3" /></div>
     </header>
   );
 }
@@ -110,20 +153,24 @@ export async function Header({ space, search }: { active?: string; space?: Space
 export function Footer() {
   const col = (title: string, items: [string, string][]) => (
     <div>
-      <div className="font-semibold text-sm mb-3">{title}</div>
-      <div className="flex flex-col gap-3 text-sm text-[#484848]">{items.map(([h, t]) => <Link key={h + t} href={h}>{t}</Link>)}</div>
+      <div className="eyebrow mb-4">{title}</div>
+      <div className="flex flex-col gap-3 text-[15px]">{items.map(([h, t]) => <Link key={h + t} href={h} className="text-ink/80 hover:text-ink no-underline w-fit">{t}</Link>)}</div>
     </div>
   );
   return (
-    <footer className="bg-wash px-5 md:px-10 pt-12 pb-8 mt-12">
-      <div className="max-w-[1280px] mx-auto grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-8">
-        {col('Explore', [...SPACES.map((x) => [spaceHref(x.key), x.label] as [string, string]), ['/businesses', 'Businesses']])}
-        {col('Sell or Rent on IsokoX', [['/post', 'List for free'], ['/post?format=auction', 'Start an auction'], ['/businesses/new', 'Open a business store'], ['/account?mode=hosting&tab=listings', 'Promote a listing'], ['/agents', 'Become an agent']])}
-        {col('Support', [['/request', 'Request an item'], ['/pricing', 'What IsokoX costs'], ['/guide', 'How IsokoX works'], ['/help', 'Help centre'], ['/account', 'My account']])}
-        <div><div className="font-semibold text-sm mb-3">Visit us</div><div className="text-sm text-[#484848] leading-relaxed">Kigali, Rwanda<br />Mon–Sat · 08:00–19:00</div></div>
+    <footer className="bg-wash border-t border-line px-5 md:px-10 pt-14 pb-28 md:pb-8 mt-20">
+      <div className="max-w-[1280px] mx-auto grid gap-10 lg:grid-cols-[1.3fr_3fr]">
+        <div className="flex flex-col gap-4 items-start">
+          <Logo size={22} />
+          <p className="text-[15px] text-mute leading-relaxed max-w-[300px]">Stays, homes, land, vehicles and products from people and verified businesses across Rwanda.</p>
+          <div className="text-sm text-mute">Kigali, Rwanda · Mon–Sat 08:00–19:00</div>
+        </div>
+        <div className="lg:justify-self-end">
+          {col('Business & pricing', [['/businesses/new', 'Open a business store'], ['/pricing', 'What IsokoX costs'], ['/legal/protect', 'IsokoX Protect']])}
+        </div>
       </div>
-      <div className="max-w-[1280px] mx-auto mt-8 pt-6 border-t border-line flex flex-wrap justify-between gap-3 text-sm text-mute">
-        <span>© {new Date().getFullYear()} IsokoX · <Link href="/legal/terms">Terms</Link> · <Link href="/legal/privacy">Privacy</Link> · <Link href="/legal/protect">IsokoX Protect</Link> · <Link href="/legal/sellers">Seller terms</Link></span>
+      <div className="max-w-[1280px] mx-auto mt-12 pt-6 border-t border-line flex flex-wrap justify-between gap-3 text-sm text-mute">
+        <span className="flex flex-wrap gap-x-4 gap-y-1">© {new Date().getFullYear()} IsokoX<Link href="/legal/terms" className="hover:text-ink">Terms</Link><Link href="/legal/privacy" className="hover:text-ink">Privacy</Link><Link href="/legal/sellers" className="hover:text-ink">Seller terms</Link></span>
         <span>English · Kinyarwanda · RWF</span>
       </div>
     </footer>
@@ -135,13 +182,17 @@ export function Footer() {
  * /admin, except the case pages the console links to (`staffView`: a listing, product, store, auction, protected
  * payment or booking), which they see read-only under a slim staff bar.
  */
-export async function Shell({ children, active, space, search, staffView }: { children: React.ReactNode; active?: string; space?: Space; search?: React.ReactNode; staffView?: boolean }) {
+export async function Shell({ children, active, space, query, staffView }: { children: React.ReactNode; active?: string; space?: Space; query?: SearchParams; staffView?: boolean }) {
   const user = await getUser();
   if (user?.role === 'STAFF') {
     if (!staffView) redirect('/admin');
     return (<><StaffBar />{children}</>);
   }
-  return (<><Header active={active} space={space} search={search} />{children}<Footer /></>);
+  const unread = user ? await unreadCount(user.id) : 0;
+  // Skip link (WCAG 2.4.1): keyboard and screen-reader users jump past the header to the page.
+  return (<><a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:bg-ink focus:text-white focus:rounded-full focus:px-5 focus:py-3 focus:font-semibold">Skip to content</a>
+    <Header active={active} space={space} query={query} /><div id="content" tabIndex={-1} className="outline-none">{children}</div><Footer />
+    <Suspense><BottomNav signedIn={!!user} unread={unread} sellLabel={space === 'stays' ? 'Host' : 'Sell'} /></Suspense></>);
 }
 function StaffBar() {
   return (

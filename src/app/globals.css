@@ -1,30 +1,44 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-body { @apply font-sans text-ink bg-white antialiased; }
-::selection { background: #FDE8EC; color: #222; }
-/* One visible keyboard focus everywhere (ink on white, white on the red header). Mouse clicks show nothing. */
-:focus-visible { outline: 2px solid #222; outline-offset: 2px; border-radius: 6px; }
-header.bg-brand :focus-visible { outline-color: #fff; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
+body { @apply font-sans text-ink bg-white antialiased; font-feature-settings: 'ss01', 'cv11'; text-rendering: optimizeLegibility; }
+h1, h2, h3 { letter-spacing: -0.022em; text-wrap: balance; }
+p { text-wrap: pretty; }
+::selection { background: #D6F5F3; color: #0B1012; }
+/* One visible keyboard focus everywhere. Mouse clicks show nothing. */
+:focus-visible { outline: 2px solid #0B1012; outline-offset: 2px; border-radius: 8px; }
+/* Respect the device's reduced-motion setting (WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 @layer components {
-  .btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 min-h-[48px] text-[15px] font-semibold transition no-underline; }
-  .btn-primary { @apply bg-brand text-white hover:bg-brand-dark active:scale-[.98]; }
-  .btn-dark { @apply bg-ink text-white hover:bg-black; }
-  .btn-outline { @apply bg-white text-ink border border-ink hover:bg-wash; }
-  .btn-soft { @apply bg-wash text-ink border border-line hover:bg-gray-100; }
-  .field { @apply w-full rounded-xl border border-[#B0B0B0] bg-white px-4 py-3.5 text-base min-h-[52px] focus:outline focus:outline-2 focus:outline-ink; }
-  .lbl { @apply block text-sm font-semibold mb-2; }
+  .page-title { @apply text-[28px] md:text-[36px] font-bold tracking-[-0.025em] leading-[1.1]; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 min-h-[48px] text-[15px] font-semibold tracking-[-0.01em] transition-all duration-150 no-underline select-none disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary { @apply text-ink bg-brand shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_1px_2px_rgba(6,70,58,.25)] active:scale-[.98]; background-image: linear-gradient(90deg, #1BE9B6 0%, #13D0AA 100%); }
+  .btn-primary:hover { background-image: none; }
+  .btn-dark { @apply bg-ink text-white hover:bg-black active:scale-[.98]; }
+  .btn-outline { @apply bg-white text-ink border border-line hover:border-ink active:scale-[.98]; }
+  .btn-soft { @apply bg-wash text-ink hover:bg-[#ECEAE6] active:scale-[.98]; }
+  .field { @apply w-full rounded-xl border border-[#D9D6D1] bg-white px-4 py-3.5 text-base min-h-[52px] transition-shadow placeholder:text-[#9A9AA1] hover:border-[#BDBAB4] focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/[.06]; }
+  .lbl { @apply block text-sm font-medium mb-2; }
   .card { @apply bg-white border border-line rounded-2xl; }
-  .chip { @apply inline-block rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap; }
-  .chip-live { @apply bg-[#E3F4EA] text-[#0B5D33]; }
-  .chip-pending { @apply bg-[#FFF1D6] text-[#7A4B00]; }
-  .chip-info { @apply bg-[#FDE7E9] text-[#8C1D18]; }
-  .chip-off { @apply bg-[#EBEBEB] text-[#484848]; }
-  .chip-brand { @apply bg-brand-soft text-[#A00C2F]; }
-  .chip-blue { @apply bg-[#E4EEFB] text-[#134A8E]; }
-  .th { @apply text-left text-xs font-semibold text-mute px-4 py-3 border-b border-line whitespace-nowrap; }
-  .td { @apply px-4 py-3.5 border-b border-[#EBEBEB] text-sm align-middle; }
+  .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap; }
+  .chip-live { @apply bg-[#E6F4EC] text-[#0B5D33]; }
+  .chip-pending { @apply bg-[#FFF3DB] text-[#7A4B00]; }
+  .chip-info { @apply bg-[#FDECEF] text-[#8C1D18]; }
+  .chip-off { @apply bg-[#EFEDEA] text-[#4A4A50]; }
+  .chip-brand { @apply bg-brand-soft text-brand-dark; }
+  .chip-blue { @apply bg-[#E7EFFB] text-[#134A8E]; }
+  .th { @apply text-left text-xs font-medium uppercase tracking-wide text-mute px-4 py-3 border-b border-line whitespace-nowrap; }
+  .td { @apply px-4 py-3.5 border-b border-[#EFEDEA] text-sm align-middle; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.12em] text-mute; }
+  .menu-item { @apply flex items-center gap-3 mx-2 px-3 py-2.5 min-h-[44px] rounded-xl no-underline hover:bg-wash; }
 }
+
+/* Phone tab bar steps aside when a page has its own action bar (Reserve, Bid, Contact, Order, message composer), like Airbnb. */
+body:has(.action-bar) .bottom-nav { display: none; }
+
+/* Accio mint is light, so icons drawn white for the old red buttons turn ink on it. */
+.btn-primary svg[stroke="#fff"], .bg-brand svg[stroke="#fff"] { stroke: #0B1012; }
 
 /* Stay-only fields (guests, minimum stay, cancellation policy): visible only while the form describes a stay,
    i.e. rented per night or per day. Listing edit form; the product form adds its own category rule inline. */

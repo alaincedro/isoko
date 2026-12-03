@@ -11,7 +11,7 @@ export default async function ResetPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const codeStep = sp.step === 'code';
   return (<>
-    <header className="bg-brand flex items-center justify-between px-5 md:px-10 py-4"><Logo light /><Link href="/login" className="text-sm font-semibold text-white px-3.5 py-3 rounded-full hover:bg-white/15 no-underline">Back to log in</Link></header>
+    <header className="bg-white border-b border-line flex items-center justify-between px-5 md:px-10 h-16 md:h-[76px]"><Logo /><Link href="/login" className="text-sm font-semibold text-ink px-4 py-3 rounded-full hover:bg-wash no-underline">Back to log in</Link></header>
     <main className="max-w-[480px] mx-auto px-5 py-14">
       <section className="border border-line rounded-3xl shadow-card p-8 flex flex-col gap-5">
         <h1 className="text-2xl font-bold tracking-tight">Reset your password</h1>

@@ -24,7 +24,7 @@ export default async function Messages({ searchParams }: { searchParams: Promise
             <span className="w-11 h-11 rounded-full bg-wash grid place-items-center shrink-0"><Icon name="chat" size={20} /></span>
             <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><span className={'truncate ' + (unread ? 'font-bold' : 'font-semibold')}>{c.title}</span><span className={'chip shrink-0 ' + (selling ? 'chip-blue' : 'chip-off')}>{selling ? 'Selling' : 'Buying'}</span></span>
               <span className={'block text-sm truncate ' + (unread ? 'text-ink' : 'text-mute')}>{c.lastText || 'No messages yet'}</span></span>
-            <span className="text-right shrink-0"><span className="block text-xs text-mute">{timeAgo(c.lastAt)}</span>{unread > 0 && <span className="inline-block mt-1 bg-brand text-white rounded-full text-xs font-semibold px-2 py-0.5">{unread}</span>}</span>
+            <span className="text-right shrink-0"><span className="block text-xs text-mute">{timeAgo(c.lastAt)}</span>{unread > 0 && <span className="inline-block mt-1 bg-brand text-ink rounded-full text-xs font-semibold px-2 py-0.5">{unread}</span>}</span>
           </Link></li>); })}</ul>)}
     </main></Shell>
   );

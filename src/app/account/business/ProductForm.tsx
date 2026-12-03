@@ -83,6 +83,11 @@ export function ProductForm({ b, p, error, auction, format }: { b: Business; p?:
             <div><label className="lbl" htmlFor="pr">Price (RWF)</label><input id="pr" name="price" inputMode="numeric" defaultValue={p?.price?.toLocaleString('en-US') ?? ''} placeholder="0" className="field" /></div>
             <div><label className="lbl" htmlFor="u">Unit</label><select id="u" name="priceUnit" defaultValue={p?.priceUnit ?? 'once'} className="field">{units.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}</select></div>
             {bulk && <div><label className="lbl" htmlFor="mo">Minimum order <span className="text-mute font-normal">(optional)</span></label><input id="mo" name="minOrder" inputMode="numeric" defaultValue={p?.minOrder ?? ''} placeholder="1" className="field" /></div>}
+            {bulk && (() => { const t = (() => { try { return JSON.parse(p?.tiers ?? '[]') as number[][]; } catch { return []; } })(); return (
+              <fieldset className="sm:col-span-2"><legend className="lbl">Bulk prices <span className="text-mute font-normal">(optional: cheaper per unit for bigger orders)</span></legend>
+                <div className="flex flex-col gap-2">{[1, 2, 3].map((i) => (
+                  <div key={i} className="grid grid-cols-2 gap-2"><input name={`tierQty${i}`} inputMode="numeric" defaultValue={t[i - 1]?.[0] ?? ''} placeholder="From quantity, e.g. 10" aria-label={`Tier ${i} from quantity`} className="field" /><input name={`tierPrice${i}`} inputMode="numeric" defaultValue={t[i - 1]?.[1] ?? ''} placeholder="Price each (RWF)" aria-label={`Tier ${i} price each`} className="field" /></div>))}</div>
+              </fieldset>); })()}
           </div>
           {!running && <label className="fixed-only flex items-center gap-3 text-[15px] cursor-pointer"><input type="checkbox" name="onRequest" defaultChecked={!!p && p.price == null} className="w-5 h-5 accent-[#222]" />Price on request</label>}
           {b.plan === 'pro' ? <label className="flex items-start gap-3 text-[15px] cursor-pointer"><input type="checkbox" name="featured" defaultChecked={p?.featured} className="mt-0.5 w-5 h-5 accent-[#222]" /><span>Feature this product<span className="block text-sm text-mute">Shown first on your store and in Featured products. Up to 6.</span></span></label>

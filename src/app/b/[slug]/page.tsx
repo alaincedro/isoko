@@ -55,7 +55,7 @@ export default async function Storefront({ params, searchParams }: { params: Pro
   const chip = (on: boolean) => 'inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold min-h-[40px] no-underline whitespace-nowrap ' + (on ? 'bg-ink text-white' : 'border border-line hover:border-ink');
 
   return (
-    <Shell staffView active="Businesses" space={spaceOf(b.sector)}>
+    <Shell staffView active="Businesses" space={spaceOf(b.sector)}><main>
       {!isPublic && <div className="bg-[#FFF1D6] text-[#5C3A00] text-sm text-center px-5 py-3">Preview. This page is not public yet: {b.status === 'PENDING' ? 'your application is under review.' : 'see My business for what is needed.'}</div>}
       <div className="max-w-[1280px] mx-auto md:px-10 md:pt-6">
         <div className="relative h-[160px] md:h-[260px] md:rounded-3xl overflow-hidden" style={{ background: `linear-gradient(120deg, ${sectorTint(b.sector)}, #fff)` }}>
@@ -113,7 +113,7 @@ export default async function Storefront({ params, searchParams }: { params: Pro
           <div id="products" className="min-w-0 scroll-mt-4">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4"><h2 className="text-[22px] font-semibold tracking-tight">Products and services <span className="text-mute font-normal">({all.length})</span></h2>
               <form action="/search" className="flex gap-2 flex-1 sm:flex-none"><input type="hidden" name="store" value={b.slug} />
-                <div className="flex items-center gap-2 border border-line rounded-full px-4 min-h-[44px] flex-1 sm:w-[260px]"><Icon name="search" size={16} sw={2} /><input name="q" placeholder={`Search ${b.name}`} aria-label="Search this store" className="w-full outline-none text-sm bg-transparent" /></div>
+                <div className="flex items-center gap-2 border border-line rounded-full px-4 min-h-[44px] flex-1 sm:w-[260px] focus-within:ring-2 focus-within:ring-ink"><Icon name="search" size={16} sw={2} /><input name="q" placeholder={`Search ${b.name}`} aria-label="Search this store" className="w-full outline-none text-sm bg-transparent" /></div>
                 <button className="sr-only">Search</button></form></div>
             {catCounts.length > 1 && <div className="flex gap-2 overflow-x-auto pb-1 mb-6 -mx-5 px-5 md:mx-0 md:px-0"><Link href={href({ cat: undefined })} className={chip(!sp.cat)}>All</Link>{catCounts.map(([c, n]) => <Link key={c} href={href({ cat: c })} className={chip(sp.cat === c)}>{c} <span className="opacity-60">{n}</span></Link>)}</div>}
             {shown.length === 0 ? <div className="card p-12 text-center text-mute">{all.length ? 'No products in this category.' : isOwner ? <>You have no products yet. <Link href="/account/business/products/new" className="font-semibold underline text-ink">Add your first product</Link></> : 'No products listed yet.'}</div>
@@ -122,17 +122,17 @@ export default async function Storefront({ params, searchParams }: { params: Pro
               <div className="grid grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-6">{listings.map((l) => <ListingCard key={l.id} l={l} fav={favs.has(l.id)} />)}</div></div>}
           </div>
 
-          <aside className="flex flex-col gap-4 lg:sticky lg:top-4 self-start w-full">
+          <div className="flex flex-col gap-4 lg:sticky lg:top-4 self-start w-full">
             <div className="card p-6"><h2 className="text-lg font-semibold mb-2">About</h2><p className="text-[15px] leading-relaxed text-[#484848] whitespace-pre-line">{b.about || 'No description yet.'}</p>
               <dl className="mt-5 flex flex-col gap-3 text-sm">
                 {b.address && <div className="flex gap-3"><Icon name="pin" size={18} className="shrink-0 mt-0.5" /><dd>{b.address}, {b.district}</dd></div>}
                 {b.hours && <div className="flex gap-3"><Icon name="clock" size={18} className="shrink-0 mt-0.5" /><dd>{b.hours}</dd></div>}
               </dl></div>
             {b.verified && <div className="card p-6 flex gap-4"><Icon name="shield" size={28} sw={1.5} className="shrink-0 text-[#0B5D33]" /><div className="text-sm leading-relaxed"><div className="font-semibold text-[15px] mb-1">Registration checked by IsokoX</div>Our team checked this {noun}&apos;s registration documents and confirmed its phone number{b.reviewedAt ? ` (${b.reviewedAt.toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })})` : ''}. IsokoX does not hold payments: agree the price and delivery directly, and pay on delivery where possible.</div></div>}
-          </aside>
+          </div>
         </div>
         )}
       </section>
-    </Shell>
+    </main></Shell>
   );
 }

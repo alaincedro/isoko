@@ -29,7 +29,8 @@ export async function searchListings(sp: SearchParams, opts: { all?: boolean } =
   if (Number.isFinite(max)) conds.push(lte(L.price, max));
   if (sp.q) { const q = `%${sp.q}%`; conds.push(or(like(L.title, q), like(L.description, q), like(L.district, q), like(L.ref, q))); }
   const rows: ListingWithPhotos[] = await db.query.listings.findMany({ where: and(...conds), with: { photos: { orderBy: (p, { asc }) => [asc(p.position)], limit: 1 } }, limit: 500 });
-  const filtered = sp.tag ? rows.filter((l) => activeTag(l) === sp.tag) : rows;
+  // tag=deals: every live deal (Urgent and Quick deal), the Deals page; otherwise one tag.
+  const filtered = sp.tag ? rows.filter((l) => (sp.tag === 'deals' ? !!activeTag(l) : activeTag(l) === sp.tag)) : rows;
   const byDate = (a: ListingWithPhotos, b: ListingWithPhotos) => (b.publishedAt?.getTime() ?? 0) - (a.publishedAt?.getTime() ?? 0);
   filtered.sort(sp.sort === 'price_asc' ? (a, b) => (a.price ?? 1e15) - (b.price ?? 1e15) : sp.sort === 'price_desc' ? (a, b) => (b.price ?? -1) - (a.price ?? -1) : (a, b) => Number(isPromoted(b)) - Number(isPromoted(a)) || byDate(a, b));
   if (opts.all) return { total: filtered.length, page: 1, pages: 1, items: filtered };

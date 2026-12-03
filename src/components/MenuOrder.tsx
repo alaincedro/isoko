@@ -109,7 +109,7 @@ export function MenuOrder({ slug: store, name, items, sections, s, open, openLab
       </aside>
       {/* Phones: order bar and a bottom sheet with the same basket. */}
       {count > 0 && <div className="lg:hidden h-20" />}
-      {count > 0 && <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+      {count > 0 && <div className="lg:hidden action-bar fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line px-4 py-3 pb-[max(12px,env(safe-area-inset-bottom))]">
         <button type="button" onClick={() => setSheet(true)} className="btn btn-primary w-full justify-between !px-5"><span className="bg-white/20 rounded-full px-2.5 py-0.5 text-sm">{count}</span>View order<span>{fmt(food + fee)}</span></button></div>}
       <dialog ref={dlg} onClose={() => setSheet(false)} onClick={(e) => { if (e.target === dlg.current) setSheet(false); }} className="lg:hidden backdrop:bg-black/50 m-0 mt-auto w-full max-w-full rounded-t-3xl p-0 max-h-[90dvh]">
         <div className="flex items-center justify-between px-5 py-4 border-b border-line sticky top-0 bg-white z-10"><h2 className="text-lg font-semibold">Your order</h2>

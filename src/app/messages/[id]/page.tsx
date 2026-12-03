@@ -6,7 +6,9 @@ import { Shell } from '@/components/Chrome';
 import { Icon } from '@/components/Icon';
 import { getUser } from '@/lib/session';
 import { getConversation, guardOf, isParty, markRead, staffMayRead, thread, unlocked } from '@/lib/messages';
-import { sendMessageAction } from '../actions';
+import { respondOfferAction, sendMessageAction } from '../actions';
+import { offersIn } from '@/lib/offers';
+import { rwf } from '@/lib/util';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Conversation · IsokoX' };
@@ -42,6 +44,8 @@ export default async function ConversationPage({ params, searchParams }: { param
   const other = await otherSide(c, seller, open && !staff);
   const names = new Map([[c.buyerId, seller || staff ? other.name : 'You'], [c.sellerId, seller ? 'You' : other.name]]);
   if (staff) { const [b] = await db.select({ n: schema.users.name, u: schema.users.username }).from(schema.users).where(eq(schema.users.id, c.buyerId)).limit(1); names.set(c.buyerId, b?.n || '@' + b?.u); }
+  const offerList = await offersIn(c.id);
+  const live = offerList.find((o) => o.status === 'PENDING'), done = offerList.find((o) => o.status === 'ACCEPTED');
   const lockedNote = guard === 'stay' ? 'Phone numbers and links unlock once the host accepts your booking.' : 'Phone numbers and links unlock once the auction is paid.';
   return (
     <Shell staffView><main className="max-w-[760px] mx-auto px-4 md:px-6 pt-4 pb-10">
@@ -72,7 +76,22 @@ export default async function ConversationPage({ params, searchParams }: { param
           </li>); })}
       </ol>
 
-      {!staff && <form action={sendMessageAction} className="sticky bottom-0 bg-white pt-4 pb-[max(12px,env(safe-area-inset-bottom))] mt-6 border-t border-line flex gap-2 items-end">
+      {(live || done) && (() => { const o = (live ?? done)!; const toMe = live && o.toId === user.id && !staff; return (
+        <section aria-label="Offer" className={'mt-6 rounded-2xl border p-5 ' + (done && !live ? 'border-[#0B5D33]/30 bg-[#E6F4EC]' : 'border-line bg-white shadow-card')}>
+          <div className="flex items-center justify-between gap-3"><span className="eyebrow">{live ? (o.fromId === user.id ? 'Your offer' : 'Offer to you') : 'Agreed price'}</span><span className={'chip ' + (live ? 'chip-pending' : 'chip-live')}>{live ? 'Waiting for a reply' : 'Accepted'}</span></div>
+          <div className="mt-2 text-[28px] font-bold tracking-tight">{rwf(o.amount)}{o.qty && o.qty > 1 ? <span className="text-base font-medium text-mute"> each · {o.qty} units · {rwf(o.amount * o.qty)} total</span> : null}</div>
+          {toMe && <div className="mt-4 flex flex-col gap-3">
+            <div className="grid grid-cols-2 gap-2">
+              <form action={respondOfferAction}><input type="hidden" name="offer" value={o.id} /><input type="hidden" name="choice" value="accept" /><button className="btn btn-primary w-full">Accept</button></form>
+              <form action={respondOfferAction}><input type="hidden" name="offer" value={o.id} /><input type="hidden" name="choice" value="decline" /><button className="btn btn-outline w-full">Decline</button></form>
+            </div>
+            <form action={respondOfferAction} className="flex gap-2"><input type="hidden" name="offer" value={o.id} /><input type="hidden" name="choice" value="counter" />
+              <label className="sr-only" htmlFor="counter">Counter-offer amount</label><input id="counter" name="amount" required inputMode="numeric" pattern="[0-9 ,]*" placeholder="Counter-offer (RWF)" className="field flex-1" /><button className="btn btn-soft shrink-0">Counter</button></form>
+          </div>}
+          {done && !live && <p className="text-sm mt-2 text-[#0B5D33]">Arrange payment and handover with each other here.</p>}
+        </section>); })()}
+
+      {!staff && <form action={sendMessageAction} className="action-bar sticky bottom-0 bg-white pt-4 pb-[max(12px,env(safe-area-inset-bottom))] mt-6 border-t border-line flex gap-2 items-end">
         <input type="hidden" name="id" value={c.id} />
         <label htmlFor="msg" className="sr-only">Your message</label>
         <textarea id="msg" name="body" required rows={2} maxLength={2000} defaultValue={sp.draft?.slice(0, 500)} placeholder={seller ? 'Reply…' : 'Ask about dates, condition, delivery…'} className="field !min-h-[52px] resize-y flex-1" />
