@@ -3,7 +3,7 @@
  * Text in [[double brackets]] is a placeholder to fill in (shown highlighted on the site).
  * Numbers (fees, time limits, product limits) come from src/lib/config.ts so the documents always match how the product works.
  */
-import { AUCTION, BID_INCREMENTS, FOOD, auctionFeeText, CANCEL_POLICIES, POLICY, PRICING, PROTECT, STAY_BOOKING } from '@/lib/config';
+import { AUCTION, BID_INCREMENTS, FOOD, auctionFeeText, CANCEL_POLICIES, POLICY, PRICING, PROTECT, STAY_BOOKING, PRO_DISCOUNT_PCT } from '@/lib/config';
 
 export type Block = string | { list: string[] };
 export type Section = { id: string; h: string; body: Block[] };
@@ -63,7 +63,7 @@ const terms: LegalDoc = {
       { list: [
         `Premium Express (promotion of a listing): ${PRICING.premium.map((p) => `${p.days} days ${rwf(p.amount)}`).join(', ')}. Refunded in full if you ask within ${POLICY.refundWindowHours} hours of paying, or if our team rejects or removes the listing for a reason other than a breach of these Terms.`,
         `Business Pro plan: ${rwf(PRICING.businessYear)} per year. [[REFUND RULE FOR THE BUSINESS PLAN, e.g. pro-rata refund within 14 days]].`,
-        `IsokoX Protect: a fee of ${PROTECT.feePct}% of the amount (minimum ${rwf(PROTECT.feeMin)}), under the IsokoX Protect Terms.`,
+        `IsokoX Protect: a fee of ${PROTECT.feePct}% of the amount (minimum ${rwf(PROTECT.feeMin)}), paid by the owner from the payout, under the IsokoX Protect Terms. Buyers pay no fee.`,
       ] },
       'Prices may change. A change never affects a service you have already paid for. [[CONFIRM WHETHER PRICES INCLUDE VAT]].',
     ] },
@@ -175,20 +175,20 @@ const protect: LegalDoc = {
     { id: 'pay', h: '2. Paying', body: [
       { list: [
         'You and the owner agree the amount (for example the first month\'s rent and a deposit, or a reservation deposit for a sale) and the handover date before you pay.',
-        `You pay that amount plus the IsokoX Protect fee of ${PROTECT.feePct}% (minimum ${rwf(PROTECT.feeMin)}). The total is shown before you approve.`,
+        `You pay that amount and nothing more. The owner pays IsokoX a fee of ${PROTECT.feePct}% (minimum ${rwf(PROTECT.feeMin)}), taken from the payout. Payments started before [[DATE THIS VERSION APPLIES]] keep the earlier rule (a fee paid by the buyer on top).`,
         `Amounts between ${rwf(PROTECT.minAmount)} and ${rwf(PROTECT.maxAmount)} per payment. Your Mobile Money provider\'s own limits also apply.`,
         'The payment is complete when you approve the prompt on your phone and our partner confirms it.',
       ] },
     ] },
     { id: 'accept', h: '3. The owner accepts', body: [
-      `The owner has ${PROTECT.ownerAcceptHours} hours to accept. If they decline or do not accept in time, you receive a full refund of the amount and the fee. Before the owner accepts you can also cancel for a full refund.`,
+      `The owner has ${PROTECT.ownerAcceptHours} hours to accept. If they decline or do not accept in time, you receive a full refund of everything you paid. Before the owner accepts you can also cancel for a full refund.`,
       'By accepting, the owner confirms the amount and handover date, that they can hand over what is listed, and the Mobile Money number to be paid on.',
     ] },
     { id: 'release', h: '4. Handover and release', body: [
       { list: [
         'At the handover, check that the home, plot or vehicle matches the listing and what you agreed.',
-        'If it does, confirm in the app. The amount is then paid to the owner.',
-        `If you do nothing, the amount is paid to the owner automatically ${PROTECT.releaseHours} hours after the end of the handover date.`,
+        'If it does, confirm in the app. The amount, less the owner\'s IsokoX Protect fee, is then paid to the owner.',
+        `If you do nothing, the amount (less the fee) is paid to the owner automatically ${PROTECT.releaseHours} hours after the end of the handover date.`,
         'Once released, a payment cannot be reversed through IsokoX Protect.',
       ] },
     ] },
@@ -198,10 +198,10 @@ const protect: LegalDoc = {
     ] },
     { id: 'refunds', h: '6. Refunds and fees', body: [
       { list: [
-        'Full refund (owner declined, did not accept in time, you cancelled before acceptance, or our team decides in your favour in full): the amount and the fee.',
-        'Partial refund after a problem: the part decided by our team. The fee is not refunded.',
+        'Full refund (owner declined, did not accept in time, you cancelled before acceptance, or our team decides in your favour in full): everything you paid. The owner pays no fee.',
+        'Partial refund after a problem: the part decided by our team goes back to you; the owner\'s fee is taken from the part paid to the owner.',
         'Refunds go back to the Mobile Money number or card you paid with, usually within [[REFUND TIME, e.g. 1 to 3 working days]].',
-        'The fee is kept when the payment is released to the owner.',
+        'The fee is taken only when money is released to the owner.',
       ] },
     ] },
     { id: 'rules', h: '7. Rules', body: [
@@ -215,10 +215,10 @@ const protect: LegalDoc = {
     { id: 'stays', h: 'Stays booked on IsokoX', body: [
       'This section applies when you book a stay (a hotel room or a home let by the night) through IsokoX. The rest of these terms apply to stays too, except where this section says otherwise.',
       { list: [
-        `Price. The guest pays the nightly price times the number of nights, plus an IsokoX service fee of ${STAY_BOOKING.guestFeePct}% of the nights. The host pays an IsokoX fee of ${STAY_BOOKING.hostFeePct}%, taken from the payout. A hotel may instead choose to pay ${STAY_BOOKING.hostOnlyFeePct}% itself, and then guests pay no service fee. The full price is shown before you pay.`,
+        `Price. The guest pays the nightly price times the number of nights, with no service fee. The host pays an IsokoX fee of ${STAY_BOOKING.hostFeePct}% of the nights (${PRO_DISCOUNT_PCT}% less for Business Pro stores), taken from the payout. Bookings made before [[DATE THIS VERSION APPLIES]] keep the fees shown when they were made.`,
         `Request and acceptance. The guest pays when sending the request and the nights are held. The host has ${STAY_BOOKING.hostAcceptHours} hours to accept. If the host declines or does not reply, the guest gets everything back.`,
         `Payout. IsokoX pays the host ${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in (check-in counts from ${STAY_BOOKING.checkinHour}:00 Kigali time), unless the guest reports a problem before then.`,
-        ...Object.values(CANCEL_POLICIES).map((c) => `${c.label} cancellation: ${c.summary} The service fee is refunded only with a full refund.`),
+        ...Object.values(CANCEL_POLICIES).map((c) => `${c.label} cancellation: ${c.summary}`),
         'If the host cancels a confirmed stay, the guest gets everything back.',
         'Problems. If the place is not as described or cannot be used, the guest reports it in the app before the payout time. The payout is held while our team speaks to both sides and decides how much of the nights goes back to the guest. [[LAWYER: confirm dispute wording and consumer-law interaction]]',
         'Hosts are responsible for any licence their stay needs, including registration with the Rwanda Development Board for tourism accommodation. [[LAWYER: confirm which hosts need an RDB tourism licence]]',

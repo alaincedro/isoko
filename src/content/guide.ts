@@ -1,4 +1,4 @@
-import { AUCTION, AUCTION_PRESETS, CANCEL_POLICIES, FOOD, POLICY, PRICING, PROTECT, REVIEWS, STAY_BOOKING, auctionFeeText } from '@/lib/config';
+import { PRO_DISCOUNT_PCT, AUCTION, AUCTION_PRESETS, CANCEL_POLICIES, FOOD, POLICY, PRICING, PROTECT, REVIEWS, STAY_BOOKING, auctionFeeText } from '@/lib/config';
 
 /**
  * The IsokoX manual. Public guide (/guide) for people using the site, and the staff guide (/admin/guide) for the console
@@ -31,12 +31,12 @@ export const GUIDE: Section[] = [
     ['Stay safe', 'Never send a deposit to someone you met on IsokoX outside IsokoX. Use IsokoX Protect for rent and deposits. Report anything suspicious with “Report this listing”.'],
   ] },
   { id: 'protect', title: 'IsokoX Protect: paying safely', for: 'Buyers and owners', icon: 'shield', topics: [
-    ['What it is', `On live homes, land and vehicles you can pay rent and deposit, or a reservation deposit, through IsokoX. The money is held until you have the keys. The buyer pays a ${PROTECT.feePct}% fee (minimum ${rwf(PROTECT.feeMin)}) on top.`],
+    ['What it is', `On live homes, land and vehicles you can pay rent and deposit, or a reservation deposit, through IsokoX. The money is held until you have the keys. The buyer pays only the agreed amount; the owner pays IsokoX ${PROTECT.feePct}% (minimum ${rwf(PROTECT.feeMin)}) from the payout.`],
     ['How it works', `Tap “Pay rent safely” or “Reserve with a deposit” on the listing and pay with Mobile Money. The owner has ${PROTECT.ownerAcceptHours} hours to accept, or you are refunded in full. After the handover, confirm it and the owner is paid; if you don’t, the money goes to the owner ${PROTECT.releaseHours} hours after the handover date unless you report a problem.`],
     ['Problems', 'Report a problem from the payment page before the money is released. The IsokoX team reviews it and can refund you, pay the owner, or split the amount.'],
   ] },
   { id: 'stays', title: 'Booking a stay', for: 'Guests', icon: 'bed', topics: [
-    ['Book and pay', `Pick your dates on the stay’s calendar, then Reserve. Pay with Mobile Money; the nights are held for you at once. Guests pay a ${STAY_BOOKING.guestFeePct}% service fee, shown before you pay (some hotels pay it for you).`],
+    ['Book and pay', `Pick your dates on the stay’s calendar, then Reserve. Pay with Mobile Money; the nights are held for you at once. Guests pay no service fee: the total is the nights you see.`],
     ['The host accepts', `The host has ${STAY_BOOKING.hostAcceptHours} hours to accept. If they decline or don’t answer, you get everything back. Once accepted, you can see the host’s phone on your booking page.`],
     ['Cancelling', Object.values(CANCEL_POLICIES).map((p) => `${p.label}: ${p.summary}`).join(' ') + ' The policy is shown on every stay before you book.'],
     ['During your stay', `If something is wrong, report it from your booking page after check-in and before the host is paid (${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in). The money is held while the team looks into it.`],
@@ -68,13 +68,13 @@ export const GUIDE: Section[] = [
     ['Start an auction', 'Choose Auction under Selling format when you post, or tap “Auction it” on something you already listed (My listings, your listing page, or Products for stores).', '/post?format=auction'],
     ['Quick setup', `Say roughly what the item is worth and pick a style: ${AUCTION_PRESETS.map((p) => `${p.label} (${p.hint.replace(/\.$/, '')})`).join('; ')}. The starting bid, reserve, Buy It Now and duration are filled in; you can change anything.`],
     ['Rules', `Auctions run ${AUCTION.durations.join(', ')} days and end exactly on time. Buy It Now must be at least ${AUCTION.buyNowMinPct}% above the starting bid. You can’t bid on your own item. Homes, land and vehicles start after the verification visit.`],
-    ['Fees', `Free to start. Only if it sells and the buyer pays: ${auctionFeeText()}. Business Pro stores pay ${AUCTION.proDiscountPct}% less. The form shows what you will receive as you type.`, '/pricing#sellers'],
+    ['Fees', `Free to start. Only if it sells and the buyer pays: ${auctionFeeText()}. Business Pro stores pay ${PRO_DISCOUNT_PCT}% less. The form shows what you will receive as you type.`, '/pricing#sellers'],
     ['After the end', 'You get a text. Once the winner pays, you are paid (less the fee) and can contact each other to arrange the handover. Not sold? Relist from Account › Auctions.'],
   ] },
   { id: 'host', title: 'Hosting stays', for: 'Hosts and hotels', icon: 'calendar', topics: [
     ['List a stay', 'Private owners: post a home for rent priced per night. Hotels: add rooms as products priced per night. Set how many guests it sleeps, the minimum stay and a cancellation policy.'],
     ['Calendar', 'Open the calendar from My listings or Products. Tap a night, then another, then Block or Open. Booked nights are marked and can’t be opened.'],
-    ['Booking requests', `Requests appear in Hosting › Reservations with a badge and a text message. Accept within ${STAY_BOOKING.hostAcceptHours} hours and add your Mobile Money number, or the guest is refunded. You are paid ${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in, less your ${STAY_BOOKING.hostFeePct}% fee (or ${STAY_BOOKING.hostOnlyFeePct}% if your hotel chose host-only).`],
+    ['Booking requests', `Requests appear in Hosting › Reservations with a badge and a text message. Accept within ${STAY_BOOKING.hostAcceptHours} hours and add your Mobile Money number, or the guest is refunded. You are paid ${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in, less your ${STAY_BOOKING.hostFeePct}% host fee (${PRO_DISCOUNT_PCT}% less for Business Pro stores). It is the only fee on a booking.`],
     ['Reviews', 'Review your guest after check-out and reply once, publicly, to reviews about you (Hosting › Reviews).'],
   ] },
   { id: 'business', title: 'Business stores', for: 'Registered businesses', icon: 'shop', topics: [
@@ -82,7 +82,7 @@ export const GUIDE: Section[] = [
     ['Your store', 'Edit your logo, cover photo, description, hours and address from Hosting › Business & store. Your store page lists everything you sell, with Call and WhatsApp buttons.'],
     ['Products', `Add products with up to ${POLICY.productMaxPhotos} photos, a price per item, piece, kg, bag, m², plate, night or as a Service, stock status and details. The free plan allows ${POLICY.businessFreeProducts} live products.`],
     ['Your tools', 'What your store can do depends on its main category: rooms and stays, rentals, auctions, food menu and orders, units and minimum orders. See Hosting › Business & store › Your tools.'],
-    ['Business Pro', `${rwf(PRICING.businessYear)} a year: unlimited products, up to 6 featured products, top placement in search and the directory, and ${AUCTION.proDiscountPct}% off auction fees.`],
+    ['Business Pro', `${rwf(PRICING.businessYear)} a year: unlimited products, up to 6 featured products, top placement in search and the directory, and ${PRO_DISCOUNT_PCT}% off every success fee (stays, auctions, Pay now food).`],
   ] },
   { id: 'restaurants', title: 'Restaurants', for: 'Food businesses', icon: 'bag', topics: [
     ['Your menu', 'Add dishes as products in sections (Meals, Drinks, Catering…). Mark a dish out of stock to grey it out. Set opening hours, days, pickup and delivery, delivery districts, fee, time and minimum order in Edit store page › Food orders.', '/account/business/edit#food'],
@@ -93,7 +93,7 @@ export const GUIDE: Section[] = [
     ['Become an agent', `Agents bring buyers’ requests to IsokoX and earn ${rwf(POLICY.agentRewardPerMatch)} for each request that gets matched, paid monthly by Mobile Money. Apply from the menu; your dashboard shows your requests and earnings once approved.`, '/agents'],
   ] },
   { id: 'fees', title: 'Fees', for: 'Everyone', icon: 'wallet', topics: [
-    ['What IsokoX costs', 'Listing, browsing and contacting are free, with no commission on classifieds. Fees apply to extras you choose and to deals where IsokoX holds the money. Every fee, with a calculator, is on one page.', '/pricing'],
+    ['What IsokoX costs', 'Buyers and guests never pay a fee: the price shown is the price paid. Listing, browsing and contacting are free for everyone. Sellers, hosts and businesses pay a share only when IsokoX collects the money for them (stays, auctions, IsokoX Protect, Pay now food), taken from the payout, or for extras they choose. Every fee, with a calculator, is on one page.', '/pricing'],
   ] },
 ];
 

@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useState, useTransition } from 'react';
-import { AUCTION, CANCEL_POLICIES, DISTRICTS, MAX_GUESTS, NIGHTLY_LISTING_CATS, NIGHTLY_UNITS, POLICY, PRICING } from '@/lib/config';
+import { AUCTION, CANCEL_POLICIES, DISTRICTS, MAX_GUESTS, NIGHTLY_LISTING_CATS, NIGHTLY_UNITS, POLICY, PRICING, PROTECT } from '@/lib/config';
 import type { ClientCat } from '@/lib/catalog';
 import Link from 'next/link';
 import { Icon } from '@/components/Icon';
@@ -132,7 +132,7 @@ export default function PostForm({ name, phone, cats, auction: startAuction = fa
                 <div><L id="ab">Buy It Now (optional)</L><input id="ab" inputMode="numeric" className="field" value={f.aBuyNow} onChange={(e) => set('aBuyNow', money(e.target.value))} placeholder={`At least ${AUCTION.buyNowMinPct}% above the start`} /><div className="text-xs text-mute mt-1.5">Lets someone buy at once, until the first bid{f.aReserve ? ' reaches the reserve' : ''}.</div></div>
               </div>
               <div className="bg-surface-muted rounded-xl p-4 text-sm leading-relaxed text-ink-soft flex gap-3"><Icon name="info" size={20} />The winner pays within {AUCTION.payHours} hours{['home', 'land', 'vehicle'].includes(cat) ? ' through IsokoX Protect, which holds the money until handover' : ''}. If they don&apos;t, we offer it to the next bidder. You can&apos;t bid on your own item.</div>
-              {['home', 'land', 'vehicle'].includes(cat) ? <div className="text-sm text-mute">No auction fee for you: the buyer pays IsokoX Protect&apos;s fee on top of the price.</div> : <AuctionFeeNote start={f.aStart} reserve={f.aReserve} freeUntil={freeUntil} />}
+              {['home', 'land', 'vehicle'].includes(cat) ? <div className="text-sm text-mute">No auction fee: the winner pays through IsokoX Protect, and you pay its {PROTECT.feePct}% fee (min RWF {PROTECT.feeMin.toLocaleString('en-US')}) from the payout instead.</div> : <AuctionFeeNote start={f.aStart} reserve={f.aReserve} freeUntil={freeUntil} />}
             </div> : <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
               <div><L id="pr">Price (RWF)</L><input id="pr" inputMode="numeric" className="field" value={f.price} disabled={f.onRequest} onChange={(e) => set('price', e.target.value)} placeholder="e.g. 650000" /></div>
               {mode === 'rent' && <div><L id="pu">Rate</L><select id="pu" className="field" value={f.priceUnit} onChange={(e) => set('priceUnit', e.target.value)}><option value="month">per month</option>{nightlyCat ? <option value="night">per night (a stay)</option> : <option value="day">per day</option>}</select></div>}

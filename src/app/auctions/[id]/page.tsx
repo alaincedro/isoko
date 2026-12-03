@@ -57,13 +57,13 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
               <p className="text-body text-ink-soft">Pay by <b>{fmtEnd(a.payBy!)}</b> (<Countdown until={a.payBy!.toISOString()} variant="text" now={Date.now()} className="font-semibold" />). If you don&apos;t, the item is offered to the next bidder and it counts against your account.</p>
               {live ? (<>
                 <div className="rounded-xl bg-surface-muted p-4 text-sm leading-relaxed flex gap-3"><Icon name="shield" size={20} sw={2} />{protect
-                  ? <span><b>Paid through IsokoX Protect.</b> {deposit ? `You pay a ${AUCTION.depositPct}% deposit of ${rwf(deposit)} now; it is held until you have the keys, and the balance of ${rwf(price - deposit)} is paid to the seller at handover.` : 'IsokoX holds your money until you confirm the handover, then pays the seller.'} IsokoX Protect fee: {PROTECT.feePct}% (min {rwf(PROTECT.feeMin)}).</span>
+                  ? <span><b>Paid through IsokoX Protect.</b> {deposit ? `You pay a ${AUCTION.depositPct}% deposit of ${rwf(deposit)} now; it is held until you have the keys, and the balance of ${rwf(price - deposit)} is paid to the seller at handover.` : 'IsokoX holds your money until you confirm the handover, then pays the seller.'} No fee for you: the seller pays IsokoX {PROTECT.feePct}% (min {rwf(PROTECT.feeMin)}) from the payout.</span>
                   : <span><b>Paid through IsokoX.</b> No fee for you. The seller is paid straight away and contacts you to arrange collection or delivery.</span>}</div>
                 <form action={payAuctionAction} className="flex flex-col gap-3"><input type="hidden" name="auctionId" value={a.id} />
                   <div className="grid sm:grid-cols-2 gap-3">
                     <div><label className="lbl" htmlFor="m">Pay with</label><select id="m" name="method" className="field">{PRICING.methods.filter((m) => m.key !== 'CARD').map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select></div>
                     <div><label className="lbl" htmlFor="ph">Mobile Money number</label><input id="ph" name="phone" type="tel" inputMode="tel" required defaultValue={u.phone ?? ''} placeholder="078 123 4567" className="field" /></div></div>
-                  <button className="btn btn-primary self-start !px-8">Pay {rwf(deposit ?? price)}{protect ? ' + fee' : ''}</button>
+                  <button className="btn btn-primary self-start !px-8">Pay {rwf(deposit ?? price)}</button>
                   <p className="text-xs text-mute">You&apos;ll get a prompt on your phone to approve.</p></form></>)
                 : <p className="text-body">Payments through IsokoX are coming soon. Contact the seller with the buttons on the item page and pay them directly; they confirm here once they have the money.</p>}
               {chatHref ? <Link href={chatHref} className="btn btn-outline self-start"><Icon name="chat" size={16} sw={2} />Message the seller</Link> : item && <Link href={item.href} className="font-semibold underline">See the item and contact the seller</Link>}

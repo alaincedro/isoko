@@ -42,18 +42,21 @@ async function contacts(d: Deal) {
   return { l, buyer: d.buyerPhone, owner: d.payoutPhone ?? l?.ownerPhone };
 }
 const notify = async (phone: string | null | undefined, msg: string) => { if (phone) await sendSms(phone, msg).catch(() => {}); };
+/** What the buyer pays, and what the owner receives on release. Owner-paid fees (the rule since 3 Dec 2026) come out of the payout. */
+export const dealPaid = (d: Pick<Deal, 'amount' | 'fee' | 'feePayer'>) => (d.feePayer === 'owner' ? d.amount : d.amount + d.fee);
+export const dealPayout = (d: Pick<Deal, 'amount' | 'fee' | 'feePayer'>) => (d.feePayer === 'owner' ? d.amount - d.fee : d.amount);
 export const getDeal = async (id: string) => (await db.select().from(D).where(eq(D.id, id)).limit(1))[0];
 
 export async function createDeal(p: { listingId: string; buyerId: string; ownerId: string; amount: number; purpose: 'rent' | 'sale_deposit' | 'auction' | 'auction_deposit'; handoverDate: string; message: string; method: string; phone: string }) {
   const fee = protectFee(p.amount);
   let ref = newDealRef();
   while ((await db.select({ id: D.id }).from(D).where(eq(D.ref, ref)).limit(1)).length) ref = newDealRef();
-  const [deal] = await db.insert(D).values({ ref, listingId: p.listingId, buyerId: p.buyerId, ownerId: p.ownerId, amount: p.amount, fee, purpose: p.purpose, handoverDate: p.handoverDate, message: p.message, buyerPhone: p.phone, method: p.method }).returning();
-  await log(deal.id, 'AWAITING_PAYMENT', `Buyer started a protected payment of ${rwf(p.amount + fee)}`, 'buyer');
-  const [pay] = await db.insert(schema.payments).values({ userId: p.buyerId, listingId: p.listingId, dealId: deal.id, kind: 'PROTECT', amount: p.amount + fee, method: p.method, payerPhone: p.phone }).returning();
+  const [deal] = await db.insert(D).values({ ref, listingId: p.listingId, buyerId: p.buyerId, ownerId: p.ownerId, amount: p.amount, fee, feePayer: 'owner', purpose: p.purpose, handoverDate: p.handoverDate, message: p.message, buyerPhone: p.phone, method: p.method }).returning();
+  await log(deal.id, 'AWAITING_PAYMENT', `Buyer started a protected payment of ${rwf(p.amount)}`, 'buyer');
+  const [pay] = await db.insert(schema.payments).values({ userId: p.buyerId, listingId: p.listingId, dealId: deal.id, kind: 'PROTECT', amount: p.amount, method: p.method, payerPhone: p.phone }).returning();
   let checkout: string | undefined;
   try {
-    const res = await gateway().collect({ amount: p.amount + fee, method: p.method, phone: p.phone, reference: pay.id, description: `IsokoX Protect ${ref}` });
+    const res = await gateway().collect({ amount: p.amount, method: p.method, phone: p.phone, reference: pay.id, description: `IsokoX Protect ${ref}` });
     checkout = res.redirectUrl;
     await db.update(schema.payments).set({ providerRef: res.providerRef }).where(eq(schema.payments.id, pay.id));
     if (res.status === 'PAID') await markPaid(pay.id);
@@ -70,7 +73,7 @@ export async function onDealPaid(dealId: string) {
   if (!d || d.status !== 'AWAITING_PAYMENT') return;
   await set(d, { status: 'HELD', acceptBy: new Date(Date.now() + PROTECT.ownerAcceptHours * 3600000) }, `Payment received. IsokoX is holding ${rwf(d.amount)}.`, 'system');
   const c = await contacts(d);
-  await notify(c.owner, `IsokoX: a buyer paid ${rwf(d.amount)} through IsokoX Protect for ${c.l?.ref}. Accept within ${PROTECT.ownerAcceptHours}h or they are refunded: ${SITE()}/protect/${d.id}`);
+  await notify(c.owner, `IsokoX: a buyer paid ${rwf(d.amount)} through IsokoX Protect for ${c.l?.ref} (you receive ${rwf(dealPayout(d))} after the handover). Accept within ${PROTECT.ownerAcceptHours}h or they are refunded: ${SITE()}/protect/${d.id}`);
 }
 export async function onDealPaymentFailed(dealId: string) {
   const d = await getDeal(dealId);
@@ -85,10 +88,10 @@ export async function acceptDeal(d: Deal, payoutPhone: string, payoutMethod: str
   await notify(d.buyerPhone, `IsokoX: the owner accepted your protected payment ${d.ref}. Handover on ${d.handoverDate}. Confirm in the app once you have the keys: ${SITE()}/protect/${d.id}`);
 }
 
-/** Full refund (amount + fee) when the deal never went ahead. */
+/** Full refund of everything the buyer paid when the deal never went ahead. */
 export async function refundDeal(d: Deal, reason: string, actor: 'buyer' | 'owner' | 'staff' | 'system') {
   if (!['HELD', 'ACCEPTED', 'DISPUTED'].includes(d.status)) return;
-  const amount = d.amount + d.fee;
+  const amount = dealPaid(d);
   const res = await gateway().refund({ amount, method: d.method, phone: d.buyerPhone, reference: 'refund:' + d.id, description: `IsokoX Protect refund ${d.ref}`, originalRef: null });
   await set(d, { status: 'REFUNDED', refundAmount: amount, refundStatus: res.status, refundRef: res.providerRef, resolution: reason }, `${reason} Refund of ${rwf(amount)} ${res.status === 'PAID' ? 'sent' : 'started'}.`, actor);
   await notify(d.buyerPhone, `IsokoX: ${reason} We are refunding ${rwf(amount)} to ${d.buyerPhone} (${d.ref}).`);
@@ -97,9 +100,10 @@ export async function refundDeal(d: Deal, reason: string, actor: 'buyer' | 'owne
 /** Pay the owner. */
 export async function releaseDeal(d: Deal, reason: string, actor: 'buyer' | 'staff' | 'system') {
   if (!['ACCEPTED', 'DISPUTED'].includes(d.status) || !d.payoutPhone) return;
-  const res = await gateway().payout({ amount: d.amount, method: d.payoutMethod ?? d.method, phone: d.payoutPhone, reference: 'payout:' + d.id, description: `IsokoX Protect payout ${d.ref}` });
-  await set(d, { status: 'RELEASED', payoutStatus: res.status, payoutRef: res.providerRef, resolution: reason }, `${reason} ${rwf(d.amount)} ${res.status === 'PAID' ? 'paid' : 'being paid'} to the owner.`, actor);
-  await notify(d.payoutPhone, `IsokoX: ${rwf(d.amount)} for ${d.ref} is on its way to ${d.payoutPhone}.`);
+  const amount = dealPayout(d);
+  const res = await gateway().payout({ amount, method: d.payoutMethod ?? d.method, phone: d.payoutPhone, reference: 'payout:' + d.id, description: `IsokoX Protect payout ${d.ref}` });
+  await set(d, { status: 'RELEASED', payoutStatus: res.status, payoutRef: res.providerRef, resolution: reason }, `${reason} ${rwf(amount)} ${res.status === 'PAID' ? 'paid' : 'being paid'} to the owner.`, actor);
+  await notify(d.payoutPhone, `IsokoX: ${rwf(amount)} for ${d.ref} is on its way to ${d.payoutPhone}.`);
 }
 
 export async function disputeDeal(d: Deal, reason: string) {
@@ -117,9 +121,11 @@ export async function resolveDispute(d: Deal, refundToBuyer: number, note: strin
   if (refund === 0) return releaseDeal(d, note, 'staff');
   const g = gateway();
   const r = await g.refund({ amount: refund, method: d.method, phone: d.buyerPhone, reference: 'refund:' + d.id, description: `IsokoX Protect partial refund ${d.ref}`, originalRef: null });
-  const po = d.payoutPhone ? await g.payout({ amount: d.amount - refund, method: d.payoutMethod ?? d.method, phone: d.payoutPhone, reference: 'payout:' + d.id, description: `IsokoX Protect payout ${d.ref}` }) : null;
-  await set(d, { status: 'RELEASED', refundAmount: refund, refundStatus: r.status, refundRef: r.providerRef, payoutStatus: po?.status ?? 'PENDING', payoutRef: po?.providerRef ?? null, resolution: note },
-    `Split by IsokoX: ${rwf(refund)} back to the buyer, ${rwf(d.amount - refund)} to the owner. ${note}`, 'staff');
+  // Owner-paid deals: IsokoX's fee comes out of the owner's share (never below zero).
+  const ownerPart = d.feePayer === 'owner' ? Math.max(0, d.amount - refund - d.fee) : d.amount - refund;
+  const po = d.payoutPhone && ownerPart > 0 ? await g.payout({ amount: ownerPart, method: d.payoutMethod ?? d.method, phone: d.payoutPhone, reference: 'payout:' + d.id, description: `IsokoX Protect payout ${d.ref}` }) : null;
+  await set(d, { status: 'RELEASED', refundAmount: refund, refundStatus: r.status, refundRef: r.providerRef, payoutStatus: ownerPart > 0 ? po?.status ?? 'PENDING' : 'PAID', payoutRef: po?.providerRef ?? null, resolution: note },
+    `Split by IsokoX: ${rwf(refund)} back to the buyer, ${rwf(ownerPart)} to the owner. ${note}`, 'staff');
 }
 
 /** Time-based rules. Run by /api/cron/protect, and opportunistically when Protect pages load. */

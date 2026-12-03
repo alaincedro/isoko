@@ -85,7 +85,7 @@ export async function acceptFoodOrder(o: FoodOrder, ownerId: string) {
   if (!b || b.ownerId !== ownerId) return { error: 'Not your order.' };
   if (o.status !== 'PAID') return { error: o.status === 'EXPIRED' ? 'Too late: the customer has been refunded.' : 'This order can’t be accepted now.' };
   if (o.acceptBy && o.acceptBy < new Date()) { await refund(o, 'EXPIRED', `${b.name} didn't answer in time.`); return { error: 'Too late: the customer has been refunded.' }; }
-  const fee = foodFee(o.food), payout = o.total - fee;
+  const fee = foodFee(o.food, b.plan === 'pro'), payout = o.total - fee;
   let po = { status: 'PENDING', providerRef: null as string | null };
   try { po = await gateway().payout({ amount: payout, method: 'MTN_MOMO', phone: foodOf(b).payoutPhone || b.phone, reference: 'fpayout:' + o.id, description: `IsokoX order ${o.ref}` }); } catch { /* staff retry */ }
   await db.update(O).set({ status: 'ACCEPTED', fee, payout, payoutStatus: po.status, payoutRef: po.providerRef, updatedAt: new Date() }).where(eq(O.id, o.id));

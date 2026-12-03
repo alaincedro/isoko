@@ -5,7 +5,7 @@ import { Icon } from '@/components/Icon';
 import { PhotoUploader } from '@/components/Uploaders';
 import { requireUser } from '@/lib/session';
 import { myBusiness } from '@/lib/business';
-import { DISTRICTS, FOOD, STAY_FEE_MODELS, protectMode } from '@/lib/config';
+import { DISTRICTS, FOOD, protectMode } from '@/lib/config';
 import { foodOf } from '@/lib/food';
 import { hasTool, loadCatalog, spaceOf } from '@/lib/catalog';
 import { updateBusinessProfile } from '../actions';
@@ -33,11 +33,6 @@ export default async function EditBusiness({ searchParams }: { searchParams: Pro
           <div><label className="lbl" htmlFor="h">Opening hours</label><input id="h" name="hours" defaultValue={b.hours} placeholder="Mon to Sat, 8:00 to 18:00" className="field" /></div>
           <div><label className="lbl" htmlFor="p">Business phone</label><input id="p" name="phone" type="tel" required defaultValue={b.phone} className="field" /><div className="text-xs text-mute mt-1.5">Used by the Call and WhatsApp buttons. Never printed on the page.</div></div>
         </div>
-        {spaceOf(b.sector) === 'stays' && <fieldset className="border-t border-line pt-6"><legend className="text-lg font-semibold">Booking fee for your rooms</legend>
-          <p className="text-sm text-mute mt-1 mb-4">How IsokoX’s fee is shared when guests book a room online. Applies to new bookings.</p>
-          <div className="flex flex-col gap-3">{STAY_FEE_MODELS.map((m) => (
-            <label key={m.key} className="flex items-start gap-3 rounded-xl border border-line p-4 cursor-pointer has-[:checked]:border-ink has-[:checked]:border-2"><input type="radio" name="stayFeeModel" value={m.key} defaultChecked={b.stayFeeModel === m.key} className="mt-1 w-5 h-5 accent-ink" /><span><span className="block font-semibold">{m.label}</span><span className="block text-sm text-mute">{m.hint}</span></span></label>))}</div>
-        </fieldset>}
         {hasTool(b.sector, 'menu') && (() => { const f = foodOf(b); const box = 'cursor-pointer rounded-full border border-line px-3.5 min-h-[40px] inline-flex items-center text-sm font-semibold has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:border-ink has-[:focus-visible]:outline has-[:focus-visible]:outline-2'; return (
           <fieldset id="food" className="border-t border-line pt-6 flex flex-col gap-5 scroll-mt-4"><legend className="text-lg font-semibold">Food orders</legend>
             <p className="text-sm text-mute -mt-3">Customers build an order from your menu and send it to your WhatsApp. You confirm it, deliver with your own rider or have it ready for pickup, and take payment as you do today.</p>

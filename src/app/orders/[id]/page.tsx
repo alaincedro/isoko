@@ -51,7 +51,7 @@ export default async function FoodOrderPage({ params, searchParams }: { params: 
       </div>}
 
       {role === 'restaurant' && o.status === 'PAID' && <div className="mt-5 card p-5 flex flex-col gap-3">
-        <p className="text-body"><b>New paid order.</b> Accept within <b>{left} min</b> or the customer is refunded. When you accept, {rwf(o.total - foodFee(o.food))} goes to your Mobile Money straight away.</p>
+        <p className="text-body"><b>New paid order.</b> Accept within <b>{left} min</b> or the customer is refunded. When you accept, {rwf(o.total - foodFee(o.food, b.plan === 'pro'))} goes to your Mobile Money straight away.</p>
         <div className="flex flex-wrap gap-2">
           <form action={foodOrderAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="what" value="accept" /><button className="btn btn-primary">Accept order</button></form>
           <form action={foodOrderAction}><input type="hidden" name="id" value={o.id} /><input type="hidden" name="what" value="decline" /><ConfirmButton message="Decline this order? The customer gets a full refund." className="btn btn-soft">Can&apos;t take it</ConfirmButton></form></div></div>}

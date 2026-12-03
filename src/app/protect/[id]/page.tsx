@@ -9,7 +9,7 @@ import { ConfirmButton } from '@/components/AdminClient';
 import { requireUser } from '@/lib/session';
 import { PRICING } from '@/lib/config';
 import { rwf } from '@/lib/util';
-import { DEAL_STATUS, sweepDeals } from '@/lib/protect';
+import { DEAL_STATUS, dealPaid, dealPayout, sweepDeals } from '@/lib/protect';
 import { listingVehicleName } from '@/lib/vehicle';
 import { buyerCancel, buyerConfirm, buyerReport, ownerAccept, ownerDecline } from '../actions';
 
@@ -56,7 +56,7 @@ export default async function DealPage({ params, searchParams }: { params: Promi
             </>)}
             {d.status === 'HELD' && role === 'buyer' && (<>
               <h2 className="text-lg font-semibold">Waiting for the owner to accept</h2>
-              <p className="text-body text-ink-soft">They have until <b>{d.acceptBy ? fmt(d.acceptBy) : '–'}</b>. If they don&apos;t accept, you get {rwf(d.amount + d.fee)} back automatically.</p>
+              <p className="text-body text-ink-soft">They have until <b>{d.acceptBy ? fmt(d.acceptBy) : '–'}</b>. If they don&apos;t accept, you get {rwf(dealPaid(d))} back automatically.</p>
               <form action={buyerCancel}><input type="hidden" name="id" value={d.id} /><ConfirmButton message="Cancel and get a full refund?" className={`${btn} btn-soft`}>Cancel and refund</ConfirmButton></form>
             </>)}
             {d.status === 'ACCEPTED' && role === 'buyer' && (<>
@@ -87,8 +87,8 @@ export default async function DealPage({ params, searchParams }: { params: Promi
             <div className="min-w-0"><div className="font-semibold leading-snug">{name}</div><div className="text-sm text-mute">{l.district} · Ref {l.ref}</div></div></Link>
           <dl className="card divide-y divide-line text-body">
             <div className="flex justify-between px-5 py-3"><dt className="text-mute">{d.purpose === 'rent' ? 'Rent and deposit' : d.purpose === 'auction' ? 'Winning bid' : d.purpose === 'auction_deposit' ? 'Deposit on your winning bid' : 'Reservation deposit'}</dt><dd>{rwf(d.amount)}</dd></div>
-            {role !== 'owner' && <div className="flex justify-between px-5 py-3"><dt className="text-mute">IsokoX Protect fee</dt><dd>{rwf(d.fee)}</dd></div>}
-            <div className="flex justify-between px-5 py-3 font-semibold"><dt>{role === 'owner' ? 'You receive' : 'Paid'}</dt><dd>{rwf(role === 'owner' ? d.amount : d.amount + d.fee)}</dd></div>
+            {(d.feePayer === 'owner' ? role !== 'buyer' : role !== 'owner') && <div className="flex justify-between px-5 py-3"><dt className="text-mute">IsokoX Protect fee{d.feePayer === 'owner' ? ' (owner)' : ''}</dt><dd>{d.feePayer === 'owner' ? '−' : ''}{rwf(d.fee)}</dd></div>}
+            <div className="flex justify-between px-5 py-3 font-semibold"><dt>{role === 'owner' ? 'You receive' : 'Paid'}</dt><dd>{rwf(role === 'owner' ? dealPayout(d) : dealPaid(d))}</dd></div>
             <div className="flex justify-between px-5 py-3"><dt className="text-mute">{d.purpose === 'rent' ? 'Move-in' : 'Handover'}</dt><dd>{d.handoverDate}</dd></div>
           </dl>
           <div className="text-xs text-mute leading-relaxed px-1">IsokoX holds the money with its licensed payment partner until the handover is confirmed. <Link href="/legal/protect" className="underline">IsokoX Protect Terms</Link></div>

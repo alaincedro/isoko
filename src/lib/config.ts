@@ -92,10 +92,18 @@ export const FOOD = {
   days: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
 };
 
-/** Restaurant fee on a Pay now order: a share of the food (not delivery), with a floor. */
-export const foodFee = (food: number) => Math.max(FOOD.payFeeMin, Math.round((food * FOOD.payFeePct) / 100));
-/** Stay fees for a subtotal (nights × price), same rounding as bookings.ts. */
-export const stayFees = (subtotal: number, hostOnly: boolean) => { const g = hostOnly ? 0 : Math.round((subtotal * STAY_BOOKING.guestFeePct) / 100), h = Math.round((subtotal * (hostOnly ? STAY_BOOKING.hostOnlyFeePct : STAY_BOOKING.hostFeePct)) / 100); return { guestFee: g, hostFee: h, guestPays: subtotal + g, hostGets: subtotal - h }; };
+/**
+ * Charging strategy (3 Dec 2026, DECISIONS → "Charging strategy"): sellers, hosts and businesses pay when they earn;
+ * buyers and guests pay the price they see. Business Pro stores pay PRO_DISCOUNT_PCT less on every success fee.
+ */
+export const PRO_DISCOUNT_PCT = 20;
+const pro = (fee: number, isPro?: boolean) => Math.round(isPro ? fee * (1 - PRO_DISCOUNT_PCT / 100) : fee);
+/** Restaurant fee on a Pay now order: a share of the food (not delivery), with a floor. Customers pay no fee. */
+export const foodFee = (food: number, isPro?: boolean) => pro(Math.max(FOOD.payFeeMin, Math.round((food * FOOD.payFeePct) / 100)), isPro);
+/** The host's fee on a stay (guests pay no fee): nights × price × hostFeePct, less the Pro discount; nothing during the host launch offer. */
+export const stayHostFee = (subtotal: number, o: { pro?: boolean; free?: boolean } = {}) => (o.free ? 0 : pro(Math.round((subtotal * STAY_BOOKING.hostFeePct) / 100), o.pro));
+/** Stay fees for a subtotal, for the fee calculator: the guest pays the subtotal, the host receives it less the host fee. */
+export const stayFees = (subtotal: number, o: { pro?: boolean; free?: boolean } = {}) => { const h = stayHostFee(subtotal, o); return { guestFee: 0, hostFee: h, guestPays: subtotal, hostGets: subtotal - h }; };
 export const RENT_UNITS = ['night', 'day', 'month']; // a product priced per night / day / month counts as "Rent"
 export const PRODUCT_UNITS = [
   { key: 'once', label: 'Per item' }, { key: 'service', label: 'Service (repair, installation, management…)' }, { key: 'piece', label: 'Per piece' }, { key: 'kg', label: 'Per kg' }, { key: 'bag', label: 'Per bag' },
@@ -137,7 +145,9 @@ export const ONLINE_PACKAGES = [
 
 // IsokoX Protect (held payments). PROTECT_MODE env: "live" (working) | "preview" (shown as coming soon) | "off".
 export const PROTECT = {
-  feePct: 3, feeMin: 1000,            // service fee paid by the buyer on top of the amount
+  // Paid by the owner out of the payout (3 Dec 2026): IsokoX requires these payments, so the buyer pays only the agreed
+  // amount. Deals made before keep feePayer 'buyer' (fee was on top). See protectFee / dealPaid / dealPayout.
+  feePct: 2, feeMin: 1000,
   minAmount: 10000, maxAmount: 20000000, // check the licensed gateway's MoMo transaction limits before launch
   ownerAcceptHours: 24,               // owner must accept, or the buyer is refunded
   releaseHours: 48,                   // after the handover date, money releases to the owner unless the buyer reports a problem
@@ -145,23 +155,19 @@ export const PROTECT = {
 };
 // ---- Stay bookings (IsokoX Protect for stays). Numbers confirmed by Alain on 25 Nov 2026.
 export const STAY_BOOKING = {
-  guestFeePct: 10,        // split model: guest pays this on top of the nights
-  hostFeePct: 3,          // split model: taken from the host's payout
-  hostOnlyFeePct: 13,     // host_only model (hotels may choose): guest pays no fee, host pays this
+  // One fee, paid by the host from the payout; guests pay the price they see (3 Dec 2026, replaced guest 10% + host 3%,
+  // or host-only 13% for hotels). Bookings made before keep their stored fees.
+  hostFeePct: 13,
   hostAcceptHours: 24,    // host must accept a request, or the guest is refunded in full
   checkinHour: 14,        // local time (Kigali, UTC+2) used for policy deadlines and payouts
   payoutHoursAfterCheckin: 24, // host is paid this long after check-in unless the guest reports a problem
   maxNights: 90,
   tz: '+02:00',
 };
-export const STAY_FEE_MODELS = [
-  { key: 'split', label: `Split: guests pay ${STAY_BOOKING.guestFeePct}%, you pay ${STAY_BOOKING.hostFeePct}%`, hint: 'Usual for homes. Your nightly price looks lower in search.' },
-  { key: 'host_only', label: `Host-only: you pay ${STAY_BOOKING.hostOnlyFeePct}%, guests pay no fee`, hint: 'Usual for hotels: the price guests see is the price they pay.' },
-] as const;
 /**
  * Cancellation policies. A guest who cancels gets `refundPct` of the nights back when they cancel at least `hours`
  * before check-in (first matching rule wins); otherwise `elsePct`. Strict also gives a full refund within
- * `graceHours` of booking when check-in is at least `graceMinDays` away. The guest's service fee is only refunded
+ * `graceHours` of booking when check-in is at least `graceMinDays` away. A guest service fee (bookings before 3 Dec 2026 only) is only refunded
  * with a full refund. Hosts who cancel always refund everything.
  */
 export const CANCEL_POLICIES = {
@@ -202,7 +208,7 @@ export const AUCTION = {
   feeBands: [[500_000, 5], [5_000_000, 3], [Infinity, 1.5]] as [number, number][], // [up to RWF, %]
   sellerFeeMin: 1000,           // covers the Mobile Money cost on small sales
   sellerFeeMax: 250_000,        // a cap so big-ticket sellers have no reason to close the deal off IsokoX
-  proDiscountPct: 20,           // Business Pro stores pay this much less
+  proDiscountPct: PRO_DISCOUNT_PCT, // Business Pro stores pay this much less (same for every success fee)
   listingFee: 0,                // free to start an auction
 };
 /** eBay-style bid increments, in RWF: [up to (exclusive), increment]. The next bid must be the current price plus the increment. */
@@ -233,6 +239,9 @@ export function suggestTerms(worth: number, key: (typeof AUCTION_PRESETS)[number
 /** Launch offer: no auction fee on auctions started before this date (YYYY-MM-DD, Kigali). Set AUCTION_FREE_UNTIL to launch day + 90. */
 export const auctionFreeUntil = () => (/^\d{4}-\d{2}-\d{2}$/.test(process.env.AUCTION_FREE_UNTIL ?? '') ? process.env.AUCTION_FREE_UNTIL! : null);
 export const inAuctionLaunchOffer = (at: Date = new Date(), until = auctionFreeUntil()) => !!until && at < new Date(until + 'T00:00:00+02:00');
+/** Launch offer for hosts: no host fee on stays booked before this date (YYYY-MM-DD, Kigali). Set HOST_FREE_UNTIL to launch day + 90. */
+export const hostFreeUntil = () => (/^\d{4}-\d{2}-\d{2}$/.test(process.env.HOST_FREE_UNTIL ?? '') ? process.env.HOST_FREE_UNTIL! : null);
+export const inHostLaunchOffer = (at: Date = new Date(), until = hostFreeUntil()) => !!until && at < new Date(until + 'T00:00:00+02:00');
 /** The seller's fee for a sale at `price`. `free`: started during the launch offer; `pro`: a Business Pro store. */
 export function auctionFee(price: number, o: { pro?: boolean; free?: boolean } = {}) {
   if (o.free || price <= 0) return 0;

@@ -343,9 +343,9 @@ export async function seedMarket(db: LibSQLDatabase<typeof s>) {
     const count = si % 4 === 3 ? 1 : int(2, 5);
     for (let k = 0; k < count; k++) {
       const guest = await userId(pick(bidders)); if (guest === st.host) continue;
-      const nights = int(1, 4), ago = 10 + k * 21 + int(0, 12), subtotal = st.price * nights, guestFee = Math.round(subtotal * 0.1), hostFee = Math.round(subtotal * 0.03);
+      const nights = int(1, 4), ago = 10 + k * 21 + int(0, 12), subtotal = st.price * nights, guestFee = 0, hostFee = Math.round(subtotal * 0.13); // host-only fee
       const out = new Date(Date.now() - (ago - nights) * DAY);
-      const [b] = await db.insert(s.bookings).values({ ref: 'BK-' + bk++, itemKind: st.kind, itemId: st.id, guestId: guest, hostId: st.host, checkin: iso(-ago), checkout: iso(-ago + nights), nights, guests: 2, nightly: st.price, subtotal, guestFee, hostFee, feeModel: 'split',
+      const [b] = await db.insert(s.bookings).values({ ref: 'BK-' + bk++, itemKind: st.kind, itemId: st.id, guestId: guest, hostId: st.host, checkin: iso(-ago), checkout: iso(-ago + nights), nights, guests: 2, nightly: st.price, subtotal, guestFee, hostFee, feeModel: 'host_only',
         total: subtotal + guestFee, payout: subtotal - hostFee, policy: 'moderate', guestPhone: '+250788000012', method: 'MTN_MOMO', payoutPhone: '+250788000011', payoutMethod: 'MTN_MOMO', status: 'COMPLETED', payoutAmount: subtotal - hostFee, payoutStatus: 'PAID', payoutRef: 'SEED',
         createdAt: new Date(Date.now() - (ago + 7) * DAY), updatedAt: out }).returning();
       await db.insert(s.stayBlocks).values({ itemKind: st.kind, itemId: st.id, start: iso(-ago), end: iso(-ago + nights), kind: 'booked', bookingId: b.id, note: b.ref });

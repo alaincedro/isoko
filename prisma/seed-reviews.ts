@@ -29,10 +29,10 @@ export async function seedStayReviews(db: LibSQLDatabase<typeof s>) {
     const guestId = await user(d.guest);
     if (!item?.host || !item.price || !guestId) continue;
     const checkin = iso(d.daysAgo), checkout = iso(d.daysAgo - d.nights), subtotal = item.price * d.nights;
-    const host_only = false, guestFee = Math.round(subtotal * 0.1), hostFee = Math.round(subtotal * 0.03);
+    const guestFee = 0, hostFee = Math.round(subtotal * 0.13); // host-only fee (3 Dec 2026)
     const when = new Date(Date.now() - (d.daysAgo + 7) * day), out = new Date(Date.now() - (d.daysAgo - d.nights) * day);
     const [b] = await db.insert(s.bookings).values({ ref: d.ref, itemKind: d.kind, itemId: item.id, guestId, hostId: item.host, checkin, checkout, nights: d.nights, guests: d.guests,
-      nightly: item.price, subtotal, guestFee: host_only ? 0 : guestFee, hostFee, feeModel: 'split', total: subtotal + guestFee, payout: subtotal - hostFee, policy: 'moderate',
+      nightly: item.price, subtotal, guestFee, hostFee, feeModel: 'host_only', total: subtotal + guestFee, payout: subtotal - hostFee, policy: 'moderate',
       guestPhone: '+250788000012', method: 'MTN_MOMO', payoutPhone: '+250788000011', payoutMethod: 'MTN_MOMO', status: 'COMPLETED',
       payoutAmount: subtotal - hostFee, payoutStatus: 'PAID', payoutRef: 'SEED', createdAt: when, updatedAt: out }).returning();
     await db.insert(s.stayBlocks).values({ itemKind: d.kind, itemId: item.id, start: checkin, end: checkout, kind: 'booked', bookingId: b.id, note: d.ref });

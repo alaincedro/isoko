@@ -141,9 +141,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           <section className="card p-6 flex flex-col gap-2.5 text-body">
             <h2 className="text-lg font-semibold mb-1">{role === 'host' ? 'Your earnings' : 'Payment'}</h2>
             {row(`${rwf(b.nightly)} × ${b.nights} night${b.nights === 1 ? '' : 's'}`, rwf(b.subtotal))}
-            {role === 'host' ? (<>{row(`IsokoX host fee (${b.feeModel === 'host_only' ? STAY_BOOKING.hostOnlyFeePct : STAY_BOOKING.hostFeePct}%)`, '−' + rwf(b.hostFee))}{row('You receive', rwf(b.payout), true)}</>)
+            {role === 'host' ? (<>{row(b.hostFee ? `IsokoX host fee (${Math.round((b.hostFee / Math.max(1, b.subtotal)) * 100)}%)` : 'IsokoX host fee (launch offer)', '−' + rwf(b.hostFee))}{row('You receive', rwf(b.payout), true)}</>)
               : (<>{b.guestFee > 0 && row('IsokoX service fee', rwf(b.guestFee))}{row('Total paid', rwf(b.total), true)}</>)}
-            {role === 'staff' && <div className="text-sm text-mute">Host fee {rwf(b.hostFee)} · payout {rwf(b.payout)} · {b.feeModel}</div>}
+            {role === 'staff' && <div className="text-sm text-mute">Host fee {rwf(b.hostFee)} · payout {rwf(b.payout)}{b.guestFee ? ` · guest fee ${rwf(b.guestFee)} (before 3 Dec 2026)` : ''}</div>}
             {b.refundAmount ? <div className="text-sm text-mute mt-1">Refunded {rwf(b.refundAmount)} ({b.refundStatus === 'PAID' ? 'sent' : 'in progress'})</div> : null}
             {b.payoutAmount ? <div className="text-sm text-mute">Paid to host {rwf(b.payoutAmount)} ({b.payoutStatus === 'PAID' ? 'sent' : 'in progress'})</div> : null}
           </section>

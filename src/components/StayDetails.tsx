@@ -32,7 +32,7 @@ export async function bookingOffer(kind: 'listing' | 'product', ref: string, s: 
   if (!item || item.hostId === viewerId) return null;
   const q = s.q.nights ? quote(item, s.q.nights) : null;
   const p = new URLSearchParams({ kind, ref }); if (s.q.checkin && s.q.checkout) { p.set('checkin', s.q.checkin); p.set('checkout', s.q.checkout); } p.set('guests', String(s.q.guests ?? 1));
-  return { live: mode === 'live', href: `/stays/book?${p}`, q, policy: CANCEL_POLICIES[item.policy], feeModel: item.feeModel };
+  return { live: mode === 'live', href: `/stays/book?${p}`, q, policy: CANCEL_POLICIES[item.policy] };
 }
 type Offer = Awaited<ReturnType<typeof bookingOffer>>;
 

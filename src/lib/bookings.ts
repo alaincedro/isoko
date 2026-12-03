@@ -3,7 +3,7 @@ import { and, eq, inArray, lt } from 'drizzle-orm';
 import { db, schema } from './db';
 import { gateway, markPaid } from './payments';
 import { sendSms } from './sms';
-import { CANCEL_POLICIES, DEFAULT_CANCEL_POLICY, MAX_GUESTS, STAY_BOOKING, isCancelPolicy, type CancelPolicy } from './config';
+import { CANCEL_POLICIES, DEFAULT_CANCEL_POLICY, MAX_GUESTS, STAY_BOOKING, inHostLaunchOffer, isCancelPolicy, stayHostFee, type CancelPolicy } from './config';
 import { liveCond } from './listings';
 import { liveProductCond, publicBizCond } from './business';
 import { loadCatalog } from './catalog';
@@ -37,7 +37,7 @@ export const OPEN_BOOKING = ['AWAITING_PAYMENT', 'REQUESTED', 'CONFIRMED', 'DISP
 // ---- the stay being booked
 export type StayItem = {
   kind: StayKind; id: string; ref: string; title: string; hostId: string; hostName: string; place: string; photo: string | null;
-  price: number; unit: string; maxGuests: number | null; minNights: number | null; policy: CancelPolicy; feeModel: 'split' | 'host_only'; href: string;
+  price: number; unit: string; maxGuests: number | null; minNights: number | null; policy: CancelPolicy; pro: boolean; href: string; // pro: a Business Pro store (lower host fee)
 };
 /** A live, night-priced stay with a price, or null. */
 export async function loadStayItem(kind: string, ref: string): Promise<StayItem | null> {
@@ -46,28 +46,28 @@ export async function loadStayItem(kind: string, ref: string): Promise<StayItem 
     const l = await db.query.listings.findFirst({ where: and(eq(schema.listings.ref, ref), liveCond()), with: { photos: { limit: 1 } } });
     if (!l || l.mode !== 'rent' || !isNightlyStay(l.category, l.priceUnit) || !l.price) return null;
     return { kind, id: l.id, ref: l.ref, title: l.title, hostId: l.ownerId, hostName: l.contactName, place: `${l.sector ? l.sector + ', ' : ''}${l.district}`, photo: l.photos[0]?.url ?? null,
-      price: l.price, unit: l.priceUnit, maxGuests: l.maxGuests, minNights: l.minNights, policy: isCancelPolicy(l.cancelPolicy) ? l.cancelPolicy : DEFAULT_CANCEL_POLICY, feeModel: 'split', href: `/listings/${l.ref}` };
+      price: l.price, unit: l.priceUnit, maxGuests: l.maxGuests, minNights: l.minNights, policy: isCancelPolicy(l.cancelPolicy) ? l.cancelPolicy : DEFAULT_CANCEL_POLICY, pro: false, href: `/listings/${l.ref}` };
   }
   if (kind === 'product') {
     const P = schema.products, Bz = schema.businesses;
-    const [r] = await db.select({ p: P, b: { slug: Bz.slug, name: Bz.name, district: Bz.district, ownerId: Bz.ownerId, feeModel: Bz.stayFeeModel } }).from(P).innerJoin(Bz, eq(Bz.id, P.businessId))
+    const [r] = await db.select({ p: P, b: { slug: Bz.slug, name: Bz.name, district: Bz.district, ownerId: Bz.ownerId, plan: Bz.plan } }).from(P).innerJoin(Bz, eq(Bz.id, P.businessId))
       .where(and(eq(P.ref, ref), liveProductCond(), publicBizCond())).limit(1);
     if (!r || !r.b.ownerId || !isNightlyStay(r.p.sector, r.p.priceUnit) || !r.p.price) return null;
     const photos = JSON.parse(r.p.photos || '[]') as string[];
     return { kind, id: r.p.id, ref: r.p.ref, title: r.p.title, hostId: r.b.ownerId, hostName: r.b.name, place: r.b.district, photo: photos[0] ?? null,
       price: r.p.price, unit: r.p.priceUnit, maxGuests: r.p.maxGuests, minNights: r.p.minNights, policy: isCancelPolicy(r.p.cancelPolicy) ? r.p.cancelPolicy : DEFAULT_CANCEL_POLICY,
-      feeModel: r.b.feeModel === 'host_only' ? 'host_only' : 'split', href: `/b/${r.b.slug}/p/${r.p.ref}` };
+      pro: r.b.plan === 'pro', href: `/b/${r.b.slug}/p/${r.p.ref}` };
   }
   return null;
 }
 
 // ---- money
 const pct = (n: number, p: number) => Math.round((n * p) / 100);
-export function quote(item: Pick<StayItem, 'price' | 'feeModel'>, nights: number) {
+/** Guests pay the nights, nothing more; the host's fee comes out of the payout (config: stayHostFee). */
+export function quote(item: Pick<StayItem, 'price' | 'pro'>, nights: number, at: Date = new Date()) {
   const subtotal = item.price * nights;
-  const guestFee = item.feeModel === 'host_only' ? 0 : pct(subtotal, STAY_BOOKING.guestFeePct);
-  const hostFee = pct(subtotal, item.feeModel === 'host_only' ? STAY_BOOKING.hostOnlyFeePct : STAY_BOOKING.hostFeePct);
-  return { nights, nightly: item.price, subtotal, guestFee, hostFee, total: subtotal + guestFee, payout: subtotal - hostFee };
+  const hostFee = stayHostFee(subtotal, { pro: item.pro, free: inHostLaunchOffer(at) });
+  return { nights, nightly: item.price, subtotal, guestFee: 0, hostFee, total: subtotal, payout: subtotal - hostFee };
 }
 
 /** Why these dates can't be booked, or null. */
@@ -101,7 +101,7 @@ export function cancellationQuote(b: Booking, now = new Date()) {
   const kept = b.subtotal - nightsBack;
   const hostGets = kept - Math.round(kept * (b.hostFee / Math.max(1, b.subtotal)));
   const refund = nightsBack + (refundPct === 100 ? b.guestFee : 0);
-  return { canCancel: true, pct: refundPct, refund, hostGets, note: `${p.label} policy: ${refundPct}% of the nights back${refundPct === 100 ? ', plus the service fee' : ''}.` };
+  return { canCancel: true, pct: refundPct, refund, hostGets, note: `${p.label} policy: ${refundPct}% of the nights back${refundPct === 100 && b.guestFee ? ', plus the service fee' : ''}.` };
 }
 
 // ---- state changes
@@ -125,7 +125,7 @@ export async function createBooking(item: StayItem, p: { guestId: string; checki
   let ref = newRef();
   while ((await db.select({ id: B.id }).from(B).where(eq(B.ref, ref)).limit(1)).length) ref = newRef();
   const [b] = await db.insert(B).values({ ref, itemKind: item.kind, itemId: item.id, guestId: p.guestId, hostId: item.hostId, checkin: p.checkin, checkout: p.checkout, guests: p.guests,
-    ...q, feeModel: item.feeModel, policy: item.policy, message: p.message, guestPhone: p.phone, method: p.method }).returning();
+    ...q, feeModel: 'host_only', policy: item.policy, message: p.message, guestPhone: p.phone, method: p.method }).returning();
   // Hold the nights straight away so nobody else can book them while the payment goes through.
   await db.insert(schema.stayBlocks).values({ itemKind: item.kind, itemId: item.id, start: p.checkin, end: p.checkout, kind: 'booked', bookingId: b.id, note: ref });
   await log(b.id, 'AWAITING_PAYMENT', `Guest started a booking: ${q.nights} night${q.nights === 1 ? '' : 's'}, ${rwf(q.total)}`, 'guest');

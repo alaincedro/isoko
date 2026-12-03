@@ -7,7 +7,7 @@ import { requireStaff } from '@/lib/session';
 import { rolesFor } from '@/lib/adminNav';
 import { protectMode } from '@/lib/config';
 import { rwf, timeAgo } from '@/lib/util';
-import { DEAL_STATUS, sweepDeals } from '@/lib/protect';
+import { DEAL_STATUS, dealPaid, sweepDeals } from '@/lib/protect';
 import { staffConfirmBookingTransfer, staffConfirmTransfer, staffRefundBookingAction, staffRefundDeal, staffResolveBooking, staffResolveDeal } from '../actions';
 import { BOOKING_STATUS, sweepBookings } from '@/lib/bookings';
 
@@ -36,7 +36,7 @@ export default async function ProtectAdmin({ searchParams }: { searchParams: Pro
   return (<>
     <PageHead title="IsokoX Protect" sub="Money held for buyers until handover and for guests until after check-in. Resolve problems and confirm transfers." right={<Chip t={protectMode() === 'live' ? 'Live' : protectMode() === 'preview' ? 'Coming soon (preview)' : 'Off'} k={protectMode() === 'live' ? 'success' : 'info'} />} />
     <Tiles>
-      <Tile label="Money held now" value={rwf(held.reduce((a, d) => a + d.amount + d.fee, 0) + bHeld.reduce((a, b) => a + b.total, 0))} note={`${held.length} payments · ${bHeld.length} stays`} icon="shield" />
+      <Tile label="Money held now" value={rwf(held.reduce((a, d) => a + dealPaid(d), 0) + bHeld.reduce((a, b) => a + b.total, 0))} note={`${held.length} payments · ${bHeld.length} stays`} icon="shield" />
       <Tile label="Problems to resolve" value={disputes.length + bDisputes.length} icon="flag" />
       <Tile label="Transfers to check" value={transfers.length + bTransfers.length} note="Pending or failed payouts and refunds" icon="clock" />
       <Tile label="Fees this month" value={rwf(fees + stayFees)} note={`Protect ${rwf(fees)} · stays ${rwf(stayFees)}`} icon="wallet" />
@@ -47,7 +47,7 @@ export default async function ProtectAdmin({ searchParams }: { searchParams: Pro
         <div className="flex flex-col gap-2 text-sm">
           <div><span className="text-mute">Buyer:</span> {who(sel)} · {sel.buyerPhone}</div>
           <div><span className="text-mute">Owner payout:</span> {sel.payoutPhone ?? '–'}</div>
-          <div><span className="text-mute">Held:</span> {rwf(sel.amount)} + fee {rwf(sel.fee)} · handover {sel.handoverDate}</div>
+          <div><span className="text-mute">Held:</span> {rwf(sel.amount)} · fee {rwf(sel.fee)} ({sel.feePayer === 'owner' ? 'from the owner' : 'paid by the buyer'}) · handover {sel.handoverDate}</div>
           <div className="rounded-xl bg-danger-soft text-danger px-4 py-3 mt-2"><b>Buyer says:</b> {sel.disputeReason}</div>
           <p className="text-mute mt-2">Call both sides, then decide. A full refund also returns the fee; any split pays the rest to the owner.</p>
         </div>
@@ -99,9 +99,9 @@ export default async function ProtectAdmin({ searchParams }: { searchParams: Pro
         <td className="td whitespace-nowrap">{rwf(b.total)}</td><td className="td whitespace-nowrap">{rwf(b.payout)}</td><td className="td"><Chip t={st.label} k={st.tone} /></td><td className="td">{timeAgo(b.updatedAt)}</td>
         <td className="td">{['REQUESTED', 'CONFIRMED'].includes(b.status) && <form action={staffRefundBookingAction}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="note" value="Cancelled and refunded by IsokoX staff." /><ConfirmButton message={`Cancel ${b.ref} and refund ${rwf(b.total)} to the guest?`} className={btn}>Refund</ConfirmButton></form>}</td></tr>); })}</Table></Box></div>
 
-    <Box title="All protected payments"><Table min={900} heads={['Payment', 'Listing', 'Buyer', 'Amount + fee', 'Handover', 'Status', 'Updated', '']}>{deals.map((d) => { const st = DEAL_STATUS[d.status]; return (
+    <Box title="All protected payments"><Table min={900} heads={['Payment', 'Listing', 'Buyer', 'Amount · fee', 'Handover', 'Status', 'Updated', '']}>{deals.map((d) => { const st = DEAL_STATUS[d.status]; return (
       <tr key={d.id}><td className="td"><Link href={`/protect/${d.id}`} className="font-semibold underline">{d.ref}</Link></td><td className="td">{d.listing.ref}<div className="text-xs text-mute">{d.listing.title}</div></td><td className="td">{who(d)}</td>
-        <td className="td whitespace-nowrap">{rwf(d.amount)} + {rwf(d.fee)}</td><td className="td">{d.handoverDate}</td><td className="td"><Chip t={st.label} k={st.tone} /></td><td className="td">{timeAgo(d.updatedAt)}</td>
+        <td className="td whitespace-nowrap">{rwf(d.amount)} · fee {rwf(d.fee)}{d.feePayer === 'owner' ? '' : ' (buyer)'}</td><td className="td">{d.handoverDate}</td><td className="td"><Chip t={st.label} k={st.tone} /></td><td className="td">{timeAgo(d.updatedAt)}</td>
         <td className="td">{['HELD', 'ACCEPTED'].includes(d.status) && <form action={staffRefundDeal}><input type="hidden" name="id" value={d.id} /><input type="hidden" name="note" value="Refunded by IsokoX staff." /><ConfirmButton message={`Refund ${rwf(d.amount + d.fee)} to the buyer and cancel ${d.ref}?`} className={btn}>Refund</ConfirmButton></form>}</td></tr>); })}</Table></Box>
   </>);
 }

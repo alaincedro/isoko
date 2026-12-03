@@ -129,7 +129,8 @@ export const deals = sqliteTable('protect_deals', {
   id: pk(), ref: text('ref').notNull().unique(), listingId: text('listing_id').notNull().references(() => listings.id),
   buyerId: text('buyer_id').notNull().references(() => users.id), ownerId: text('owner_id').notNull().references(() => users.id),
   amount: integer('amount').notNull(), // paid to the owner on release
-  fee: integer('fee').notNull(), // IsokoX's service fee, paid by the buyer on top
+  fee: integer('fee').notNull(), // IsokoX's fee: from the owner's payout (feePayer 'owner', since 3 Dec 2026) or on top of the buyer's payment ('buyer', older deals)
+  feePayer: text('fee_payer').notNull().default('buyer'), // owner | buyer
   currency: text('currency').notNull().default('RWF'), purpose: text('purpose').notNull(), // rent | sale_deposit | auction (winning bid) | auction_deposit (deposit on a winning bid above PROTECT.maxAmount)
   handoverDate: text('handover_date').notNull(), message: text('message').notNull().default(''),
   buyerPhone: text('buyer_phone').notNull(), method: text('method').notNull(), payoutPhone: text('payout_phone'), payoutMethod: text('payout_method'),
@@ -223,7 +224,7 @@ export const bookings = sqliteTable('bookings', {
   checkin: text('checkin').notNull(), checkout: text('checkout').notNull(), nights: integer('nights').notNull(), guests: integer('guests').notNull(),
   nightly: integer('nightly').notNull(), subtotal: integer('subtotal').notNull(), // nightly x nights
   guestFee: integer('guest_fee').notNull(), hostFee: integer('host_fee').notNull(), feeModel: text('fee_model').notNull(), // split | host_only
-  total: integer('total').notNull(), // what the guest pays = subtotal + guestFee
+  total: integer('total').notNull(), // what the guest pays = subtotal + guestFee (guestFee is 0 since 3 Dec 2026: hosts pay the only fee)
   payout: integer('payout').notNull(), // what the host gets if the stay goes ahead = subtotal - hostFee
   policy: text('policy').notNull(), currency: text('currency').notNull().default('RWF'), message: text('message').notNull().default(''),
   guestPhone: text('guest_phone').notNull(), method: text('method').notNull(), payoutPhone: text('payout_phone'), payoutMethod: text('payout_method'),

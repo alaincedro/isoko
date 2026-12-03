@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { AUCTION, FOOD, PROTECT, auctionFee, foodFee, protectFee, stayFees } from '@/lib/config';
+import { FOOD, PRO_DISCOUNT_PCT, PROTECT, auctionFee, foodFee, protectFee, stayFees } from '@/lib/config';
 
 const num = (v: string) => Number(v.replace(/\D/g, '')) || 0;
 const rwf = (n: number) => 'RWF ' + Math.round(n).toLocaleString('en-US');
@@ -12,14 +12,13 @@ export function FeeCalculator() {
   const [kind, setKind] = useState<Kind>('auction');
   const [v, setV] = useState('500,000');
   const [pro, setPro] = useState(false);
-  const [hostOnly, setHostOnly] = useState(false);
   const n = num(v);
   const rows: [string, string, boolean?][] = (() => {
     if (!n) return [];
     if (kind === 'auction') { const fee = auctionFee(n, { pro }); return [['Buyer pays', rwf(n)], ['IsokoX fee (seller)', rwf(fee)], ['Seller receives', rwf(n - fee), true], ['Fee as a share', `${((fee / n) * 100).toFixed(1)}%`]]; }
-    if (kind === 'stay') { const f = stayFees(n, hostOnly); return [['Guest pays', rwf(f.guestPays)], ['Guest service fee', rwf(f.guestFee)], ['Host fee', rwf(f.hostFee)], ['Host receives', rwf(f.hostGets), true]]; }
-    if (kind === 'food') { const fee = foodFee(n); return [['Customer pays', rwf(n) + ' + delivery'], ['IsokoX fee (restaurant)', rwf(fee)], ['Restaurant receives', rwf(n - fee) + ' + delivery', true]]; }
-    const fee = protectFee(n); return [['Buyer pays', rwf(n + fee)], ['IsokoX Protect fee (buyer)', rwf(fee)], ['Owner receives at handover', rwf(n), true]];
+    if (kind === 'stay') { const f = stayFees(n, { pro }); return [['Guest pays', rwf(f.guestPays)], ['IsokoX fee (host)', rwf(f.hostFee)], ['Host receives', rwf(f.hostGets), true]]; }
+    if (kind === 'food') { const fee = foodFee(n, pro); return [['Customer pays', rwf(n) + ' + delivery'], ['IsokoX fee (restaurant)', rwf(fee)], ['Restaurant receives', rwf(n - fee) + ' + delivery', true]]; }
+    const fee = protectFee(n); return [['Buyer pays', rwf(n)], ['IsokoX Protect fee (owner)', rwf(fee)], ['Owner receives at handover', rwf(n - fee), true]];
   })();
   const tab = TABS.find((t) => t[0] === kind)!;
   return (
@@ -30,8 +29,7 @@ export function FeeCalculator() {
         <div className="flex flex-col gap-3">
           <label className="lbl !mb-0" htmlFor="fc-amt">{tab[2]} (RWF)</label>
           <input id="fc-amt" inputMode="numeric" value={v} onChange={(e) => setV(num(e.target.value) ? num(e.target.value).toLocaleString('en-US') : '')} className="field text-lg font-semibold" />
-          {kind === 'auction' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pro} onChange={(e) => setPro(e.target.checked)} className="w-5 h-5 accent-ink" />Business Pro store ({AUCTION.proDiscountPct}% off)</label>}
-          {kind === 'stay' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={hostOnly} onChange={(e) => setHostOnly(e.target.checked)} className="w-5 h-5 accent-ink" />Hotel chose host-only fees (guests pay no fee)</label>}
+          {kind !== 'protect' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pro} onChange={(e) => setPro(e.target.checked)} className="w-5 h-5 accent-ink" />Business Pro store ({PRO_DISCOUNT_PCT}% off)</label>}
           {kind === 'protect' && n > PROTECT.maxAmount && <p className="text-sm text-danger">Above {rwf(PROTECT.maxAmount)}, IsokoX Protect holds a deposit; the balance is paid at handover.</p>}
           {kind === 'food' && <p className="text-sm text-mute">Only for restaurants that switched on Pay now. WhatsApp orders are free.</p>}
         </div>
