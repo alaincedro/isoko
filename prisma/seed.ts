@@ -7,6 +7,7 @@ import { insertDefaultCatalog, LEGACY_SECTOR } from '../src/lib/catalog';
 import { seedStayReviews } from './seed-reviews';
 import { seedAuctions } from './seed-auctions';
 import { seedFood } from './seed-food';
+import { seedMarket } from './seed-market';
 const DEV_PASSWORD = 'isoko-dev-2026';
 const db = drizzle(createClient({ url: process.env.DATABASE_URL || 'file:./dev.db', authToken: process.env.DATABASE_AUTH_TOKEN }), { schema: s });
 const day = 86400000;
@@ -113,6 +114,7 @@ async function main() {
   await seedStayReviews(db);
   await seedAuctions(db);
   await seedFood(db);
+  await seedMarket(db); // market-scale demo: about six times the launch data
   // One application waiting in the staff verification queue.
   const applicant = await mk('nshuti', '+250788000030', 'Nshuti Gasana');
   await db.insert(s.businesses).values({ ownerId: applicant.id, slug: 'nyamirambo-hardware', name: 'Nyamirambo Hardware', legalName: 'Nyamirambo Hardware Ltd', businessType: 'company', tin: '108765432', applicantRole: 'Owner', sector: 'construction', district: 'Nyarugenge', address: 'Nyamirambo, KN 2 Ave', phone: '+250788000030', about: 'Tools, paint and plumbing supplies.', status: 'PENDING' });

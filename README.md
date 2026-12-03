@@ -5,7 +5,7 @@ Buy, sell, rent and stay marketplace for Rwanda, behind two doors: **Market** (`
 ## Run it
 ```
 npm install
-npm run setup     # creates dev.db and seeds demo data
+npm run setup     # creates dev.db and seeds demo data (market scale: ~150 live listings, 55 stores, 25 live auctions)
 npm run dev       # http://localhost:3000
 ```
 Production check: `npm run build && npm start`.
@@ -21,6 +21,8 @@ Every seeded account uses the dev password `isoko-dev-2026`. Five wrong password
 | Restaurant (menu and WhatsApp orders) | `ubuto` |
 | Hotel | `lakeview` |
 | Agent | `jeanclaude` |
+| More demo stores, hotels and restaurants | the store name in lower case without spaces, e.g. `kigalihillshotel`, `smartphonesrwanda`, `inzozigrill` |
+| More private sellers and guests | `jeanpaul`, `solange`, `emmanuel`, `vestine`, `olivier`… (30 in `prisma/seed-market.ts`) |
 
 ## Try these flows
 1. Log in as `aline`, tap **Sell or host** and answer "What are you listing?"; log in as `verifier`, open **Verification**, tick the checklist and approve. It appears in search.
