@@ -190,7 +190,7 @@ export async function Shell({ children, active, space, query, staffView }: { chi
   }
   const unread = user ? await unreadCount(user.id) : 0;
   // Skip link (WCAG 2.4.1): keyboard and screen-reader users jump past the header to the page.
-  return (<><a href="#content" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:bg-ink focus:text-white focus:rounded-full focus:px-5 focus:py-3 focus:font-semibold">Skip to content</a>
+  return (<>
     <Header active={active} space={space} query={query} /><div id="content" tabIndex={-1} className="outline-none">{children}</div><Footer />
     <Suspense><BottomNav signedIn={!!user} unread={unread} sellLabel={space === 'stays' ? 'Host' : 'Sell'} /></Suspense></>);
 }
