@@ -22,12 +22,12 @@ export function Countdown({ from, until, className = '', variant = 'pill', now: 
   if (variant === 'text') {
     const left = u ? u - n : 0;
     const ended = !u || left <= 0;
-    const tone = ended ? 'text-mute' : left < 864e5 ? 'text-[#C13515]' : '';
+    const tone = ended ? 'text-mute' : left < 864e5 ? 'text-danger' : '';
     return <span suppressHydrationWarning className={`whitespace-nowrap ${tone} ${className}`}>{ended ? endedText ?? 'Ended' : `${span(left, left < 3.6e6)} left`}</span>;
   }
-  let text = 'No time limit', tone = 'bg-wash text-ink';
-  if (f && n < f) { text = `Starts in ${span(f - n)}`; tone = 'bg-[#E4EEFB] text-[#1D4ED8]'; }
-  else if (u && n >= u) { text = endedText ?? 'Ended, offline'; tone = 'bg-[#EFEFEF] text-mute'; }
-  else if (u) { text = `${span(u - n)} left`; tone = u - n < 864e5 ? 'bg-[#FFF1D6] text-[#5C3A00]' : 'bg-[#E3F4EA] text-[#0B5D33]'; }
+  let text = 'No time limit', tone = 'bg-surface-muted text-ink';
+  if (f && n < f) { text = `Starts in ${span(f - n)}`; tone = 'bg-info-soft text-info'; }
+  else if (u && n >= u) { text = endedText ?? 'Ended, offline'; tone = 'bg-surface-sunken text-mute'; }
+  else if (u) { text = `${span(u - n)} left`; tone = u - n < 864e5 ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success'; }
   return <span suppressHydrationWarning className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap ${tone} ${className}`}><Icon name="clock" size={12} sw={2.4} />{now === null && u && serverNow == null ? 'Online timer' : text}</span>;
 }

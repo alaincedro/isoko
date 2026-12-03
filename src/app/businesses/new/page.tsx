@@ -30,13 +30,13 @@ export default async function NewBusiness({ searchParams }: { searchParams: Prom
   return (
     <Shell active="Businesses"><main className="max-w-[760px] mx-auto px-5 pt-10 pb-16">
       <Link href="/businesses" className="inline-flex items-center gap-1.5 text-sm font-medium min-h-[44px] no-underline"><Icon name="chevL" size={14} sw={2.4} />Businesses</Link>
-      <h1 className="text-[32px] md:text-[36px] font-bold tracking-tight mt-2">{resubmit ? 'Update your application' : 'Open a business account'}</h1>
-      <p className="text-[17px] text-[#484848] mt-2 leading-relaxed max-w-[600px]">Only registered businesses get a business page. We check your registration before your page and products go public, so buyers know they are dealing with a real company.</p>
+      <h1 className="text-title md:text-[36px] font-bold tracking-tight mt-2">{resubmit ? 'Update your application' : 'Open a business account'}</h1>
+      <p className="text-subhead text-ink-soft mt-2 leading-relaxed max-w-[600px]">Only registered businesses get a business page. We check your registration before your page and products go public, so buyers know they are dealing with a real company.</p>
       <ol className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-7">{STEPS.map(([t, d], i) => (
-        <li key={t} className="card p-4 flex gap-3"><span className="w-7 h-7 shrink-0 rounded-full bg-ink text-white grid place-items-center text-sm font-semibold">{i + 1}</span><div><div className="font-semibold text-[15px]">{t}</div><div className="text-sm text-mute leading-snug mt-0.5">{d}</div></div></li>))}</ol>
-      {b?.reviewNote && b.status === 'NEEDS_INFO' && <div role="status" className="mt-6 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm"><b>Our team asked:</b> {b.reviewNote}</div>}
-      {b?.status === 'REJECTED' && <div role="status" className="mt-6 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm"><b>Your last application was not approved.</b> {b.reviewNote}</div>}
-      {sp.error && ERR[sp.error] && <div role="alert" className="mt-6 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">{ERR[sp.error]}</div>}
+        <li key={t} className="card p-4 flex gap-3"><span className="w-7 h-7 shrink-0 rounded-full bg-ink text-white grid place-items-center text-sm font-semibold">{i + 1}</span><div><div className="font-semibold text-body">{t}</div><div className="text-sm text-mute leading-snug mt-0.5">{d}</div></div></li>))}</ol>
+      {b?.reviewNote && b.status === 'NEEDS_INFO' && <div role="status" className="mt-6 note note-warning"><b>Our team asked:</b> {b.reviewNote}</div>}
+      {b?.status === 'REJECTED' && <div role="status" className="mt-6 note note-danger"><b>Your last application was not approved.</b> {b.reviewNote}</div>}
+      {sp.error && ERR[sp.error] && <div role="alert" className="mt-6 note note-danger">{ERR[sp.error]}</div>}
 
       <form action={applyBusiness} className="mt-8 flex flex-col gap-8">
         <section className="card p-6 md:p-8 flex flex-col gap-5">
@@ -61,7 +61,7 @@ export default async function NewBusiness({ searchParams }: { searchParams: Prom
             { label: 'Trading licence or VAT certificate', hint: 'Speeds up the review' },
           ]} />
           <div className="grid sm:grid-cols-2 gap-4"><div><label className="lbl" htmlFor="r">Your role</label><select id="r" name="applicantRole" defaultValue={b?.applicantRole || 'Owner'} className="field">{['Owner', 'Director', 'Manager', 'Employee with authority'].map((r) => <option key={r}>{r}</option>)}</select></div></div>
-          <label className="flex gap-3 items-start text-[15px] leading-relaxed cursor-pointer"><input type="checkbox" name="authorised" required className="mt-1 w-5 h-5 accent-[#222]" />I am {u.name || `@${u.username}`}, and I am allowed to represent this business on IsokoX. Our team may call the business phone to confirm. I accept the <a href="/legal/sellers" target="_blank" className="underline">Seller and Business Terms</a>.</label>
+          <label className="flex gap-3 items-start text-body leading-relaxed cursor-pointer"><input type="checkbox" name="authorised" required className="mt-1 w-5 h-5 accent-ink" />I am {u.name || `@${u.username}`}, and I am allowed to represent this business on IsokoX. Our team may call the business phone to confirm. I accept the <a href="/legal/sellers" target="_blank" className="underline">Seller and Business Terms</a>.</label>
         </section>
         <button className="btn btn-primary self-start !px-8">{resubmit ? 'Resubmit for review' : 'Submit for review'}</button>
       </form></main></Shell>

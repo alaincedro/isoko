@@ -10,7 +10,7 @@ import { BUSINESS_TOOLS, SPACES } from '@/lib/config';
 import { addCategory, addSubcategory, deleteCategory, moveCategory, renameSubcategory, toggleCategory, updateCategory } from '../actions';
 
 export const dynamic = 'force-dynamic';
-const btn = 'border border-line rounded-[10px] px-3 py-1.5 text-[13px] font-semibold min-h-[34px] bg-white hover:bg-wash';
+const btn = 'border border-line rounded-lg px-3 py-1.5 text-small font-semibold min-h-[34px] bg-surface hover:bg-surface-muted';
 const ICONS = ['home', 'bed', 'land', 'car', 'tech', 'sofa', 'building', 'shop', 'grid', 'heart', 'user', 'users', 'wallet', 'zap', 'camera', 'phone', 'chat', 'shield', 'list', 'flag', 'mail', 'eye', 'clock', 'pin'];
 const ERR: Record<string, string> = {
   name: 'Give it a name of at least 2 characters.', dupe: 'That sub-category already exists here.', missing: 'That category no longer exists.',
@@ -32,7 +32,7 @@ function SpacePick({ c }: { c?: Cat }) {
 function Rules({ c }: { c?: Cat }) {
   const lock = !!c?.builtIn;
   const box = (name: string, label: string, on: boolean, hint: string) => (
-    <label className={'flex items-start gap-2.5 text-sm ' + (lock ? 'opacity-60' : 'cursor-pointer')}><input type="checkbox" name={name} defaultChecked={on} disabled={lock} className="mt-0.5 w-[18px] h-[18px] accent-[#222]" /><span><span className="font-medium">{label}</span><span className="block text-xs text-mute">{hint}</span></span></label>);
+    <label className={'flex items-start gap-2.5 text-sm ' + (lock ? 'opacity-60' : 'cursor-pointer')}><input type="checkbox" name={name} defaultChecked={on} disabled={lock} className="mt-0.5 w-[18px] h-[18px] accent-ink" /><span><span className="font-medium">{label}</span><span className="block text-xs text-mute">{hint}</span></span></label>);
   return (
     <div className="grid sm:grid-cols-2 gap-3">
       {box('allowListings', 'Private ads allowed', c?.allowListings ?? false, 'People can list here from "Sell or Rent on IsokoX". Businesses can always list products.')}
@@ -49,7 +49,7 @@ function Tools({ c }: { c?: Cat }) {
     <fieldset><legend className="lbl">Business tools</legend>
       <p className="text-xs text-mute -mt-1 mb-2.5">What businesses in this category can do, besides fixed prices per item. Auctions also lets private ads here be sold by auction. Products already listed keep their prices and units.</p>
       <div className="grid sm:grid-cols-2 gap-3">{BUSINESS_TOOLS.map((t) => (
-        <label key={t.key} className="flex items-start gap-2.5 text-sm cursor-pointer"><input type="checkbox" name={'tool_' + t.key} defaultChecked={c ? c.tools.includes(t.key) : t.key === 'auctions'} className="mt-0.5 w-[18px] h-[18px] accent-[#222]" />
+        <label key={t.key} className="flex items-start gap-2.5 text-sm cursor-pointer"><input type="checkbox" name={'tool_' + t.key} defaultChecked={c ? c.tools.includes(t.key) : t.key === 'auctions'} className="mt-0.5 w-[18px] h-[18px] accent-ink" />
           <span><span className="font-medium flex items-center gap-1.5"><Icon name={t.icon} size={15} />{t.label}</span><span className="block text-xs text-mute">{t.hint}</span></span></label>))}</div>
     </fieldset>);
 }
@@ -73,7 +73,7 @@ export default async function Categories({ searchParams }: { searchParams: Promi
 
   return (<>
     <PageHead title="Categories" sub="The site's category tree. Changes show at once in the mega menu, category bar, home page, search, posting and business forms." />
-    {err && <div role="alert" className="mb-5 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">{err}</div>}
+    {err && <div role="alert" className="mb-5 note note-danger">{err}</div>}
 
     <div className="mb-6"><Box title="Add a category"><form action={addCategory} className="p-6 flex flex-col gap-4">
       <div className="grid sm:grid-cols-[1fr_180px] gap-3">
@@ -90,17 +90,17 @@ export default async function Categories({ searchParams }: { searchParams: Promi
 
     <div className="flex flex-col gap-4">{cats.map((c, i) => (
       <Box key={c.id} title={undefined}>
-        <div className={'p-5 flex flex-col gap-4 ' + (c.active ? '' : 'bg-wash')}>
+        <div className={'p-5 flex flex-col gap-4 ' + (c.active ? '' : 'bg-surface-muted')}>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="w-10 h-10 rounded-xl bg-wash border border-line grid place-items-center shrink-0"><Icon name={c.icon} size={20} /></span>
-            <div className="min-w-0 flex-1"><div className="font-semibold text-[17px] flex items-center gap-2 flex-wrap">{c.name}
-              <Chip t={SPACES.find((s) => s.key === c.space)?.label ?? c.space} k="blue" />{!c.active && <Chip t="Hidden" k="off" />}{c.builtIn && <Chip t="Built-in" k="blue" />}{c.allowListings && <Chip t="Private ads" k="live" />}{c.needsVisit && <Chip t="Visit" k="pending" />}</div>
+            <span className="w-10 h-10 rounded-xl bg-surface-muted border border-line grid place-items-center shrink-0"><Icon name={c.icon} size={20} /></span>
+            <div className="min-w-0 flex-1"><div className="font-semibold text-subhead flex items-center gap-2 flex-wrap">{c.name}
+              <Chip t={SPACES.find((s) => s.key === c.space)?.label ?? c.space} k="info" />{!c.active && <Chip t="Hidden" k="neutral" />}{c.builtIn && <Chip t="Built-in" k="info" />}{c.allowListings && <Chip t="Private ads" k="success" />}{c.needsVisit && <Chip t="Visit" k="warning" />}</div>
               <div className="text-xs text-mute mt-0.5">Business tools: {c.tools.length ? BUSINESS_TOOLS.filter((t) => c.tools.includes(t.key)).map((t) => t.label).join(', ') : 'fixed prices only'}</div>
               <div className="text-xs text-mute">/{c.slug} · {topCount(c.slug)} items · {c.subs.length} sub-categories{c.blurb ? ` · ${c.blurb}` : ''}</div></div>
             <div className="flex gap-2 items-center flex-wrap">
               <Move id={c.id} first={i === 0} last={i === cats.length - 1} />
               <form action={toggleCategory}><input type="hidden" name="id" value={c.id} /><button className={btn}>{c.active ? 'Hide' : 'Show'}</button></form>
-              {!c.builtIn && <form action={deleteCategory}><input type="hidden" name="id" value={c.id} /><ConfirmButton message={`Delete ${c.name} and its sub-categories? Only possible when nothing is listed in it.`} className={btn + ' !text-[#8C1D18]'}>Delete</ConfirmButton></form>}
+              {!c.builtIn && <form action={deleteCategory}><input type="hidden" name="id" value={c.id} /><ConfirmButton message={`Delete ${c.name} and its sub-categories? Only possible when nothing is listed in it.`} className={btn + ' !text-danger'}>Delete</ConfirmButton></form>}
             </div>
           </div>
           <details><summary className="text-sm font-semibold underline cursor-pointer list-none w-fit">Edit name, icon, tab, rules and business tools</summary>
@@ -122,7 +122,7 @@ export default async function Categories({ searchParams }: { searchParams: Promi
                 <span className="text-xs text-mute w-16 text-right">{subCount(c.slug, s.name)} items</span>
                 <Move id={s.id} first={j === 0} last={j === c.subs.length - 1} />
                 <form action={toggleCategory}><input type="hidden" name="id" value={s.id} /><button className={btn}>{s.active ? 'Hide' : 'Show'}</button></form>
-                <form action={deleteCategory}><input type="hidden" name="id" value={s.id} /><ConfirmButton message={`Delete ${s.name}?`} className={btn + ' !text-[#8C1D18]'}>Delete</ConfirmButton></form>
+                <form action={deleteCategory}><input type="hidden" name="id" value={s.id} /><ConfirmButton message={`Delete ${s.name}?`} className={btn + ' !text-danger'}>Delete</ConfirmButton></form>
               </li>))}</ul>
             <form action={addSubcategory} className="flex gap-2 mt-3"><input type="hidden" name="parentId" value={c.id} />
               <input name="name" required minLength={2} maxLength={40} placeholder={`New sub-category in ${c.name}`} aria-label={`New sub-category in ${c.name}`} className="field !min-h-[40px] !py-1.5 !text-sm flex-1" /><button className={btn + ' !min-h-[40px]'}>Add</button></form>

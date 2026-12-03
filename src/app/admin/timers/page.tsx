@@ -16,7 +16,7 @@ const ERR: Record<string, string> = {
   missing: 'No listing or product has that reference.', package: 'Choose the package that was paid for.', until: 'A custom period needs an end date and time.',
   order: 'The end must be after the start.', past: 'The end is already in the past.',
 };
-const STATE: Record<string, [string, string]> = { none: ['No timer', 'off'], scheduled: ['Scheduled', 'blue'], online: ['Online', 'live'], ended: ['Ended, offline', 'off'] };
+const STATE: Record<string, [string, string]> = { none: ['No timer', 'neutral'], scheduled: ['Scheduled', 'info'], online: ['Online', 'success'], ended: ['Ended, offline', 'neutral'] };
 /** Date → "YYYY-MM-DDTHH:mm" in Kigali time, for datetime-local inputs. */
 const local = (d: Date) => new Date(d.getTime() + 2 * 3.6e6).toISOString().slice(0, 16);
 const show = (d: Date | null) => (d ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kigali' }) : '–');
@@ -45,11 +45,11 @@ export default async function Timers({ searchParams }: { searchParams: Promise<{
   ]);
   const all = [...ls.map((x) => ({ ...x, kind: 'Listing' })), ...ps.map((x) => ({ ...x, kind: 'Product' }))].sort((a, b) => (a.until?.getTime() ?? 0) - (b.until?.getTime() ?? 0));
   const now = new Date();
-  const btn = 'border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px] bg-white';
+  const btn = 'border border-line rounded-lg px-3 py-2 text-small font-semibold min-h-[36px] bg-surface';
 
   return (<>
     <PageHead title="Online timers" sub="How long a paid package keeps a listing or product online. Only admins can set or change a timer; owners see the countdown. When it ends, the item goes offline by itself." />
-    {sp.error && ERR[sp.error] && <div role="alert" className="mb-5 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">{ERR[sp.error]}</div>}
+    {sp.error && ERR[sp.error] && <div role="alert" className="mb-5 note note-danger">{ERR[sp.error]}</div>}
 
     <div className="mb-6"><Box title="Find a listing or product">
       <form className="p-5 flex flex-wrap gap-3 items-end">
@@ -58,12 +58,12 @@ export default async function Timers({ searchParams }: { searchParams: Promise<{
       </form>
     </Box></div>
 
-    {ref && !item && <div className="mb-6 rounded-xl bg-wash px-4 py-3 text-sm">Nothing found with reference {ref}.</div>}
+    {ref && !item && <div className="mb-6 rounded-xl bg-surface-muted px-4 py-3 text-sm">Nothing found with reference {ref}.</div>}
     {item && (() => { const st = windowState(item.w, now); return (
       <div className="mb-6"><Box title={`${item.kind} ${item.ref}`} right={<Link href={item.href} className="text-sm font-semibold underline">View page</Link>}>
         <div className="p-6 grid lg:grid-cols-[1fr_1.1fr] gap-8">
           <div className="flex flex-col gap-3 text-sm">
-            <div className="text-[17px] font-semibold">{item.title}</div>
+            <div className="text-subhead font-semibold">{item.title}</div>
             <div className="text-mute">{item.owner} · status {item.status.toLowerCase().replace('_', ' ')}</div>
             <div className="flex flex-wrap items-center gap-2"><Chip t={STATE[st][0]} k={STATE[st][1]} />{st !== 'none' && <Countdown from={item.w.onlineFrom?.toISOString()} until={item.w.onlineUntil?.toISOString()} />}</div>
             {st !== 'none' && <div className="rounded-xl border border-line divide-y divide-line">

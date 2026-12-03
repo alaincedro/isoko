@@ -13,7 +13,7 @@ import { parseJson, rwf, timeAgo } from '@/lib/util';
 import { approveBusiness, askBusinessInfo, moderateProduct, rejectBusiness, setBusinessSuspended } from '../actions';
 
 export const dynamic = 'force-dynamic';
-const btn = 'border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px] bg-white';
+const btn = 'border border-line rounded-lg px-3 py-2 text-small font-semibold min-h-[36px] bg-surface';
 
 export default async function AdminBusinesses({ searchParams }: { searchParams: Promise<{ id?: string; q?: string; error?: string }> }) {
   await loadCatalog();
@@ -40,18 +40,18 @@ export default async function AdminBusinesses({ searchParams }: { searchParams: 
         <div className="p-6 grid lg:grid-cols-2 gap-8">
           <dl className="grid grid-cols-[150px_1fr] gap-x-4 gap-y-2.5 text-sm content-start">
             {([['Trading name', sel.name], ['Registered name', sel.legalName || '–'], ['Type', BUSINESS_TYPES.find((t) => t.key === sel.businessType)?.label ?? sel.businessType], ['TIN / code', sel.tin || '–'], ['Main category', catLabel(sel.sector)], ['Location', `${sel.address ? sel.address + ', ' : ''}${sel.district}`], ['Business phone', sel.phone], ['Applicant', `${sel.owner?.name || '–'} (@${sel.owner?.username ?? '–'}), ${sel.applicantRole || 'role not given'}`], ['Submitted', timeAgo(sel.updatedAt)], ['About', sel.about || '–']] as [string, string][]).map(([k, v]) => <Fragment key={k}><dt className="text-mute">{k}</dt><dd className="font-medium break-words">{v}</dd></Fragment>)}
-            <dt className="text-mute">Documents</dt><dd className="flex flex-col gap-1.5">{bizDocs(sel).length === 0 ? <span className="text-[#8C1D18] font-medium">None uploaded</span> : bizDocs(sel).map((d) => <a key={d.name} href={`/api/business-doc/${d.name}`} target="_blank" rel="noreferrer" className="font-semibold underline">{d.label} ({d.name.endsWith('.pdf') ? 'PDF' : 'photo'})</a>)}</dd>
+            <dt className="text-mute">Documents</dt><dd className="flex flex-col gap-1.5">{bizDocs(sel).length === 0 ? <span className="text-danger font-medium">None uploaded</span> : bizDocs(sel).map((d) => <a key={d.name} href={`/api/business-doc/${d.name}`} target="_blank" rel="noreferrer" className="font-semibold underline">{d.label} ({d.name.endsWith('.pdf') ? 'PDF' : 'photo'})</a>)}</dd>
           </dl>
           <form action={askBusinessInfo} className="flex flex-col gap-4"><input type="hidden" name="id" value={sel.id} />
-            {sp.error === 'checks' && <div role="alert" className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Tick every check before approving.</div>}
-            {sp.error === 'note' && <div role="alert" className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Write a note so the applicant knows what to fix.</div>}
+            {sp.error === 'checks' && <div role="alert" className="note note-danger">Tick every check before approving.</div>}
+            {sp.error === 'note' && <div role="alert" className="note note-danger">Write a note so the applicant knows what to fix.</div>}
             <fieldset className="flex flex-col gap-2.5"><legend className="text-sm font-semibold mb-2">Checklist</legend>
-              {BUSINESS_CHECKS.map((c) => <label key={c.key} className="flex gap-3 items-start text-sm cursor-pointer"><input type="checkbox" name={c.key} defaultChecked={checks[c.key]} className="mt-0.5 w-[18px] h-[18px] accent-[#222]" />{c.label}</label>)}</fieldset>
+              {BUSINESS_CHECKS.map((c) => <label key={c.key} className="flex gap-3 items-start text-sm cursor-pointer"><input type="checkbox" name={c.key} defaultChecked={checks[c.key]} className="mt-0.5 w-[18px] h-[18px] accent-ink" />{c.label}</label>)}</fieldset>
             <div><label className="lbl" htmlFor="note">Note to the applicant</label><textarea id="note" name="note" rows={3} defaultValue={sel.reviewNote ?? ''} placeholder="Required when asking for information or rejecting" className="field !text-sm" /></div>
             <div className="flex flex-wrap gap-2">
               <button formAction={approveBusiness} className={btn + ' !bg-ink !text-white !border-ink'}>Approve and publish</button>
               <button formAction={askBusinessInfo} className={btn}>Ask for information</button>
-              <button formAction={rejectBusiness} className={btn + ' !text-[#8C1D18]'}>Reject</button>
+              <button formAction={rejectBusiness} className={btn + ' !text-danger'}>Reject</button>
             </div></form>
         </div></Box></div>
     ) : <div className="mb-6 card p-8 text-center text-mute">No applications waiting. New ones appear here.</div>}
@@ -66,7 +66,7 @@ export default async function AdminBusinesses({ searchParams }: { searchParams: 
     <Box title="Products" right={<form className="flex gap-2"><input name="q" defaultValue={sp.q} placeholder="Title or ref" aria-label="Search products" className="field !min-h-[40px] !py-1.5 !text-sm !w-[200px]" /><button className={btn}>Search</button></form>}>
       <Table min={820} heads={['Product', 'Business', 'Category', 'Price', 'Status', 'Action']}>{products.map((p) => (
         <tr key={p.id}><td className="td"><Link href={`/b/${p.business.slug}/p/${p.ref}`} className="font-semibold no-underline hover:underline">{p.title}</Link><div className="text-xs text-mute">{p.ref}</div></td><td className="td">{p.business.name}</td><td className="td">{p.category}</td><td className="td">{rwf(p.price)}</td>
-          <td className="td"><Chip t={p.status === 'LIVE' ? 'Live' : p.status === 'HIDDEN' ? 'Hidden by business' : 'Removed'} k={p.status === 'LIVE' ? 'live' : p.status === 'REMOVED' ? 'info' : 'off'} /></td>
-          <td className="td"><form action={moderateProduct} className="flex gap-2"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="back" value={back} />{p.status === 'REMOVED' ? <button className={btn}>Restore</button> : <><select name="reason" aria-label="Reason" className="field !min-h-[36px] !py-1 !text-[13px] !w-[170px]"><option>Misleading or wrong details</option><option>Prohibited item</option><option>Duplicate product</option><option>Wrong category</option></select><ConfirmButton message={`Remove ${p.title}?`} className={btn}>Remove</ConfirmButton></>}</form></td></tr>))}</Table></Box>
+          <td className="td"><Chip t={p.status === 'LIVE' ? 'Live' : p.status === 'HIDDEN' ? 'Hidden by business' : 'Removed'} k={p.status === 'LIVE' ? 'success' : p.status === 'REMOVED' ? 'danger' : 'neutral'} /></td>
+          <td className="td"><form action={moderateProduct} className="flex gap-2"><input type="hidden" name="id" value={p.id} /><input type="hidden" name="back" value={back} />{p.status === 'REMOVED' ? <button className={btn}>Restore</button> : <><select name="reason" aria-label="Reason" className="field !min-h-[36px] !py-1 !text-small !w-[170px]"><option>Misleading or wrong details</option><option>Prohibited item</option><option>Duplicate product</option><option>Wrong category</option></select><ConfirmButton message={`Remove ${p.title}?`} className={btn}>Remove</ConfirmButton></>}</form></td></tr>))}</Table></Box>
   </>);
 }

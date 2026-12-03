@@ -69,7 +69,7 @@ export function StayCalendar({ today, horizon, unavailable, booked = [], mode, c
 
   const Month = ({ m, className = '' }: { m: string; className?: string }) => (
     <div className={className}>
-      <div className="text-center font-semibold text-[15px] mb-3">{fmt(m, { month: 'long', year: 'numeric' })}</div>
+      <div className="text-center font-semibold text-body mb-3">{fmt(m, { month: 'long', year: 'numeric' })}</div>
       <div className="grid grid-cols-7 text-center text-xs text-mute font-semibold mb-1">{WEEK.map((w) => <div key={w} className="py-1">{w}</div>)}</div>
       <div className="grid grid-cols-7 gap-y-0.5">
         {cells(m).map((d, i) => {
@@ -78,13 +78,13 @@ export function StayCalendar({ today, horizon, unavailable, booked = [], mode, c
           const end = d === a || d === (mode === 'guest' ? b : hi);
           const mid = inRange(d);
           return (
-            <div key={d} className={'relative h-11 ' + (mid ? 'bg-wash' : '') + (end && lo !== hi && d === lo ? ' bg-gradient-to-r from-transparent from-50% to-wash to-50%' : '') + (end && lo !== hi && d === hi ? ' bg-gradient-to-l from-transparent from-50% to-wash to-50%' : '')}>
+            <div key={d} className={'relative h-11 ' + (mid ? 'bg-surface-muted' : '') + (end && lo !== hi && d === lo ? ' bg-gradient-to-r from-transparent from-50% to-surface-muted to-50%' : '') + (end && lo !== hi && d === hi ? ' bg-gradient-to-l from-transparent from-50% to-surface-muted to-50%' : '')}>
               <button type="button" disabled={dis} onClick={() => pick(d)} aria-pressed={end}
                 aria-label={`${fmt(d, { weekday: 'long', day: 'numeric', month: 'long' })}${isBooked ? ', booked' : isOff ? (mode === 'host' ? ', blocked' : ', unavailable') : ''}`}
                 className={'mx-auto w-11 h-11 rounded-full text-sm font-medium flex items-center justify-center transition-colors '
-                  + (end ? 'bg-ink text-white ' : dis ? 'text-[#707076] ' : 'hover:border hover:border-ink ')
+                  + (end ? 'bg-ink text-white ' : dis ? 'text-mute ' : 'hover:border hover:border-ink ')
                   + (!end && isOff && mode === 'guest' && dis ? 'line-through ' : '')
-                  + (!end && mode === 'host' && isBooked ? 'bg-[#222]/80 text-white ' : '')
+                  + (!end && mode === 'host' && isBooked ? 'bg-ink/80 text-white ' : '')
                   + (!end && mode === 'host' && isOff && !isBooked ? 'bg-[repeating-linear-gradient(135deg,#EBEBEB_0_4px,#fff_4px_8px)] text-mute line-through ' : '')}>
                 {Number(d.slice(8))}</button>
             </div>);
@@ -95,10 +95,10 @@ export function StayCalendar({ today, horizon, unavailable, booked = [], mode, c
   return (
     <div className={busy ? 'opacity-70 transition-opacity' : ''}>
       <div className="flex items-center justify-between gap-3 mb-2">
-        <div className="text-sm text-[#484848] min-h-[20px]" aria-live="polite">{status}</div>
+        <div className="text-sm text-ink-soft min-h-[20px]" aria-live="polite">{status}</div>
         <div className="flex gap-1 shrink-0">
-          <button type="button" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} aria-label="Previous month" className="w-11 h-11 rounded-full grid place-items-center hover:bg-wash disabled:opacity-30"><Icon name="chevL" size={16} sw={2.4} /></button>
-          <button type="button" onClick={() => setPage((p) => Math.min(lastPage, p + 1))} disabled={page >= lastPage} aria-label="Next month" className="w-11 h-11 rounded-full grid place-items-center hover:bg-wash disabled:opacity-30"><Icon name="chevR" size={16} sw={2.4} /></button>
+          <button type="button" onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} aria-label="Previous month" className="w-11 h-11 rounded-full grid place-items-center hover:bg-surface-muted disabled:opacity-30"><Icon name="chevL" size={16} sw={2.4} /></button>
+          <button type="button" onClick={() => setPage((p) => Math.min(lastPage, p + 1))} disabled={page >= lastPage} aria-label="Next month" className="w-11 h-11 rounded-full grid place-items-center hover:bg-surface-muted disabled:opacity-30"><Icon name="chevR" size={16} sw={2.4} /></button>
         </div>
       </div>
       <div className="grid md:grid-cols-2 gap-8">
@@ -109,8 +109,8 @@ export function StayCalendar({ today, horizon, unavailable, booked = [], mode, c
         {mode === 'host' ? (<>
           <span className="flex items-center gap-2"><span className="w-4 h-4 rounded-full border border-line" />Open</span>
           <span className="flex items-center gap-2"><span className="w-4 h-4 rounded-full bg-[repeating-linear-gradient(135deg,#EBEBEB_0_3px,#fff_3px_6px)] border border-line" />Blocked by you</span>
-          <span className="flex items-center gap-2"><span className="w-4 h-4 rounded-full bg-[#222]/80" />Booked</span>
-        </>) : <span className="flex items-center gap-2"><span className="line-through text-[#707076] text-sm">14</span>Unavailable</span>}
+          <span className="flex items-center gap-2"><span className="w-4 h-4 rounded-full bg-ink/80" />Booked</span>
+        </>) : <span className="flex items-center gap-2"><span className="line-through text-mute text-sm">14</span>Unavailable</span>}
         {(a || b) && <button type="button" onClick={() => { setA(undefined); setB(undefined); if (mode === 'guest') pushDates(); }} className="ml-auto font-semibold underline text-ink text-sm min-h-[44px]">Clear dates</button>}
       </div>
       {mode === 'host' && a && action && (

@@ -39,16 +39,18 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
   const promises: [string, string][] = [['shield', 'Listings and stores checked by our team'], ['chat', 'Deal directly, no commission for buyers'], protectMode() !== 'off' ? ['wallet', 'Payments held until handover'] : ['pin', 'Local help, Monday to Saturday']];
   // Popular categories (eBay): the first ones of each space in admin order, then "All categories".
   const popular = [...spaceCats('stays').slice(0, 1), ...spaceCats('rentbuy').slice(0, 4), ...spaceCats('shop').slice(0, 6)];
-  const H2 = 'text-[22px] md:text-[26px] font-bold tracking-[-0.02em]';
+  const H2 = 'section-title';
   const wrap = 'max-w-[1440px] mx-auto px-4 md:px-10';
 
   return (
     <Shell><main>
-      <section aria-labelledby="hero" className="bg-brand text-ink">
-        <div className={wrap + ' py-10 md:py-14 flex flex-col gap-5'}>
-          <h1 id="hero" className="text-[36px] sm:text-[48px] md:text-[60px] font-extrabold leading-[1] tracking-[-0.04em] max-w-[820px]">Buy, sell and rent across Rwanda.</h1>
-          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-medium">
-            {promises.map(([i, l]) => <li key={l} className="flex items-center gap-2"><Icon name={i} size={18} sw={2} />{l}</li>)}
+      {/* Signature band (BRAND.md → colour proportions): deep green carries the brand, mint is the 10% accent. */}
+      <section aria-labelledby="hero" className="relative overflow-hidden bg-primary-deep text-white">
+        <div aria-hidden="true" className="absolute -right-32 -top-40 w-[560px] h-[560px] rounded-full bg-primary/30 blur-3xl" />
+        <div className={wrap + ' relative py-10 md:py-16 flex flex-col gap-6'}>
+          <h1 id="hero" className="display max-w-[820px]">Buy, sell and rent <span className="text-primary">across Rwanda.</span></h1>
+          <ul className="flex flex-wrap gap-x-6 gap-y-2 text-body font-medium text-white/90">
+            {promises.map(([i, l]) => <li key={l} className="flex items-center gap-2"><Icon name={i} size={18} sw={2} className="text-primary" />{l}</li>)}
           </ul>
         </div>
       </section>
@@ -57,9 +59,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         <div className="flex items-baseline justify-between gap-3 mb-4"><h2 id="popular" className={H2}>Popular categories</h2><Link href="/categories" className="hidden md:inline text-sm font-semibold underline whitespace-nowrap">All categories</Link></div>
         <div className="-mx-4 px-4 md:mx-0 md:px-0 flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {popular.map((c) => (
-            <Link key={c.slug} href={`/search?space=${c.space}&category=${c.slug}`} className="shrink-0 w-[84px] md:w-[104px] flex flex-col items-center gap-2 rounded-2xl px-2 py-3 no-underline text-center hover:bg-wash transition-colors group">
-              <span className="w-14 h-14 rounded-full bg-wash grid place-items-center group-hover:bg-brand-soft group-hover:text-brand-dark transition-colors"><Icon name={c.icon} size={24} /></span>
-              <span className="text-[13px] font-medium leading-tight">{c.name}</span>
+            <Link key={c.slug} href={`/search?space=${c.space}&category=${c.slug}`} className="shrink-0 w-[84px] md:w-[104px] flex flex-col items-center gap-2 rounded-2xl px-2 py-3 no-underline text-center hover:bg-surface-muted transition-colors group">
+              <span className="w-14 h-14 rounded-full bg-surface-muted grid place-items-center group-hover:bg-primary-soft group-hover:text-primary-deep transition-colors"><Icon name={c.icon} size={24} /></span>
+              <span className="text-small font-medium leading-tight">{c.name}</span>
             </Link>))}
         </div>
       </section>
@@ -78,7 +80,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
         {SPACES.map((s) => (
           <section key={s.key} aria-labelledby={`space-${s.key}`} className="flex flex-col gap-8 border-t border-line pt-10">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <div><h2 id={`space-${s.key}`} className="text-[26px] md:text-[32px] font-bold tracking-[-0.02em] flex items-center gap-3"><Icon name={s.icon} size={28} className="text-brand-dark" />{s.label}</h2><p className="text-[15px] text-mute mt-1">{s.blurb}</p></div>
+              <div><h2 id={`space-${s.key}`} className="section-title md:text-title flex items-center gap-3"><Icon name={s.icon} size={28} className="text-primary-deep" />{s.label}</h2><p className="text-body text-mute mt-1">{s.blurb}</p></div>
               <Link href={`/search?space=${s.key}`} className="text-sm font-semibold underline whitespace-nowrap">See everything in {s.label}</Link>
             </div>
             {s.key === 'stays' && <div className="[&>*]:mx-0"><SpaceSearch sp={{}} space="stays" /></div>}
@@ -88,10 +90,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<Sea
 
       <section aria-labelledby="request" className={wrap + ' pt-16'}>
         <div className="relative overflow-hidden rounded-3xl bg-ink text-white px-7 py-10 md:px-14 md:py-14 flex flex-wrap items-center justify-between gap-8">
-          <div aria-hidden="true" className="absolute -right-24 -top-24 w-[420px] h-[420px] rounded-full bg-brand/25 blur-3xl" />
+          <div aria-hidden="true" className="absolute -right-24 -top-24 w-[420px] h-[420px] rounded-full bg-primary/25 blur-3xl" />
           <div className="relative flex flex-col gap-3 max-w-[620px]">
             <h2 id="request" className="text-[28px] md:text-[40px] font-bold leading-[1.05]">Can’t find it? <span className="text-white/70">Tell us what you need.</span></h2>
-            <p className="text-[17px] leading-relaxed text-white/80">A place to stay for a group, a house, a plot, a car or a product in bulk: say where, when and your budget. We search our network and call you back within 24 hours.</p>
+            <p className="text-subhead leading-relaxed text-white/80">A place to stay for a group, a house, a plot, a car or a product in bulk: say where, when and your budget. We search our network and call you back within 24 hours.</p>
           </div>
           <Link href="/request" className="relative btn btn-primary px-8 min-h-[56px] text-base">{t('request')}</Link>
         </div>

@@ -42,8 +42,8 @@ export function ProductForm({ b, p, error, auction, format }: { b: Business; p?:
     <Shell><main className="max-w-[760px] mx-auto px-5 pt-8 pb-16">
       <Link href="/account?tab=products" className="inline-flex items-center gap-1.5 text-sm font-medium min-h-[44px] no-underline"><Icon name="chevL" size={14} sw={2.4} />Products</Link>
       <h1 className="text-[30px] font-bold tracking-tight mt-1">{p ? 'Edit product' : 'Add a product'}</h1>
-      <p className="text-[#484848] mt-1">Listed under {b.name}. It goes live on your store as soon as you save.</p>
-      {error && ERR[error] && <div role="alert" className="mt-5 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">{ERR[error]}</div>}
+      <p className="text-ink-soft mt-1">Listed under {b.name}. It goes live on your store as soon as you save.</p>
+      {error && ERR[error] && <div role="alert" className="mt-5 note note-danger">{ERR[error]}</div>}
       <form action={saveProduct} className="mt-7 flex flex-col gap-7">
         {p && <input type="hidden" name="ref" value={p.ref} />}
         <section className="card p-6 md:p-8 flex flex-col gap-5">
@@ -63,11 +63,11 @@ export function ProductForm({ b, p, error, auction, format }: { b: Business; p?:
         <section className="card p-6 md:p-8 flex flex-col gap-5">
           <h2 className="text-lg font-semibold">Price and ordering</h2>
           <p className="text-sm text-mute -mt-3">Tools for {catLabel(b.sector).toLowerCase()} businesses: {['Fixed prices per item', ...BUSINESS_TOOLS.filter((t) => tools.includes(t.key)).map((t) => t.label.toLowerCase())].join(', ')}. <Link href="/account?mode=hosting&tab=business#tools" className="underline">What&apos;s included</Link></p>
-          {running ? <div className="rounded-xl bg-wash p-4 text-sm leading-relaxed flex gap-3"><Icon name="gavel" size={20} sw={2} /><span><b>Auction {auction!.ref}: {AUCTION_STATUS[auction!.status].label.toLowerCase()}.</b> {auction!.status === 'LIVE' ? `Current bid ${rwf(auction!.price)}, ${auction!.bidCount} bid${auction!.bidCount === 1 ? '' : 's'}, ends ${fmtEnd(auction!.endsAt!)}.` : ''} The price is set by the bidding, so it can&apos;t be changed here. <Link href={`/auctions/${auction!.id}`} className="underline font-semibold">Open the auction</Link></span></div> : canAuction ? (<>
+          {running ? <div className="rounded-xl bg-surface-muted p-4 text-sm leading-relaxed flex gap-3"><Icon name="gavel" size={20} sw={2} /><span><b>Auction {auction!.ref}: {AUCTION_STATUS[auction!.status].label.toLowerCase()}.</b> {auction!.status === 'LIVE' ? `Current bid ${rwf(auction!.price)}, ${auction!.bidCount} bid${auction!.bidCount === 1 ? '' : 's'}, ends ${fmtEnd(auction!.endsAt!)}.` : ''} The price is set by the bidding, so it can&apos;t be changed here. <Link href={`/auctions/${auction!.id}`} className="underline font-semibold">Open the auction</Link></span></div> : canAuction ? (<>
           <style>{AUCTION_CSS}</style>
           <fieldset id="format" className="scroll-mt-24"><legend className="lbl">Selling format</legend>
             <div className="grid sm:grid-cols-2 gap-3">{([['fixed', 'Fixed price', 'Buyers contact you and order at your price.'], ['auction', 'Auction', 'One item, sold to the highest bidder at a set end time.']] as const).map(([v, l, d]) => (
-              <label key={v} className="cursor-pointer rounded-2xl border border-line p-4 has-[:checked]:border-2 has-[:checked]:border-ink has-[:checked]:bg-wash has-[:focus-visible]:outline has-[:focus-visible]:outline-2">
+              <label key={v} className="cursor-pointer rounded-2xl border border-line p-4 has-[:checked]:border-2 has-[:checked]:border-ink has-[:checked]:bg-surface-muted has-[:focus-visible]:outline has-[:focus-visible]:outline-2">
                 <input type="radio" name="format" value={v} defaultChecked={v === (format === 'auction' ? 'auction' : 'fixed')} className="sr-only" /><span className="font-semibold flex items-center gap-2">{v === 'auction' && <Icon name="gavel" size={16} sw={2} />}{l}</span><span className="block text-sm text-mute mt-0.5">{d}</span></label>))}</div></fieldset>
           <div className="auction-only hidden sm:grid-cols-2 gap-4">
             <AuctionQuickSetup ids={{ start: 'as', reserve: 'ar', buyNow: 'ab', days: 'ad' }} worth={p?.price} />
@@ -89,8 +89,8 @@ export function ProductForm({ b, p, error, auction, format }: { b: Business; p?:
                   <div key={i} className="grid grid-cols-2 gap-2"><input name={`tierQty${i}`} inputMode="numeric" defaultValue={t[i - 1]?.[0] ?? ''} placeholder="From quantity, e.g. 10" aria-label={`Tier ${i} from quantity`} className="field" /><input name={`tierPrice${i}`} inputMode="numeric" defaultValue={t[i - 1]?.[1] ?? ''} placeholder="Price each (RWF)" aria-label={`Tier ${i} price each`} className="field" /></div>))}</div>
               </fieldset>); })()}
           </div>
-          {!running && <label className="fixed-only flex items-center gap-3 text-[15px] cursor-pointer"><input type="checkbox" name="onRequest" defaultChecked={!!p && p.price == null} className="w-5 h-5 accent-[#222]" />Price on request</label>}
-          {b.plan === 'pro' ? <label className="flex items-start gap-3 text-[15px] cursor-pointer"><input type="checkbox" name="featured" defaultChecked={p?.featured} className="mt-0.5 w-5 h-5 accent-[#222]" /><span>Feature this product<span className="block text-sm text-mute">Shown first on your store and in Featured products. Up to 6.</span></span></label>
+          {!running && <label className="fixed-only flex items-center gap-3 text-body cursor-pointer"><input type="checkbox" name="onRequest" defaultChecked={!!p && p.price == null} className="w-5 h-5 accent-ink" />Price on request</label>}
+          {b.plan === 'pro' ? <label className="flex items-start gap-3 text-body cursor-pointer"><input type="checkbox" name="featured" defaultChecked={p?.featured} className="mt-0.5 w-5 h-5 accent-ink" /><span>Feature this product<span className="block text-sm text-mute">Shown first on your store and in Featured products. Up to 6.</span></span></label>
             : <div className="text-sm text-mute">Pro sellers can feature up to 6 products at the top of their store and on the Businesses page.</div>}
         </section>
         {stays && spaceCats('stays').length > 0 && <style>{stayCss(spaceCats('stays').map((c) => c.slug))}</style>}

@@ -28,7 +28,7 @@ export function PhotoUploader({ name, initial = [], max, label, hint, shape = 'w
   }
   const tile = shape === 'square' ? 'aspect-square' : 'aspect-[4/3]';
   const addTile = urls.length < max ? (
-    <label className={`${tile} rounded-xl border-2 border-dashed border-[#B0B0B0] flex flex-col items-center justify-center gap-1.5 cursor-pointer text-center px-2 hover:bg-wash`}>
+    <label className={`${tile} rounded-xl border-2 border-dashed border-line-strong flex flex-col items-center justify-center gap-1.5 cursor-pointer text-center px-2 hover:bg-surface-muted`}>
       <Icon name="camera" size={24} className="text-mute" sw={1.6} /><span className="text-xs font-semibold">{busy ? 'Optimising…' : urls.length ? 'Add more' : 'Add photo'}</span>
       <input type="file" accept="image/*,.heic,.heif" multiple={max > 1} className="sr-only" disabled={busy} onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
     </label>) : null;
@@ -41,12 +41,12 @@ export function PhotoUploader({ name, initial = [], max, label, hint, shape = 'w
           {urls.map((u, i) => (
             <div key={u} className={`relative ${tile} rounded-xl overflow-hidden border border-line`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}<img src={u} alt={`Photo ${i + 1}`} className="w-full h-full object-cover" />
-              <button type="button" onClick={() => setUrls(urls.filter((x) => x !== u))} aria-label="Remove photo" className="absolute right-1.5 top-1.5 w-8 h-8 rounded-full bg-white/95 flex items-center justify-center"><Icon name="x" size={14} sw={2.4} /></button>
+              <button type="button" onClick={() => setUrls(urls.filter((x) => x !== u))} aria-label="Remove photo" className="absolute right-1.5 top-1.5 w-8 h-8 rounded-full bg-surface/95 flex items-center justify-center"><Icon name="x" size={14} sw={2.4} /></button>
             </div>))}
           {addTile}
         </div>)}
       {hint && <div className="text-xs text-mute mt-2">{hint}</div>}
-      {err && <div role="alert" className="text-sm text-[#8C1D18] mt-2">{err}</div>}
+      {err && <div role="alert" className="text-sm text-danger mt-2">{err}</div>}
     </div>
   );
 }
@@ -71,14 +71,14 @@ export function DocUploader({ name, initial = [], slots }: { name: string; initi
       <input type="hidden" name={name} value={JSON.stringify(docs)} />
       {slots.map((s) => { const d = docs.find((x) => x.label === s.label); return (
         <div key={s.label} className="border border-line rounded-xl p-4 flex flex-wrap items-center gap-4 justify-between">
-          <div className="min-w-0"><div className="text-[15px] font-semibold">{s.label}{s.required ? '' : <span className="text-mute font-normal"> (optional)</span>}</div>
+          <div className="min-w-0"><div className="text-body font-semibold">{s.label}{s.required ? '' : <span className="text-mute font-normal"> (optional)</span>}</div>
             <div className="text-xs text-mute mt-0.5">{d ? <a href={`/api/business-doc/${d.name}`} target="_blank" rel="noreferrer" className="underline">Uploaded, view file</a> : s.hint ?? 'PDF or a clear photo'}</div></div>
           <label className={'btn ' + (d ? 'btn-soft' : 'btn-outline') + ' !min-h-[40px] cursor-pointer'}>
             <Icon name={d ? 'check' : 'upload'} size={16} sw={2} />{busy === s.label ? 'Uploading…' : d ? 'Replace' : 'Upload'}
             <input type="file" accept="application/pdf,image/*,.heic,.heif" className="sr-only" disabled={!!busy} onChange={(e) => { add(s.label, e.target.files?.[0]); e.target.value = ''; }} />
           </label>
         </div>); })}
-      {err && <div role="alert" className="text-sm text-[#8C1D18]">{err}</div>}
+      {err && <div role="alert" className="text-sm text-danger">{err}</div>}
     </div>
   );
 }

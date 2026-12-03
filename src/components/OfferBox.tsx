@@ -14,7 +14,7 @@ export function OfferBox({ kind, id, back, price, bulk }: { kind: 'listing' | 'p
           {bulk && <label className="block"><span className="lbl">Quantity</span><input name="qty" inputMode="numeric" pattern="[0-9]*" placeholder="e.g. 100" className="field" /></label>}
         </div>
         <button className="btn btn-dark w-full">Send offer</button>
-        <p className="text-[13px] text-mute leading-relaxed">{price ? `Asking ${rwf(price)}. ` : ''}The seller can accept, decline or counter in your messages. An accepted offer is the agreed price.</p>
+        <p className="text-small text-mute leading-relaxed">{price ? `Asking ${rwf(price)}. ` : ''}The seller can accept, decline or counter in your messages. An accepted offer is the agreed price.</p>
       </form>
     </details>
   );

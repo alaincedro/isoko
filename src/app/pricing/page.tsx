@@ -19,9 +19,9 @@ export default function Pricing() {
   return (
     <Shell><main className="max-w-[920px] mx-auto px-4 md:px-6 pt-10 pb-16">
       <h1 className="text-[34px] md:text-[44px] font-bold tracking-tight leading-[1.1]">What IsokoX costs</h1>
-      <p className="text-[17px] md:text-lg text-[#484848] mt-3 max-w-[680px] leading-relaxed">Free to list, free to browse, free to contact. You only pay when you choose an extra, or when IsokoX handles the money for you.</p>
+      <p className="text-subhead md:text-lg text-ink-soft mt-3 max-w-[680px] leading-relaxed">Free to list, free to browse, free to contact. You only pay when you choose an extra, or when IsokoX handles the money for you.</p>
       <div className="grid sm:grid-cols-3 gap-3 mt-7">{[['check', 'Free', 'Posting, browsing, calling, WhatsApp and requests'], ['shield', 'Only when IsokoX holds money', 'Stays, auctions, Protect and Pay now food'], ['wallet', 'No commission on classifieds', 'You deal with the owner at the price you agree']].map(([i, a, b]) => (
-        <div key={a} className="rounded-2xl bg-wash p-4"><Icon name={i} size={22} sw={2} /><div className="font-semibold mt-2">{a}</div><div className="text-sm text-mute">{b}</div></div>))}</div>
+        <div key={a} className="rounded-2xl bg-surface-muted p-4"><Icon name={i} size={22} sw={2} /><div className="font-semibold mt-2">{a}</div><div className="text-sm text-mute">{b}</div></div>))}</div>
 
       <section className="mt-12" aria-labelledby="buyers"><h2 id="buyers" className="text-2xl font-semibold tracking-tight">Buyers and guests</h2>
         <ul className="divide-y divide-line border-y border-line mt-4">
@@ -49,7 +49,7 @@ export default function Pricing() {
           ['Why do stays, auctions and Pay now cost something?', 'IsokoX collects the money, protects it, sends refunds when something goes wrong and pays the other side. The fee covers Mobile Money costs, the team that handles problems, and keeps IsokoX running.'],
           ['When are fees refunded?', `IsokoX Protect and stay service fees come back with a full refund. Premium Express is refunded within ${POLICY.refundWindowHours} hours or if we remove your listing. An unanswered Pay now order is refunded in full automatically.`],
           ['Can prices change?', 'We will announce any change on this page and by text message before it applies. Deals already started keep the price they started with.']].map(([q, a]) => (
-          <details key={q} className="border-b border-line py-4"><summary className="cursor-pointer font-semibold list-none flex justify-between gap-4 min-h-[28px]">{q}<Icon name="chevR" size={16} sw={2.4} className="shrink-0 mt-1" /></summary><p className="text-[15px] text-[#484848] mt-2 leading-relaxed">{a}</p></details>))}
+          <details key={q} className="border-b border-line py-4"><summary className="cursor-pointer font-semibold list-none flex justify-between gap-4 min-h-[28px]">{q}<Icon name="chevR" size={16} sw={2.4} className="shrink-0 mt-1" /></summary><p className="text-body text-ink-soft mt-2 leading-relaxed">{a}</p></details>))}
       </section>
       <p className="text-sm text-mute mt-8">Full rules: <Link href="/legal/terms" className="underline">Terms</Link>, <Link href="/legal/protect" className="underline">IsokoX Protect Terms</Link>, <Link href="/legal/auctions" className="underline">Auction Rules</Link>, <Link href="/legal/sellers" className="underline">Seller and Business Terms</Link> (drafts).</p>
     </main></Shell>

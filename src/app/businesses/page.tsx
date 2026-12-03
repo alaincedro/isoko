@@ -22,16 +22,16 @@ export default async function Businesses({ searchParams }: { searchParams: Promi
     <Shell active="Businesses"><main>
       <section className="max-w-[1280px] mx-auto px-5 md:px-10 pt-12 md:pt-14 pb-6">
         <h1 className="page-title">Verified businesses across Rwanda</h1>
-        <p className="mt-3 mb-7 text-lg text-[#484848] max-w-[640px] leading-relaxed">Every business here showed us its registration before opening its store. Browse their products, then call or message them directly.</p>
+        <p className="mt-3 mb-7 text-lg text-ink-soft max-w-[640px] leading-relaxed">Every business here showed us its registration before opening its store. Browse their products, then call or message them directly.</p>
         <form className="flex flex-wrap gap-3 items-center">
           {sp.sector && <input type="hidden" name="sector" value={sp.sector} />}
-          <div className="flex-[1_1_320px] flex items-center gap-3 border border-line rounded-full px-5 py-3.5 shadow-pill focus-within:ring-2 focus-within:ring-ink"><Icon name="search" size={20} sw={2} /><input name="q" defaultValue={sp.q} placeholder="Search businesses by name or service" className="w-full outline-none text-[15px]" aria-label="Search businesses" /></div>
+          <div className="flex-[1_1_320px] flex items-center gap-3 border border-line rounded-full px-5 py-3.5 shadow-pill focus-within:ring-2 focus-within:ring-ink"><Icon name="search" size={20} sw={2} /><input name="q" defaultValue={sp.q} placeholder="Search businesses by name or service" className="w-full outline-none text-body" aria-label="Search businesses" /></div>
           <select name="district" defaultValue={sp.district || ''} className="field !w-auto" aria-label="District"><option value="">Any district</option>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}</select>
           <button className="btn btn-dark">Search</button>
           <Link href={'/search?seller=business' + (sp.sector ? `&category=${sp.sector}` : '')} className="btn btn-outline">Browse all products</Link>
         </form>
         <div className="flex gap-2 mt-5 overflow-x-auto pb-1 -mx-5 px-5 md:mx-0 md:px-0 md:flex-wrap">{[undefined, ...activeCats().map((c) => c.slug)].map((s) => (
-          <Link key={s ?? 'all'} href={href(s)} className={'inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold min-h-[44px] no-underline whitespace-nowrap ' + ((sp.sector || undefined) === s ? 'border-2 border-ink bg-wash' : 'border border-line')}>{s && <Icon name={catIcon(s)} size={16} />}{s ? catLabel(s) : 'All categories'}</Link>))}</div>
+          <Link key={s ?? 'all'} href={href(s)} className={'inline-flex items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold min-h-[44px] no-underline whitespace-nowrap ' + ((sp.sector || undefined) === s ? 'border-2 border-ink bg-surface-muted' : 'border border-line')}>{s && <Icon name={catIcon(s)} size={16} />}{s ? catLabel(s) : 'All categories'}</Link>))}</div>
       </section>
 
       <section className="max-w-[1280px] mx-auto px-5 md:px-10 pb-10">
@@ -42,12 +42,12 @@ export default async function Businesses({ searchParams }: { searchParams: Promi
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {b.coverUrl && <img src={b.coverUrl + (b.coverUrl.startsWith('/api/img/') ? '?s=sm' : '')} alt="" loading="lazy" className="w-full h-full object-cover" />}</div>
               <div className="px-5 pb-5 -mt-8">
-                <div className="relative z-10 w-16 h-16 rounded-2xl bg-white border-4 border-white shadow-sm overflow-hidden grid place-items-center">
+                <div className="relative z-10 w-16 h-16 rounded-2xl bg-surface border-4 border-white shadow-xs overflow-hidden grid place-items-center">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   {b.logoUrl ? <img src={b.logoUrl} alt="" className="w-full h-full object-cover" /> : <span className="text-xl font-bold text-ink/70">{initials(b.name)}</span>}</div>
-                <div className="mt-3 flex items-center gap-1.5"><span className="text-[17px] font-semibold truncate group-hover:underline">{b.name}</span>{b.verified && <Icon name="shield" size={16} sw={2.2} className="text-[#0B5D33] shrink-0" />}{b.plan === 'pro' && <span className="chip chip-brand ml-auto">Pro</span>}</div>
+                <div className="mt-3 flex items-center gap-1.5"><span className="text-subhead font-semibold truncate group-hover:underline">{b.name}</span>{b.verified && <Icon name="shield" size={16} sw={2.2} className="text-success shrink-0" />}{b.plan === 'pro' && <span className="chip chip-primary ml-auto">Pro</span>}</div>
                 <div className="text-sm text-mute">{catLabel(b.sector)} · {b.district}</div>
-                <p className="text-sm text-[#484848] mt-2.5 line-clamp-2 min-h-[40px]">{b.about}</p>
+                <p className="text-sm text-ink-soft mt-2.5 line-clamp-2 min-h-[40px]">{b.about}</p>
                 <div className="text-sm font-semibold mt-3">{counts[b.id] ? `${counts[b.id]} product${counts[b.id] === 1 ? '' : 's'}` : 'Visit store'} <Icon name="chevR" size={12} sw={2.6} className="inline -mt-0.5" /></div>
               </div>
             </Link>))}</div>)}
@@ -57,9 +57,9 @@ export default async function Businesses({ searchParams }: { searchParams: Promi
         <div className="flex items-baseline justify-between gap-3 mb-5"><h2 className="text-[24px] font-semibold tracking-tight">Featured products</h2><Link href="/search?seller=business" className="text-sm font-semibold underline">See all</Link></div>
         <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(190px,1fr))] gap-x-4 gap-y-7">{featured.map(({ business, ...p }) => <ProductCard key={p.id} p={p} biz={cardBiz(business)} />)}</div></section>}
 
-      <section className="max-w-[1280px] mx-auto px-5 md:px-10 pb-10"><div className="bg-wash rounded-3xl p-8 md:p-12 grid md:grid-cols-[1fr_auto] gap-8 items-center">
+      <section className="max-w-[1280px] mx-auto px-5 md:px-10 pb-10"><div className="bg-surface-muted rounded-3xl p-8 md:p-12 grid md:grid-cols-[1fr_auto] gap-8 items-center">
         <div className="max-w-[640px]"><h2 className="text-3xl font-bold tracking-tight mb-3">Sell on IsokoX as a business</h2>
-          <ul className="flex flex-col gap-2.5 text-[15px] text-[#484848]">{[
+          <ul className="flex flex-col gap-2.5 text-body text-ink-soft">{[
             'Your own store page with your logo, products and contact buttons',
             `Up to ${POLICY.businessFreeProducts} products free, in your sector's categories`,
             'Verified business badge once we check your registration',

@@ -25,10 +25,10 @@ import type { Auction, Bid } from '@/db/schema';
 const A = schema.auctions, Bd = schema.bids;
 const SITE = () => process.env.SITE_URL || 'http://localhost:3000';
 export const OPEN_AUCTION = ['SCHEDULED', 'LIVE'];
-export const AUCTION_STATUS: Record<string, { label: string; tone: 'live' | 'pending' | 'info' | 'off' | 'blue' | 'brand' }> = {
-  SCHEDULED: { label: 'Starts when the listing is live', tone: 'pending' }, LIVE: { label: 'Live', tone: 'live' },
-  AWAITING_PAYMENT: { label: 'Waiting for payment', tone: 'pending' }, OFFERED: { label: 'Second-chance offer', tone: 'blue' },
-  PAID: { label: 'Sold and paid', tone: 'live' }, ENDED: { label: 'Ended, not sold', tone: 'off' }, CANCELLED: { label: 'Cancelled', tone: 'info' },
+export const AUCTION_STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' | 'info' | 'primary' }> = {
+  SCHEDULED: { label: 'Starts when the listing is live', tone: 'warning' }, LIVE: { label: 'Live', tone: 'success' },
+  AWAITING_PAYMENT: { label: 'Waiting for payment', tone: 'warning' }, OFFERED: { label: 'Second-chance offer', tone: 'info' },
+  PAID: { label: 'Sold and paid', tone: 'success' }, ENDED: { label: 'Ended, not sold', tone: 'neutral' }, CANCELLED: { label: 'Cancelled', tone: 'danger' },
 };
 export const OUTCOME: Record<string, string> = { sold: 'Sold to the highest bidder', buy_now: 'Bought with Buy It Now', second_chance: 'Sold on a second-chance offer', reserve_not_met: 'Reserve not met', no_bids: 'No bids', unpaid: 'Winner did not pay', cancelled: 'Cancelled by IsokoX' };
 export const CANCEL_REASONS = ['Suspected shill bidding (seller or a friend bidding)', 'Bidder account looks fake or compromised', 'Item is not as described or not available', 'Seller asked to cancel before any bids', 'Breaks the IsokoX auction rules', 'Mistake in the price or details'];

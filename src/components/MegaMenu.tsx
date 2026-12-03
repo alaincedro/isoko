@@ -69,22 +69,22 @@ export function LookingFor({ cats, defaultQ, placeholder = 'House, car, phone, c
         <input name="q" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)} autoComplete="off"
           placeholder={placeholder} role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={panelId} aria-haspopup="dialog" className="w-full text-sm outline-none placeholder:text-mute bg-transparent" /></label>
       {open && cats.length > 0 && (
-        <div id={panelId} role="dialog" aria-label="Browse categories" className="absolute left-0 right-0 sm:right-auto top-[calc(100%+10px)] z-40 w-auto sm:w-[min(820px,calc(100vw-40px))] bg-white rounded-3xl border border-line shadow-[0_8px_28px_rgba(0,0,0,.16)] overflow-hidden text-left">
+        <div id={panelId} role="dialog" aria-label="Browse categories" className="absolute left-0 right-0 sm:right-auto top-[calc(100%+10px)] z-40 w-auto sm:w-[min(820px,calc(100vw-40px))] bg-surface rounded-3xl border border-line shadow-pop overflow-hidden text-left">
           {term ? (
             <div className="p-3 max-h-[70vh] overflow-y-auto">
               {hits.length > 0 && items.length > 0 && <div className="px-3 pt-1 pb-1 text-xs font-semibold text-mute">CATEGORIES</div>}
               {hits.map((h) => (
-                <Link key={h.href} href={h.href} onClick={go} className="flex items-center gap-3 rounded-xl px-3 py-2.5 no-underline hover:bg-wash">
-                  <span className="w-10 h-10 rounded-xl bg-wash grid place-items-center shrink-0"><Icon name={h.icon} size={18} /></span>
-                  <span><span className="block text-[15px] font-medium">{h.label}</span><span className="block text-xs text-mute">{h.sub}</span></span></Link>))}
+                <Link key={h.href} href={h.href} onClick={go} className="flex items-center gap-3 rounded-xl px-3 py-2.5 no-underline hover:bg-surface-muted">
+                  <span className="w-10 h-10 rounded-xl bg-surface-muted grid place-items-center shrink-0"><Icon name={h.icon} size={18} /></span>
+                  <span><span className="block text-body font-medium">{h.label}</span><span className="block text-xs text-mute">{h.sub}</span></span></Link>))}
               {items.length > 0 && <div className="px-3 pt-3 pb-1 text-xs font-semibold text-mute">ITEMS</div>}
               {items.map((it) => (
-                <Link key={it.href} href={it.href} onClick={go} className="flex items-center gap-3 rounded-xl px-3 py-2.5 no-underline hover:bg-wash">
-                  <span className="w-10 h-10 rounded-xl bg-wash grid place-items-center shrink-0"><Icon name="grid" size={18} /></span>
-                  <span className="min-w-0"><span className="block text-[15px] font-medium truncate">{it.title}</span><span className="block text-xs text-mute truncate">{it.price} · {it.where}</span></span></Link>))}
-              <button type="submit" onClick={go} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-wash text-left">
-                <span className="w-10 h-10 rounded-xl bg-ink grid place-items-center shrink-0"><Icon name="search" size={18} stroke="#fff" sw={2.2} /></span>
-                <span className="text-[15px]">Search for <b>&ldquo;{q.trim()}&rdquo;</b></span></button>
+                <Link key={it.href} href={it.href} onClick={go} className="flex items-center gap-3 rounded-xl px-3 py-2.5 no-underline hover:bg-surface-muted">
+                  <span className="w-10 h-10 rounded-xl bg-surface-muted grid place-items-center shrink-0"><Icon name="grid" size={18} /></span>
+                  <span className="min-w-0"><span className="block text-body font-medium truncate">{it.title}</span><span className="block text-xs text-mute truncate">{it.price} · {it.where}</span></span></Link>))}
+              <button type="submit" onClick={go} className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 hover:bg-surface-muted text-left">
+                <span className="w-10 h-10 rounded-xl bg-ink text-white grid place-items-center shrink-0"><Icon name="search" size={18} sw={2.2} /></span>
+                <span className="text-body">Search for <b>&ldquo;{q.trim()}&rdquo;</b></span></button>
             </div>
           ) : (<>
             {recent.length > 0 && mobileCat === null && <div className="px-5 pt-4 pb-3 border-b border-line">
@@ -96,26 +96,26 @@ export function LookingFor({ cats, defaultQ, placeholder = 'House, car, phone, c
             <div className="hidden md:grid grid-cols-[250px_1fr] max-h-[min(520px,70vh)]">
               <ul className="border-r border-line py-3 overflow-y-auto">{cats.map((c) => (
                 <li key={c.slug}><Link href={catHref(c)} onClick={go} onMouseEnter={() => setActive(c.slug)} onFocus={() => setActive(c.slug)}
-                  className={'flex items-center gap-3 px-5 py-2.5 text-[15px] no-underline ' + (c.slug === cur?.slug ? 'bg-wash font-semibold' : 'hover:bg-wash')}>
+                  className={'flex items-center gap-3 px-5 py-2.5 text-body no-underline ' + (c.slug === cur?.slug ? 'bg-surface-muted font-semibold' : 'hover:bg-surface-muted')}>
                   <Icon name={c.icon} size={18} />{c.name}<Icon name="chevR" size={12} sw={2.4} className="ml-auto opacity-40" /></Link></li>))}</ul>
               {cur && <div className="p-6 overflow-y-auto">
                 <div className="flex items-baseline justify-between gap-4"><div className="text-lg font-semibold">{cur.name}</div>
                   <Link href={catHref(cur)} onClick={go} className="text-sm font-semibold underline whitespace-nowrap">See all {cur.name.toLowerCase()}</Link></div>
                 {cur.blurb && <p className="text-sm text-mute mt-1">{cur.blurb}</p>}
                 <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 mt-5">{cur.subs.map((s) => (
-                  <Link key={s} href={subHref(cur, s)} onClick={go} className="rounded-xl border border-line px-4 py-3 text-sm font-medium no-underline hover:border-ink hover:bg-wash transition">{s}</Link>))}
+                  <Link key={s} href={subHref(cur, s)} onClick={go} className="rounded-xl border border-line px-4 py-3 text-sm font-medium no-underline hover:border-ink hover:bg-surface-muted transition">{s}</Link>))}
                   {cur.subs.length === 0 && <span className="text-sm text-mute">No sub-categories yet.</span>}</div>
               </div>}
             </div>
             {/* Phone: list, then tap through to sub-categories */}
             <div className="md:hidden max-h-[70vh] overflow-y-auto py-2">
               {mobileCat === null ? cats.map((c) => (
-                <button key={c.slug} type="button" onClick={() => setMobileCat(c.slug)} className="w-full flex items-center gap-3 px-5 py-3 text-[15px] hover:bg-wash text-left">
+                <button key={c.slug} type="button" onClick={() => setMobileCat(c.slug)} className="w-full flex items-center gap-3 px-5 py-3 text-body hover:bg-surface-muted text-left">
                   <Icon name={c.icon} size={18} />{c.name}<Icon name="chevR" size={12} sw={2.4} className="ml-auto opacity-40" /></button>))
                 : (() => { const c = cats.find((x) => x.slug === mobileCat)!; return (<>
                   <button type="button" onClick={() => setMobileCat(null)} className="flex items-center gap-2 px-5 py-3 text-sm font-semibold"><Icon name="chevL" size={14} sw={2.4} />All categories</button>
-                  <Link href={catHref(c)} onClick={go} className="block px-5 py-3 text-[15px] font-semibold no-underline">All {c.name.toLowerCase()}</Link>
-                  {c.subs.map((s) => <Link key={s} href={subHref(c, s)} onClick={go} className="block px-5 py-3 text-[15px] no-underline hover:bg-wash">{s}</Link>)}</>); })()}
+                  <Link href={catHref(c)} onClick={go} className="block px-5 py-3 text-body font-semibold no-underline">All {c.name.toLowerCase()}</Link>
+                  {c.subs.map((s) => <Link key={s} href={subHref(c, s)} onClick={go} className="block px-5 py-3 text-body no-underline hover:bg-surface-muted">{s}</Link>)}</>); })()}
             </div>
           </>)}
         </div>)}

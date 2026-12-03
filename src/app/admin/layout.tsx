@@ -20,18 +20,18 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const items = ADMIN_NAV.filter((n) => canOpen(u.staffRole, n.roles)).map((n) => ({ href: n.href, label: n.label, icon: n.icon, group: n.group, badge: n.href === '/admin/verification' ? pending : n.href === '/admin/businesses' ? bizPending : n.href === '/admin/edits' ? editsPending : n.href === '/admin/protect' ? disputes : undefined }));
   const initials = (u.name || u.username).split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
   return (
-    <div className="md:flex bg-wash min-h-screen">
-      <aside className="md:w-[264px] md:shrink-0 md:sticky md:top-0 md:h-screen bg-white border-b md:border-b-0 md:border-r border-[#EBEBEB] px-4 py-4 md:py-5 flex flex-col gap-4 md:gap-6">
-        <div className="px-1.5 flex items-center justify-between gap-3"><Logo size={22} /><span className="mr-auto md:mr-0 text-[11px] font-semibold bg-ink text-white rounded-md px-1.5 py-0.5">STAFF</span>
+    <div className="md:flex bg-surface-muted min-h-screen">
+      <aside className="md:w-[264px] md:shrink-0 md:sticky md:top-0 md:h-screen bg-surface border-b md:border-b-0 md:border-r border-line px-4 py-4 md:py-5 flex flex-col gap-4 md:gap-6">
+        <div className="px-1.5 flex items-center justify-between gap-3"><Logo size={22} /><span className="mr-auto md:mr-0 text-micro font-semibold bg-ink text-white rounded-md px-1.5 py-0.5">STAFF</span>
           <form action={logoutAction} className="md:hidden"><button className="text-sm font-semibold underline min-h-[44px] px-1">Log out</button></form></div>
         <AdminNav items={items} />
-        <div className="hidden md:flex mt-auto border-t border-[#EBEBEB] pt-4 flex-col gap-3">
+        <div className="hidden md:flex mt-auto border-t border-line pt-4 flex-col gap-3">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-full bg-ink text-white grid place-items-center text-sm font-semibold" aria-hidden>{initials}</div>
             <div className="min-w-0"><div className="text-sm font-semibold truncate">{u.name || 'Staff'}</div><div className="text-xs text-mute truncate">@{u.username} · {u.staffRole}</div></div>
           </div>
           <div className="flex gap-2 text-sm">
-            <form action={logoutAction} className="flex-1"><button className="w-full border border-line rounded-[10px] py-2 font-semibold hover:bg-wash">Log out</button></form>
+            <form action={logoutAction} className="flex-1"><button className="w-full border border-line rounded-lg py-2 font-semibold hover:bg-surface-muted">Log out</button></form>
           </div>
         </div>
       </aside>

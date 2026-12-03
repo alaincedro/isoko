@@ -12,7 +12,7 @@ import { staffConfirmBookingTransfer, staffConfirmTransfer, staffRefundBookingAc
 import { BOOKING_STATUS, sweepBookings } from '@/lib/bookings';
 
 export const dynamic = 'force-dynamic';
-const btn = 'border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px] bg-white';
+const btn = 'border border-line rounded-lg px-3 py-2 text-small font-semibold min-h-[36px] bg-surface';
 
 export default async function ProtectAdmin({ searchParams }: { searchParams: Promise<{ id?: string; bk?: string; error?: string }> }) {
   await requireStaff(rolesFor('/admin/protect'));
@@ -34,7 +34,7 @@ export default async function ProtectAdmin({ searchParams }: { searchParams: Pro
   const sel = disputes.find((d) => d.id === sp.id) ?? disputes[0];
   const who = (d: (typeof deals)[number]) => d.buyer.name || '@' + d.buyer.username;
   return (<>
-    <PageHead title="IsokoX Protect" sub="Money held for buyers until handover and for guests until after check-in. Resolve problems and confirm transfers." right={<Chip t={protectMode() === 'live' ? 'Live' : protectMode() === 'preview' ? 'Coming soon (preview)' : 'Off'} k={protectMode() === 'live' ? 'live' : 'blue'} />} />
+    <PageHead title="IsokoX Protect" sub="Money held for buyers until handover and for guests until after check-in. Resolve problems and confirm transfers." right={<Chip t={protectMode() === 'live' ? 'Live' : protectMode() === 'preview' ? 'Coming soon (preview)' : 'Off'} k={protectMode() === 'live' ? 'success' : 'info'} />} />
     <Tiles>
       <Tile label="Money held now" value={rwf(held.reduce((a, d) => a + d.amount + d.fee, 0) + bHeld.reduce((a, b) => a + b.total, 0))} note={`${held.length} payments · ${bHeld.length} stays`} icon="shield" />
       <Tile label="Problems to resolve" value={disputes.length + bDisputes.length} icon="flag" />
@@ -48,11 +48,11 @@ export default async function ProtectAdmin({ searchParams }: { searchParams: Pro
           <div><span className="text-mute">Buyer:</span> {who(sel)} · {sel.buyerPhone}</div>
           <div><span className="text-mute">Owner payout:</span> {sel.payoutPhone ?? '–'}</div>
           <div><span className="text-mute">Held:</span> {rwf(sel.amount)} + fee {rwf(sel.fee)} · handover {sel.handoverDate}</div>
-          <div className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 mt-2"><b>Buyer says:</b> {sel.disputeReason}</div>
+          <div className="rounded-xl bg-danger-soft text-danger px-4 py-3 mt-2"><b>Buyer says:</b> {sel.disputeReason}</div>
           <p className="text-mute mt-2">Call both sides, then decide. A full refund also returns the fee; any split pays the rest to the owner.</p>
         </div>
         <form action={staffResolveDeal} className="flex flex-col gap-3"><input type="hidden" name="id" value={sel.id} />
-          {sp.error === 'note' && <div role="alert" className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Write what you decided and why. Both sides see it.</div>}
+          {sp.error === 'note' && <div role="alert" className="note note-danger">Write what you decided and why. Both sides see it.</div>}
           <label className="lbl !mb-0" htmlFor="rf">Refund to the buyer (RWF)</label>
           <input id="rf" name="refund" inputMode="numeric" defaultValue="0" className="field" />
           <div className="text-xs text-mute -mt-1">0 = pay the owner everything. {sel.amount.toLocaleString('en-US')} = full refund to the buyer.</div>
@@ -65,7 +65,7 @@ export default async function ProtectAdmin({ searchParams }: { searchParams: Pro
       ...(d.payoutStatus === 'PENDING' || d.payoutStatus === 'FAILED' ? [['payout', d.amount - (d.refundAmount ?? 0), d.payoutPhone, d.payoutStatus] as const] : []),
       ...(d.refundStatus === 'PENDING' || d.refundStatus === 'FAILED' ? [['refund', d.refundAmount ?? 0, d.buyerPhone, d.refundStatus] as const] : []),
     ].map(([kind, amt, to, status]) => (
-      <tr key={d.id + kind}><td className="td"><Link href={`/protect/${d.id}`} className="font-semibold underline">{d.ref}</Link></td><td className="td">{kind === 'payout' ? 'Payout to owner' : 'Refund to buyer'}</td><td className="td">{rwf(amt)}</td><td className="td">{to}</td><td className="td"><Chip t={status ?? ''} k={status === 'FAILED' ? 'info' : 'pending'} /></td>
+      <tr key={d.id + kind}><td className="td"><Link href={`/protect/${d.id}`} className="font-semibold underline">{d.ref}</Link></td><td className="td">{kind === 'payout' ? 'Payout to owner' : 'Refund to buyer'}</td><td className="td">{rwf(amt)}</td><td className="td">{to}</td><td className="td"><Chip t={status ?? ''} k={status === 'FAILED' ? 'danger' : 'warning'} /></td>
         <td className="td"><form action={staffConfirmTransfer} className="flex gap-2"><input type="hidden" name="id" value={d.id} /><input type="hidden" name="kind" value={kind} /><button name="ok" value="1" className={btn}>Mark sent</button></form></td></tr>)))}</Table></Box></div>}
 
     {bSel && <div className="mb-6"><Box title={`Stay problem: ${bSel.ref}`} right={<Link href={`/bookings/${bSel.id}`} className="text-sm font-semibold underline">Open booking</Link>}>
@@ -74,11 +74,11 @@ export default async function ProtectAdmin({ searchParams }: { searchParams: Pro
           <div><span className="text-mute">Guest:</span> {bSel.guest.name || '@' + bSel.guest.username} · {bSel.guestPhone}</div>
           <div><span className="text-mute">Host payout:</span> {bSel.payoutPhone ?? '–'}</div>
           <div><span className="text-mute">Stay:</span> {bSel.checkin} → {bSel.checkout} · {bSel.nights} nights · nights {rwf(bSel.subtotal)} + guest fee {rwf(bSel.guestFee)}</div>
-          <div className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 mt-2"><b>Guest says:</b> {bSel.disputeReason}</div>
+          <div className="rounded-xl bg-danger-soft text-danger px-4 py-3 mt-2"><b>Guest says:</b> {bSel.disputeReason}</div>
           <p className="text-mute mt-2">Call both sides, then decide how much of the nights goes back to the guest. The host gets the rest, less their fee. A full refund also returns the guest fee.</p>
         </div>
         <form action={staffResolveBooking} className="flex flex-col gap-3"><input type="hidden" name="id" value={bSel.id} />
-          {sp.error === 'note' && sp.bk && <div role="alert" className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Write what you decided and why. Both sides see it.</div>}
+          {sp.error === 'note' && sp.bk && <div role="alert" className="note note-danger">Write what you decided and why. Both sides see it.</div>}
           <label className="lbl !mb-0" htmlFor="brf">Refund of the nights to the guest (RWF)</label>
           <input id="brf" name="refund" inputMode="numeric" defaultValue="0" className="field" />
           <div className="text-xs text-mute -mt-1">0 = pay the host in full. {bSel.subtotal.toLocaleString('en-US')} = full refund.</div>
@@ -91,7 +91,7 @@ export default async function ProtectAdmin({ searchParams }: { searchParams: Pro
       ...(['PENDING', 'FAILED'].includes(b.payoutStatus ?? '') ? [['payout', b.payoutAmount ?? 0, b.payoutPhone, b.payoutStatus] as const] : []),
       ...(['PENDING', 'FAILED'].includes(b.refundStatus ?? '') ? [['refund', b.refundAmount ?? 0, b.guestPhone, b.refundStatus] as const] : []),
     ].map(([kind, amt, to, status]) => (
-      <tr key={b.id + kind}><td className="td"><Link href={`/bookings/${b.id}`} className="font-semibold underline">{b.ref}</Link></td><td className="td">{kind === 'payout' ? 'Payout to host' : 'Refund to guest'}</td><td className="td">{rwf(amt)}</td><td className="td">{to ?? '–'}</td><td className="td"><Chip t={status ?? ''} k={status === 'FAILED' ? 'info' : 'pending'} /></td>
+      <tr key={b.id + kind}><td className="td"><Link href={`/bookings/${b.id}`} className="font-semibold underline">{b.ref}</Link></td><td className="td">{kind === 'payout' ? 'Payout to host' : 'Refund to guest'}</td><td className="td">{rwf(amt)}</td><td className="td">{to ?? '–'}</td><td className="td"><Chip t={status ?? ''} k={status === 'FAILED' ? 'danger' : 'warning'} /></td>
         <td className="td"><form action={staffConfirmBookingTransfer} className="flex gap-2"><input type="hidden" name="id" value={b.id} /><input type="hidden" name="kind" value={kind} /><button name="ok" value="1" className={btn}>Mark sent</button></form></td></tr>)))}</Table></Box></div>}
 
     <div className="mb-6"><Box title="Stay bookings"><Table min={900} heads={['Booking', 'Dates', 'Guest', 'Guest paid', 'Host gets', 'Status', 'Updated', '']}>{bookings.length === 0 ? <tr><td className="td text-mute" colSpan={8}>No stay bookings yet.</td></tr> : bookings.map((b) => { const st = BOOKING_STATUS[b.status]; return (

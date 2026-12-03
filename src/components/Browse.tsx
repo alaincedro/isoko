@@ -43,13 +43,13 @@ export function SearchPill({ sp, space }: { sp: SearchParams; space?: Space }) {
   const drop = ['q', 'district', 'page', 'space', 'checkin', 'checkout', 'guests'];
   const keep = Object.entries(sp).filter(([k, v]) => v && !drop.includes(k) && !(k === 'category' && (!space || !tabCats(space).some((c) => c.slug === v))));
   return (
-    <form action="/search" role="search" className="relative flex items-center rounded-full border border-line shadow-pill p-2 bg-white w-full max-w-[720px] focus-within:ring-2 focus-within:ring-ink">
+    <form action="/search" role="search" className="relative flex items-center rounded-full border border-line shadow-pill p-2 bg-surface w-full max-w-[720px] focus-within:ring-2 focus-within:ring-ink">
       {space && <input type="hidden" name="space" value={space} />}
       {keep.map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <LookingFor cats={clientCats(space).map(({ slug, space, name, icon, blurb, subs }) => ({ slug, space, name, icon, blurb, subs }))} defaultQ={sp.q} placeholder={space === 'shop' ? 'Phone, sofa, cement…' : space ? 'House, plot, car…' : 'House, car, phone, sofa…'} />
       <label className="px-5 py-1.5 hidden sm:block"><span className="block text-xs font-semibold">Where</span>
-        <select name="district" defaultValue={sp.district || ''} className="text-sm outline-none bg-white text-mute"><option value="">Any district</option>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}</select></label>
-      <button aria-label="Search" className="w-11 h-11 rounded-full bg-brand hover:bg-brand-light transition-colors flex items-center justify-center shrink-0"><Icon name="search" size={18} stroke="#fff" sw={2.4} /></button>
+        <select name="district" defaultValue={sp.district || ''} className="text-sm outline-none bg-surface text-mute"><option value="">Any district</option>{DISTRICTS.map((d) => <option key={d}>{d}</option>)}</select></label>
+      <button aria-label="Search" className="w-11 h-11 rounded-full bg-primary hover:bg-primary-hover transition-colors flex items-center justify-center shrink-0"><Icon name="search" size={18} sw={2.4} /></button>
     </form>
   );
 }
@@ -60,7 +60,7 @@ export function CategoryBar({ sp, base, space }: { sp: SearchParams; base: strin
   const modes: [string, string][] = [['', 'All'], ['sale', 'Buy'], ['rent', 'Rent']];
   const cat = catBySlug(sp.category);
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 px-4 md:px-10 pt-3 border-b border-[#EBEBEB]">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 px-4 md:px-10 pt-3 border-b border-line">
       <div className="flex gap-7 overflow-x-auto min-w-0 flex-1 basis-[420px]">
         {cats.map((c) => { const on = (sp.category || '') === c.slug; return (
           <Link key={c.slug} href={base + qs(sp, { space, category: c.slug || undefined, sub: undefined, beds: c.slug === 'home' ? sp.beds : undefined })} className={'flex flex-col items-center gap-2 pt-2 pb-3 min-h-[44px] no-underline border-b-2 ' + (on ? 'text-ink border-ink' : 'text-mute border-transparent hover:text-ink')}>
@@ -102,19 +102,19 @@ export async function Results({ sp, base, sortBar = false }: { sp: SearchParams;
       {sortBar && sp.space !== 'stays' && <div className="flex flex-col gap-3 mb-5 text-sm"><span className="text-mute">0 results</span><div className="flex"><FormatSwitch sp={sp} base={base} /></div></div>}
       <div className="border border-line rounded-2xl p-8 sm:p-12 text-center">
         <div className="text-lg font-semibold">{tab ? `Nothing in ${tab.label} matches yet` : 'Nothing matches yet'}</div>
-        <p className="mt-2 mb-5 text-mute text-[15px]">Try fewer filters, or tell us what you need and we will search our network of owners and businesses.</p>
+        <p className="mt-2 mb-5 text-mute text-body">Try fewer filters, or tell us what you need and we will search our network of owners and businesses.</p>
         <div className="flex gap-3 justify-center flex-wrap">
           {elsewhere > 0 && <Link href={base + qs(sp, wide)} className="btn btn-dark">See {elsewhere} result{elsewhere === 1 ? '' : 's'} across IsokoX</Link>}
           <Link href={base + qs({}, { space: sp.space })} className="btn btn-soft">Clear filters</Link><Link href="/request" className="btn btn-primary">Make a request</Link></div>
       </div></>);
   }
   const store = sp.store ? res.storeName : null;
-  const chip = 'inline-flex items-center gap-2 rounded-full bg-wash border border-line px-4 min-h-[40px] text-sm font-semibold no-underline';
+  const chip = 'inline-flex items-center gap-2 rounded-full bg-surface-muted border border-line px-4 min-h-[40px] text-sm font-semibold no-underline';
   const parts = [res.listings && `${res.listings} listing${res.listings === 1 ? '' : 's'}`, res.products && `${res.products} business product${res.products === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
   return (
     <>
-      {res.corrected && <p className="mb-3 text-[15px]">Showing results for <b>&ldquo;{res.corrected}&rdquo;</b>. <span className="text-mute">You typed &ldquo;{sp.q}&rdquo;.</span></p>}
-      {res.relaxed && <p role="status" className="mb-3 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">No exact match for &ldquo;{sp.q}&rdquo;. Showing items that match some of your words.</p>}
+      {res.corrected && <p className="mb-3 text-body">Showing results for <b>&ldquo;{res.corrected}&rdquo;</b>. <span className="text-mute">You typed &ldquo;{sp.q}&rdquo;.</span></p>}
+      {res.relaxed && <p role="status" className="mb-3 note note-warning">No exact match for &ldquo;{sp.q}&rdquo;. Showing items that match some of your words.</p>}
       {(store || (tab && sp.q) || res.understood.district || res.understood.max) && <div className="mb-4 flex flex-wrap gap-2">
         {store && <Link href={base + qs(sp, { store: undefined })} className={chip}>Only {store}<Icon name="x" size={14} sw={2.4} /></Link>}
         {res.understood.district && <Link href={base + qs(sp, { q: stripUnderstood(sp.q ?? '', 'district') || undefined })} className={chip} title="Search every district">In {res.understood.district}<Icon name="x" size={14} sw={2.4} /></Link>}
@@ -126,8 +126,8 @@ export async function Results({ sp, base, sortBar = false }: { sp: SearchParams;
           <FormatSwitch sp={sp} base={base} />
           <div className="flex gap-1.5 flex-wrap">{[['', 'Best match'], ...(sp.space === 'stays' || (catBySlug(sp.category) && !catBySlug(sp.category)!.tools.includes('auctions')) ? [] : [['ending', 'Ending soonest']]), ['new', 'New arrivals'], ['price_asc', 'Lowest price'], ['price_desc', 'Highest price']].map(([k, l]) => <Link key={k} href={base + qs(sp, { sort: k || undefined })} className={'rounded-full px-3.5 py-2 font-semibold no-underline ' + ((sp.sort || '') === k ? 'bg-ink text-white' : 'border border-line')}>{l}</Link>)}</div></div>}
       </div>
-      {sp.format === 'auction' && <Link href="/post?format=auction" className="mb-6 flex items-center gap-3 rounded-2xl bg-brand-soft/60 border border-brand/20 px-4 py-3 no-underline hover:border-brand/50 transition">
-        <Icon name="gavel" size={20} sw={2} className="text-brand-dark shrink-0" /><span className="text-sm flex-1"><b>Got something to sell?</b> Start an auction in minutes. Free to list; Quick setup suggests the prices.</span><Icon name="chevR" size={14} sw={2.4} /></Link>}
+      {sp.format === 'auction' && <Link href="/post?format=auction" className="mb-6 flex items-center gap-3 rounded-2xl bg-primary-soft/60 border border-primary/20 px-4 py-3 no-underline hover:border-primary/50 transition">
+        <Icon name="gavel" size={20} sw={2} className="text-primary-deep shrink-0" /><span className="text-sm flex-1"><b>Got something to sell?</b> Start an auction in minutes. Free to list; Quick setup suggests the prices.</span><Icon name="chevR" size={14} sw={2.4} /></Link>}
       <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-x-4 sm:gap-x-6 gap-y-8">{res.items.map((h) => <HitCard key={hitKey(h)} h={h} favs={favs} stay={stayCtx(sp)} ratings={ratings} />)}</div>
       {res.pages > 1 && (
         <nav className="flex justify-center items-center gap-2 mt-10 flex-wrap" aria-label="Pages">
@@ -147,7 +147,7 @@ function FormatSwitch({ sp, base }: { sp: SearchParams; base: string }) {
   return (
     <div role="group" aria-label="Buying format" className="inline-flex shrink-0 border border-line rounded-full p-[3px]">{opts.map(([k, l]) => { const on = (sp.format || '') === k; return (
       <Link key={k} href={base + qs(sp, { format: k || undefined, sort: k === 'auction' && !sp.sort ? 'ending' : k !== 'auction' && sp.sort === 'ending' ? undefined : sp.sort })} aria-current={on ? 'true' : undefined}
-        className={'rounded-full px-3.5 min-h-[38px] flex items-center font-semibold no-underline whitespace-nowrap ' + (on ? 'bg-ink text-white' : 'hover:bg-wash')}>{l}</Link>); })}</div>);
+        className={'rounded-full px-3.5 min-h-[38px] flex items-center font-semibold no-underline whitespace-nowrap ' + (on ? 'bg-ink text-white' : 'hover:bg-surface-muted')}>{l}</Link>); })}</div>);
 }
 
 /** Dates from the Stays search, carried onto stay cards (total price) and their pages. */

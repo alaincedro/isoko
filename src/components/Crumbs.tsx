@@ -21,11 +21,11 @@ export function Crumbs({ space, items }: { space?: Space; items: [string, string
 export function ContactBar({ price, unit, call, whatsapp, callLabel = 'Call' }: { price: string; unit?: string; call: string; whatsapp: string; callLabel?: string }) {
   return (<>
     <div className="h-20 md:hidden" />
-    <div className="md:hidden action-bar fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line px-4 py-3 flex items-center justify-between gap-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+    <div className="md:hidden action-bar fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-line px-4 py-3 flex items-center justify-between gap-3 pb-[max(12px,env(safe-area-inset-bottom))]">
       <div className="min-w-0"><div className="font-semibold truncate">{price}</div>{unit && <div className="text-sm text-mute">{unit}</div>}</div>
       <div className="flex gap-2 shrink-0">
         <a href={whatsapp} aria-label="Message on WhatsApp" className="btn btn-outline !min-h-[48px] !w-12 !px-0"><Icon name="chat" size={20} sw={2} /></a>
-        <a href={call} className="btn btn-primary !min-h-[48px] !px-5"><Icon name="phone" size={18} stroke="#fff" sw={2} />{callLabel}</a>
+        <a href={call} className="btn btn-primary !min-h-[48px] !px-5"><Icon name="phone" size={18} sw={2} />{callLabel}</a>
       </div>
     </div>
   </>);

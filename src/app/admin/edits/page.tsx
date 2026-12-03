@@ -10,7 +10,7 @@ import { currentData, diffEdit, type EditData } from '@/lib/listingEdits';
 import { approveEdit, rejectEdit } from '../actions';
 
 export const dynamic = 'force-dynamic';
-const btn = 'border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px] bg-white';
+const btn = 'border border-line rounded-lg px-3 py-2 text-small font-semibold min-h-[36px] bg-surface';
 
 export default async function Edits({ searchParams }: { searchParams: Promise<{ id?: string; error?: string }> }) {
   await loadCatalog();
@@ -34,7 +34,7 @@ export default async function Edits({ searchParams }: { searchParams: Promise<{ 
   return (<>
     <PageHead title="Listing changes" sub="Owners' edits to public listings. Buyers see the approved version until you approve the change." />
     {queue.length > 0 && <div className="mb-6"><Box title={`${queue.length} waiting`}><Table min={720} heads={['Listing', 'Owner', 'Fields changed', 'Sent']}>{queue.map((e) => (
-      <tr key={e.id} className={e.id === sel?.id ? 'bg-wash' : ''}><td className="td"><Link href={`/admin/edits?id=${e.id}`} className="font-semibold underline">{e.listing.ref}</Link><div className="text-xs text-mute">{e.listing.title}</div></td>
+      <tr key={e.id} className={e.id === sel?.id ? 'bg-surface-muted' : ''}><td className="td"><Link href={`/admin/edits?id=${e.id}`} className="font-semibold underline">{e.listing.ref}</Link><div className="text-xs text-mute">{e.listing.title}</div></td>
         <td className="td">{e.listing.owner.name || '@' + e.listing.owner.username}</td>
         <td className="td">{(() => { const b = currentData(e.listing, []); return diffEdit(b, parseJson<EditData>(e.data, b), e.listing.category).map(([f]) => f).join(', ') || 'Photos'; })()}</td>
         <td className="td">{timeAgo(e.createdAt)}</td></tr>))}</Table></Box></div>}
@@ -44,19 +44,19 @@ export default async function Edits({ searchParams }: { searchParams: Promise<{ 
         <div className="p-6 flex flex-col gap-6">
           <div className="text-sm text-mute">{catLabel(sel.listing.category)} · by {sel.listing.owner.name || '@' + sel.listing.owner.username} · sent {timeAgo(sel.createdAt)}</div>
           {view.rows.length > 0 ? <Table min={640} heads={['Field', 'Now (public)', 'Proposed']}>{view.rows.map(([f, a, b]) => (
-            <tr key={f}><td className="td font-semibold whitespace-nowrap align-top">{f}</td><td className="td align-top whitespace-pre-line text-mute line-through decoration-[#B0B0B0]">{a}</td><td className="td align-top whitespace-pre-line bg-[#E3F4EA]/50">{b}</td></tr>))}</Table>
+            <tr key={f}><td className="td font-semibold whitespace-nowrap align-top">{f}</td><td className="td align-top whitespace-pre-line text-mute line-through decoration-line-strong">{a}</td><td className="td align-top whitespace-pre-line bg-success-soft/50">{b}</td></tr>))}</Table>
             : <div className="text-sm">Only the photos changed.</div>}
           {photosChanged && <div className="grid md:grid-cols-2 gap-6"><div><div className="text-sm font-semibold mb-2">Photos now</div><Strip urls={view.before.photos} /></div><div><div className="text-sm font-semibold mb-2">Proposed photos</div><Strip urls={view.after.photos} /></div></div>}
-          {(view.rows.some(([f]) => ['Contact phone', 'Price', 'Location'].includes(f))) && <div className="rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">Price, location or phone changed. Check these against the verification visit before approving.</div>}
+          {(view.rows.some(([f]) => ['Contact phone', 'Price', 'Location'].includes(f))) && <div className="note note-warning">Price, location or phone changed. Check these against the verification visit before approving.</div>}
           <form action={approveEdit} className="flex flex-col gap-3 max-w-[640px]"><input type="hidden" name="id" value={sel.id} />
-            {sp.error === 'note' && <div role="alert" className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Write a note so the owner knows what to fix.</div>}
+            {sp.error === 'note' && <div role="alert" className="note note-danger">Write a note so the owner knows what to fix.</div>}
             <label className="lbl !mb-0" htmlFor="note">Note to the owner</label><textarea id="note" name="note" rows={2} placeholder="Required when rejecting" className="field !text-sm" />
-            <div className="flex gap-2"><button className={btn + ' !bg-ink !text-white !border-ink'}>Approve and publish</button><button formAction={rejectEdit} className={btn + ' !text-[#8C1D18]'}>Reject</button></div>
+            <div className="flex gap-2"><button className={btn + ' !bg-ink !text-white !border-ink'}>Approve and publish</button><button formAction={rejectEdit} className={btn + ' !text-danger'}>Reject</button></div>
           </form>
         </div></Box></div>
     ) : <div className="mb-6 card p-8 text-center text-mute">No changes waiting. When an owner edits a public listing, it appears here.</div>}
 
     {recent.length > 0 && <Box title="Recently reviewed"><Table min={560} heads={['Listing', 'Decision', 'Note', 'When']}>{recent.map((e) => (
-      <tr key={e.id}><td className="td"><Link href={`/listings/${e.listing.ref}`} className="font-semibold underline">{e.listing.ref}</Link><div className="text-xs text-mute">{e.listing.title}</div></td><td className="td"><Chip t={e.status === 'APPROVED' ? 'Approved' : 'Rejected'} k={e.status === 'APPROVED' ? 'live' : 'info'} /></td><td className="td">{e.note ?? '–'}</td><td className="td">{e.reviewedAt ? timeAgo(e.reviewedAt) : '–'}</td></tr>))}</Table></Box>}
+      <tr key={e.id}><td className="td"><Link href={`/listings/${e.listing.ref}`} className="font-semibold underline">{e.listing.ref}</Link><div className="text-xs text-mute">{e.listing.title}</div></td><td className="td"><Chip t={e.status === 'APPROVED' ? 'Approved' : 'Rejected'} k={e.status === 'APPROVED' ? 'success' : 'danger'} /></td><td className="td">{e.note ?? '–'}</td><td className="td">{e.reviewedAt ? timeAgo(e.reviewedAt) : '–'}</td></tr>))}</Table></Box>}
   </>);
 }

@@ -33,17 +33,17 @@ export function CategoryMenu({ spaces, cats, initial }: { spaces: Space[]; cats:
   return (
     <div ref={root} onMouseEnter={() => hover(true)} onMouseLeave={() => hover(false)}>
       <button type="button" aria-expanded={open} aria-controls="cat-menu" onClick={() => { clearTimeout(timer.current); const next = open && byHover.current ? true : !open; byHover.current = false; setOpen(next); }}
-        className={'flex items-center gap-1.5 px-3 min-h-[40px] rounded-full no-underline whitespace-nowrap transition-colors ' + (open ? 'bg-ink text-white' : 'text-mute hover:text-ink hover:bg-wash')}>
+        className={'flex items-center gap-1.5 px-3 min-h-[40px] rounded-full no-underline whitespace-nowrap transition-colors ' + (open ? 'bg-ink text-white' : 'text-mute hover:text-ink hover:bg-surface-muted')}>
         <Icon name="grid" size={16} />All categories<svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true" className={'transition-transform ' + (open ? 'rotate-180' : '')}><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
       </button>
       {open && (
-        <div id="cat-menu" className="absolute left-10 right-10 top-full z-50 mt-1 bg-white rounded-2xl border border-line shadow-[0_2px_4px_rgba(18,18,20,.04),0_24px_56px_-12px_rgba(18,18,20,.22)] overflow-hidden flex max-h-[min(560px,calc(100dvh-160px))]">
-          <nav aria-label="Spaces" className="w-[240px] shrink-0 bg-wash p-2 flex flex-col gap-0.5">
+        <div id="cat-menu" className="absolute left-10 right-10 top-full z-50 mt-1 bg-surface rounded-2xl border border-line shadow-pop overflow-hidden flex max-h-[min(560px,calc(100dvh-160px))]">
+          <nav aria-label="Spaces" className="w-[240px] shrink-0 bg-surface-muted p-2 flex flex-col gap-0.5">
             {spaces.map((s) => { const on = s.key === space; return (
               <Link key={s.key} href={`/search?space=${s.key}`} onMouseEnter={() => setSpace(s.key)} onFocus={() => setSpace(s.key)} aria-current={on ? 'true' : undefined}
-                className={'flex items-center gap-3 px-3 py-3 rounded-xl no-underline transition-colors ' + (on ? 'bg-white shadow-pill text-ink' : 'text-ink/80 hover:bg-white/60')}>
-                <Icon name={s.icon} size={20} className={on ? 'text-brand-dark' : ''} />
-                <span className="min-w-0 flex-1"><span className="block font-semibold text-[15px]">{s.label}</span><span className="block text-xs text-mute line-clamp-1">{s.blurb}</span></span>
+                className={'flex items-center gap-3 px-3 py-3 rounded-xl no-underline transition-colors ' + (on ? 'bg-surface shadow-pill text-ink' : 'text-ink/80 hover:bg-surface/60')}>
+                <Icon name={s.icon} size={20} className={on ? 'text-primary-deep' : ''} />
+                <span className="min-w-0 flex-1"><span className="block font-semibold text-body">{s.label}</span><span className="block text-xs text-mute line-clamp-1">{s.blurb}</span></span>
                 <svg width="8" height="12" viewBox="0 0 8 12" aria-hidden="true" className={on ? 'text-ink' : 'text-transparent'}><path d="M2 2l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
               </Link>); })}
             <Link href="/categories" className="mt-auto flex items-center gap-2 px-3 py-3 text-sm font-semibold underline">See all categories</Link>
@@ -53,8 +53,8 @@ export function CategoryMenu({ spaces, cats, initial }: { spaces: Space[]; cats:
               {list.map((c) => (
                 <div key={c.slug} className="min-w-0">
                   <Link href={href(c)} className="flex items-center gap-2.5 no-underline group">
-                    <span className="w-9 h-9 rounded-lg bg-wash grid place-items-center shrink-0 group-hover:bg-brand-soft group-hover:text-brand-dark transition-colors"><Icon name={c.icon} size={18} /></span>
-                    <span className="font-semibold text-[15px] group-hover:underline truncate">{c.name}</span>
+                    <span className="w-9 h-9 rounded-lg bg-surface-muted grid place-items-center shrink-0 group-hover:bg-primary-soft group-hover:text-primary-deep transition-colors"><Icon name={c.icon} size={18} /></span>
+                    <span className="font-semibold text-body group-hover:underline truncate">{c.name}</span>
                   </Link>
                   {c.subs.length > 0 && <ul className="mt-2 ml-[46px] flex flex-col gap-1">{c.subs.slice(0, 6).map((s) => <li key={s}><Link href={href(c, s)} className="text-[14px] text-ink/70 hover:text-ink no-underline hover:underline">{s}</Link></li>)}
                     {c.subs.length > 6 && <li><Link href={href(c)} className="text-[14px] font-semibold underline">All {c.name}</Link></li>}</ul>}

@@ -17,10 +17,10 @@ import type { Business, FoodOrder } from '@/db/schema';
  */
 const O = schema.foodOrders;
 const SITE = () => process.env.SITE_URL || 'http://localhost:3000';
-export const FOOD_STATUS: Record<string, { label: string; tone: 'live' | 'pending' | 'info' | 'off' | 'blue' }> = {
-  AWAITING_PAYMENT: { label: 'Waiting for payment', tone: 'pending' }, PAID: { label: 'Waiting for the restaurant', tone: 'pending' },
-  ACCEPTED: { label: 'Accepted, being prepared', tone: 'live' }, DONE: { label: 'Completed', tone: 'off' },
-  DECLINED: { label: 'Declined, refunded', tone: 'info' }, EXPIRED: { label: 'No answer, refunded', tone: 'info' }, FAILED: { label: 'Payment failed', tone: 'off' },
+export const FOOD_STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' | 'info' }> = {
+  AWAITING_PAYMENT: { label: 'Waiting for payment', tone: 'warning' }, PAID: { label: 'Waiting for the restaurant', tone: 'warning' },
+  ACCEPTED: { label: 'Accepted, being prepared', tone: 'success' }, DONE: { label: 'Completed', tone: 'neutral' },
+  DECLINED: { label: 'Declined, refunded', tone: 'danger' }, EXPIRED: { label: 'No answer, refunded', tone: 'danger' }, FAILED: { label: 'Payment failed', tone: 'neutral' },
 };
 export type Line = { ref: string; title: string; price: number; qty: number };
 export { foodFee } from './config';

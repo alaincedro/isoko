@@ -46,19 +46,19 @@ export default async function Compare({ searchParams }: { searchParams: Promise<
       <main className="max-w-[1280px] mx-auto px-4 md:px-10 pt-8 md:pt-12">
         <h1 className="page-title">Compare</h1>
         {cols.length < 2 ? (
-          <div className="mt-6 rounded-2xl bg-wash p-8 max-w-[640px]"><div className="font-semibold text-[17px]">Pick at least two items</div><p className="text-[15px] text-mute mt-1">Tap “Compare” on any listing or product page, then come back here. You can compare up to four.</p><Link href="/search" className="btn btn-primary mt-4">Browse items</Link></div>
+          <div className="mt-6 rounded-2xl bg-surface-muted p-8 max-w-[640px]"><div className="font-semibold text-subhead">Pick at least two items</div><p className="text-body text-mute mt-1">Tap “Compare” on any listing or product page, then come back here. You can compare up to four.</p><Link href="/search" className="btn btn-primary mt-4">Browse items</Link></div>
         ) : (
           <div className="mt-6 -mx-4 px-4 md:mx-0 md:px-0 overflow-x-auto">
             <table className="w-full min-w-[640px] border-collapse table-fixed">
               <thead><tr><th className="w-[140px]"><span className="sr-only">Detail</span></th>{cols.map((c) => (
                 <th key={c.key} className="text-left align-top p-3 font-normal">
-                  <Link href={c.href} className="block no-underline group"><span className="block aspect-[4/3] rounded-xl overflow-hidden bg-wash">{c.img && <img src={c.img} alt="" className="w-full h-full object-cover" />}</span>
+                  <Link href={c.href} className="block no-underline group"><span className="block aspect-[4/3] rounded-xl overflow-hidden bg-surface-muted">{c.img && <img src={c.img} alt="" className="w-full h-full object-cover" />}</span>
                     <span className="block mt-3 font-semibold leading-snug line-clamp-2 group-hover:underline">{c.title}</span></Link>
-                  <span className="block mt-1 text-[17px] font-bold">{c.price}</span><span className="block text-sm text-mute">{c.seller}</span>
+                  <span className="block mt-1 text-subhead font-bold">{c.price}</span><span className="block text-sm text-mute">{c.seller}</span>
                 </th>))}</tr></thead>
               <tbody>{labels.map((lab) => (
                 <tr key={lab} className="border-t border-line"><th scope="row" className="text-left align-top p-3 text-sm font-medium text-mute">{lab}</th>
-                  {cols.map((c) => <td key={c.key} className="p-3 text-[15px] align-top">{c.rows.get(lab) ?? <span className="text-mute">–</span>}</td>)}</tr>))}</tbody>
+                  {cols.map((c) => <td key={c.key} className="p-3 text-body align-top">{c.rows.get(lab) ?? <span className="text-mute">–</span>}</td>)}</tr>))}</tbody>
             </table>
           </div>)}
       </main>

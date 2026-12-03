@@ -21,16 +21,16 @@ import type { Booking } from '@/db/schema';
  */
 const B = schema.bookings;
 const SITE = () => process.env.SITE_URL || 'http://localhost:3000';
-export const BOOKING_STATUS: Record<string, { label: string; guest: string; tone: 'live' | 'pending' | 'info' | 'off' | 'blue' }> = {
-  AWAITING_PAYMENT: { label: 'Waiting for payment', guest: 'Waiting for your payment', tone: 'pending' },
-  REQUESTED: { label: 'Request: accept or decline', guest: 'Paid, waiting for the host', tone: 'pending' },
-  CONFIRMED: { label: 'Confirmed', guest: 'Confirmed', tone: 'blue' },
-  DISPUTED: { label: 'Problem reported', guest: 'Problem reported', tone: 'info' },
-  COMPLETED: { label: 'Completed', guest: 'Completed', tone: 'live' },
-  CANCELLED: { label: 'Cancelled', guest: 'Cancelled', tone: 'off' },
-  DECLINED: { label: 'Declined', guest: 'Declined by the host', tone: 'off' },
-  EXPIRED: { label: 'Expired', guest: 'Host did not reply', tone: 'off' },
-  FAILED: { label: 'Payment failed', guest: 'Payment failed', tone: 'off' },
+export const BOOKING_STATUS: Record<string, { label: string; guest: string; tone: 'success' | 'warning' | 'danger' | 'neutral' | 'info' }> = {
+  AWAITING_PAYMENT: { label: 'Waiting for payment', guest: 'Waiting for your payment', tone: 'warning' },
+  REQUESTED: { label: 'Request: accept or decline', guest: 'Paid, waiting for the host', tone: 'warning' },
+  CONFIRMED: { label: 'Confirmed', guest: 'Confirmed', tone: 'info' },
+  DISPUTED: { label: 'Problem reported', guest: 'Problem reported', tone: 'danger' },
+  COMPLETED: { label: 'Completed', guest: 'Completed', tone: 'success' },
+  CANCELLED: { label: 'Cancelled', guest: 'Cancelled', tone: 'neutral' },
+  DECLINED: { label: 'Declined', guest: 'Declined by the host', tone: 'neutral' },
+  EXPIRED: { label: 'Expired', guest: 'Host did not reply', tone: 'neutral' },
+  FAILED: { label: 'Payment failed', guest: 'Payment failed', tone: 'neutral' },
 };
 export const OPEN_BOOKING = ['AWAITING_PAYMENT', 'REQUESTED', 'CONFIRMED', 'DISPUTED'];
 

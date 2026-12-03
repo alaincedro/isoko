@@ -24,7 +24,7 @@ export default async function ReviewsAdmin({ searchParams }: { searchParams: Pro
   const tab = (k: string, l: string) => <Link href={k ? `/admin/reviews?show=${k}` : '/admin/reviews'} className={'rounded-full px-4 min-h-[40px] inline-flex items-center text-sm font-semibold no-underline ' + ((sp.show ?? '') === k ? 'bg-ink text-white' : 'border border-line')}>{l}</Link>;
   return (<>
     <PageHead title="Reviews" sub="Two-way reviews after completed stays. They publish when both sides have written one or after 14 days. Hide only reviews that break the rules; never because a rating is low." />
-    {sp.error === 'reason' && <div role="alert" className="mb-5 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Choose why the review is hidden.</div>}
+    {sp.error === 'reason' && <div role="alert" className="mb-5 note note-danger">Choose why the review is hidden.</div>}
     <Tiles>
       <Tile label="Published" value={pub.length} icon="chat" />
       <Tile label="Waiting for the other side" value={rows.filter((r) => r.status === 'WAITING').length} icon="clock" />
@@ -34,16 +34,16 @@ export default async function ReviewsAdmin({ searchParams }: { searchParams: Pro
     <div className="flex flex-wrap gap-2 mb-4">{tab('', 'All')}{tab('low', '1–2 stars')}{tab('hidden', 'Hidden')}</div>
     <Box><Table min={980} heads={['Review', 'By', 'Rating', 'Booking', 'Status', 'Action']}>
       {list.length === 0 ? <tr><td className="td text-mute" colSpan={6}>No reviews here.</td></tr> : list.map((r) => (
-        <tr key={r.id}><td className="td max-w-[420px]"><div className="text-sm line-clamp-3">{r.comment}</div>{r.response && <div className="text-xs text-mute mt-1">Reply: {r.response}</div>}{r.hiddenReason && <div className="text-xs text-[#8C1D18] mt-1">Hidden: {r.hiddenReason}</div>}</td>
+        <tr key={r.id}><td className="td max-w-[420px]"><div className="text-sm line-clamp-3">{r.comment}</div>{r.response && <div className="text-xs text-mute mt-1">Reply: {r.response}</div>}{r.hiddenReason && <div className="text-xs text-danger mt-1">Hidden: {r.hiddenReason}</div>}</td>
           <td className="td">{r.author.name || '@' + r.author.username}<div className="text-xs text-mute">{r.by === 'guest' ? 'Guest about the stay' : 'Host about the guest'}</div></td>
-          <td className="td whitespace-nowrap">{'★'.repeat(r.rating)}<span className="text-[#DDDDDD]">{'★'.repeat(5 - r.rating)}</span></td>
+          <td className="td whitespace-nowrap">{'★'.repeat(r.rating)}<span className="text-line-strong">{'★'.repeat(5 - r.rating)}</span></td>
           <td className="td"><Link href={`/bookings/${r.booking.id}`} className="font-semibold underline">{r.booking.ref}</Link><div className="text-xs text-mute">{timeAgo(r.createdAt)}</div></td>
-          <td className="td"><Chip t={r.status === 'WAITING' ? 'Waiting' : r.status === 'HIDDEN' ? 'Hidden' : 'Published'} k={r.status === 'PUBLISHED' ? 'live' : r.status === 'HIDDEN' ? 'off' : 'pending'} /></td>
+          <td className="td"><Chip t={r.status === 'WAITING' ? 'Waiting' : r.status === 'HIDDEN' ? 'Hidden' : 'Published'} k={r.status === 'PUBLISHED' ? 'success' : r.status === 'HIDDEN' ? 'neutral' : 'warning'} /></td>
           <td className="td">{r.status === 'HIDDEN'
-            ? <form action={staffShowReview}><input type="hidden" name="id" value={r.id} /><button className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px]">Show again</button></form>
+            ? <form action={staffShowReview}><input type="hidden" name="id" value={r.id} /><button className="border border-line rounded-lg px-3 py-2 text-small font-semibold min-h-[36px]">Show again</button></form>
             : <form action={staffHideReview} className="flex gap-2"><input type="hidden" name="id" value={r.id} />
               <select name="reason" required defaultValue="" aria-label="Reason" className="field !min-h-[36px] !py-1 !text-sm !w-[170px]"><option value="" disabled>Reason…</option>{REASONS.map((x) => <option key={x}>{x}</option>)}</select>
-              <ConfirmButton message="Hide this review from the site?" className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px]">Hide</ConfirmButton></form>}</td></tr>))}
+              <ConfirmButton message="Hide this review from the site?" className="border border-line rounded-lg px-3 py-2 text-small font-semibold min-h-[36px]">Hide</ConfirmButton></form>}</td></tr>))}
     </Table></Box>
   </>);
 }

@@ -74,9 +74,9 @@ export const BUSINESS_TYPES = [
   { key: 'sole', label: 'Sole trader / individual enterprise', doc: 'RDB certificate of registration' },
   { key: 'cooperative', label: 'Cooperative', doc: 'RCA certificate of registration' },
 ];
-export const BUSINESS_STATUS: Record<string, { label: string; tone: 'live'|'pending'|'info'|'off' }> = {
-  PENDING: { label: 'Under review', tone: 'pending' }, NEEDS_INFO: { label: 'Needs more information', tone: 'info' },
-  APPROVED: { label: 'Verified', tone: 'live' }, REJECTED: { label: 'Not approved', tone: 'off' }, SUSPENDED: { label: 'Suspended', tone: 'info' },
+export const BUSINESS_STATUS: Record<string, { label: string; tone: 'success'|'warning'|'danger'|'neutral' }> = {
+  PENDING: { label: 'Under review', tone: 'warning' }, NEEDS_INFO: { label: 'Needs more information', tone: 'danger' },
+  APPROVED: { label: 'Verified', tone: 'success' }, REJECTED: { label: 'Not approved', tone: 'neutral' }, SUSPENDED: { label: 'Suspended', tone: 'danger' },
 };
 export const BUSINESS_CHECKS = [
   { key: 'certificate', label: 'Registration certificate is genuine and readable' },
@@ -236,14 +236,14 @@ export const POLICY = {
   visitSlots: ['09:00-11:00', '11:00-13:00', '14:00-16:00', '16:00-18:00'],
 };
 
-export const LISTING_STATUS: Record<string, { label: string; tone: 'live'|'pending'|'info'|'off'|'brand' }> = {
-  DRAFT: { label: 'Draft', tone: 'off' },
-  PENDING_VISIT: { label: 'Pending verification', tone: 'pending' },
-  NEEDS_INFO: { label: 'Needs info', tone: 'info' },
-  LIVE: { label: 'Live', tone: 'live' },
-  EXPIRED: { label: 'Expired', tone: 'off' },
-  CLOSED: { label: 'Sold / rented', tone: 'off' },
-  REMOVED: { label: 'Removed', tone: 'info' },
+export const LISTING_STATUS: Record<string, { label: string; tone: 'success'|'warning'|'danger'|'neutral'|'primary' }> = {
+  DRAFT: { label: 'Draft', tone: 'neutral' },
+  PENDING_VISIT: { label: 'Pending verification', tone: 'warning' },
+  NEEDS_INFO: { label: 'Needs info', tone: 'danger' },
+  LIVE: { label: 'Live', tone: 'success' },
+  EXPIRED: { label: 'Expired', tone: 'neutral' },
+  CLOSED: { label: 'Sold / rented', tone: 'neutral' },
+  REMOVED: { label: 'Removed', tone: 'danger' },
 };
 export const REQUEST_STATUS = ['NEW','SEARCHING','MATCHED','CALLED_BACK','CLOSED'] as const;
 export const REQUEST_LABEL: Record<string,string> = { NEW:'New', SEARCHING:'Searching', MATCHED:'Matched', CALLED_BACK:'Called back', CLOSED:'Closed' };

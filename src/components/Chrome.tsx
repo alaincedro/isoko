@@ -40,10 +40,10 @@ const spaceHref = (k: string) => `/search?space=${k}`;
 /** Stays · Rent & buy · Shop as one segmented control: the three spaces read as modes of one marketplace. */
 function SpaceTabs({ active, className = '' }: { active?: Space; className?: string }) {
   return (
-    <nav aria-label="Browse" className={'bg-wash rounded-full p-1 ' + className}>
+    <nav aria-label="Browse" className={'bg-surface-muted rounded-full p-1 ' + className}>
       {SPACES.map((s) => { const on = s.key === active; return (
         <Link key={s.key} href={spaceHref(s.key)} aria-current={on ? 'page' : undefined}
-          className={'flex items-center justify-center gap-2 min-h-[40px] px-3 md:px-5 rounded-full no-underline text-[14px] md:text-[15px] whitespace-nowrap transition-all ' + (on ? 'bg-white text-ink font-semibold shadow-pill' : 'text-mute font-medium hover:text-ink')}>
+          className={'flex items-center justify-center gap-2 min-h-[40px] px-3 md:px-5 rounded-full no-underline text-[14px] md:text-body whitespace-nowrap transition-all ' + (on ? 'bg-surface text-ink font-semibold shadow-pill' : 'text-mute font-medium hover:text-ink')}>
           <Icon name={s.icon} size={18} sw={on ? 2 : 1.7} />{s.label}</Link>); })}
     </nav>
   );
@@ -54,7 +54,7 @@ function MenuLink({ href, icon, children, strong, badge, className = '' }: { hre
   return (
     <Link href={href} className={'menu-item ' + className + (strong ? ' font-semibold' : '')}>
       <Icon name={icon} size={18} className="text-mute" /><span className="flex-1">{children}</span>
-      {!!badge && <span className="bg-brand text-ink rounded-full text-xs font-semibold px-2 py-0.5">{badge}</span>}
+      {!!badge && <span className="bg-primary text-primary-fg rounded-full text-xs font-semibold px-2 py-0.5">{badge}</span>}
     </Link>);
 }
 const Group = ({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) => (
@@ -74,19 +74,19 @@ export async function Header({ space, query }: { active?: string; space?: Space;
   const tab = space;
   const postLabel = t(tab === 'stays' ? 'postStays' : tab === 'shop' ? 'postShop' : 'post');
   return (
-    <header className="md:sticky md:top-0 z-40 bg-white/90 backdrop-blur-xl backdrop-saturate-150 border-b border-line">
+    <header className="md:sticky md:top-0 z-40 bg-surface/90 backdrop-blur-xl backdrop-saturate-150 border-b border-line">
       <div className="max-w-[1440px] mx-auto flex items-center justify-between gap-3 px-4 md:px-10 h-16 md:h-[76px]">
         <div className="shrink-0"><Logo /></div>
         <div className="hidden md:flex flex-1 justify-center min-w-0"><SearchPill sp={query ?? {}} space={tab === 'stays' ? undefined : tab} /></div>
         <div className="flex items-center justify-end gap-1.5 shrink-0">
-          <Link href="/post" className="hidden md:flex items-center gap-1.5 text-[15px] font-semibold px-4 min-h-[44px] rounded-full hover:bg-wash no-underline whitespace-nowrap"><Icon name="plus" size={16} sw={2.2} /><span className="xl:hidden">{tab === 'stays' ? 'Host' : 'Sell'}</span><span className="hidden xl:inline">{postLabel}</span></Link>
+          <Link href="/post" className="hidden md:flex items-center gap-1.5 text-body font-semibold px-4 min-h-[44px] rounded-full hover:bg-surface-muted no-underline whitespace-nowrap"><Icon name="plus" size={16} sw={2.2} /><span className="xl:hidden">{tab === 'stays' ? 'Host' : 'Sell'}</span><span className="hidden xl:inline">{postLabel}</span></Link>
           {user && <>
-            <Link href="/account?tab=favorites" aria-label="Saved" title="Saved" className="hidden lg:grid place-items-center w-11 h-11 rounded-full hover:bg-wash"><Icon name="heart" size={20} /></Link>
-            <Link href="/messages" aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox" className="hidden lg:grid relative place-items-center w-11 h-11 rounded-full hover:bg-wash"><Icon name="chat" size={20} />{unread > 0 && <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-brand ring-2 ring-white" />}</Link>
+            <Link href="/account?tab=favorites" aria-label="Saved" title="Saved" className="hidden lg:grid place-items-center w-11 h-11 rounded-full hover:bg-surface-muted"><Icon name="heart" size={20} /></Link>
+            <Link href="/messages" aria-label={unread ? `Inbox, ${unread} unread` : 'Inbox'} title="Inbox" className="hidden lg:grid relative place-items-center w-11 h-11 rounded-full hover:bg-surface-muted"><Icon name="chat" size={20} />{unread > 0 && <span className="absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-white" />}</Link>
           </>}
-          <form action={setLang}><input type="hidden" name="lang" value={l === 'en' ? 'rw' : 'en'} /><button className="text-sm font-semibold text-mute hover:text-ink px-3 min-h-[44px] min-w-[44px] rounded-full hover:bg-wash" aria-label="Switch language">{l === 'en' ? 'RW' : 'EN'}</button></form>
+          <form action={setLang}><input type="hidden" name="lang" value={l === 'en' ? 'rw' : 'en'} /><button className="text-sm font-semibold text-mute hover:text-ink px-3 min-h-[44px] min-w-[44px] rounded-full hover:bg-surface-muted" aria-label="Switch language">{l === 'en' ? 'RW' : 'EN'}</button></form>
           <HeaderMenu ariaLabel={user ? 'Account menu' : 'Menu'} label={<><Icon name="menu" size={16} sw={2} />
-            <span className="relative w-[30px] h-[30px] rounded-full bg-ink flex items-center justify-center"><Icon name="user" size={16} stroke="#fff" sw={2} />{unread > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-brand text-ink text-[11px] font-bold grid place-items-center ring-2 ring-white" aria-label={`${unread} unread messages`}>{unread > 9 ? '9+' : unread}</span>}</span></>}>
+            <span className="relative w-[30px] h-[30px] rounded-full bg-ink text-white flex items-center justify-center"><Icon name="user" size={16} sw={2} />{unread > 0 && <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-primary text-primary-fg text-micro font-bold grid place-items-center ring-2 ring-white" aria-label={`${unread} unread messages`}>{unread > 9 ? '9+' : unread}</span>}</span></>}>
             {user ? (<>
               <Group title="Inbox" className="hidden md:block lg:hidden"><MenuLink href="/messages" icon="chat" strong badge={unread}>Messages</MenuLink></Group>
               <Group title="Buying & booking">
@@ -142,7 +142,7 @@ export async function Header({ space, query }: { active?: string; space?: Space;
         <nav aria-label="Shortcuts" className="flex items-center gap-0.5 text-[14px] font-medium">
           <Suspense><CategoryMenu initial={tab ?? DEFAULT_SPACE} spaces={SPACES.map(({ key, label, icon, blurb }) => ({ key, label, icon, blurb }))} cats={clientCats().map(({ slug, space, name, icon, subs }) => ({ slug, space, name, icon, subs }))} /></Suspense>
           {([['/search?tag=deals', 'zap', 'Deals'], ['/search?format=auction&sort=ending', 'gavel', t('liveAuctions')], ['/request', 'send', t('request')], ['/businesses', 'shop', t('businesses')]] as const).map(([h, i, label], n) => (
-            <Link key={h} href={h} className={(n === 0 ? 'hidden xl:flex' : 'hidden lg:flex') + ' items-center gap-1.5 px-3 min-h-[40px] rounded-full text-mute hover:text-ink hover:bg-wash no-underline whitespace-nowrap'}><Icon name={i} size={16} />{label}</Link>))}
+            <Link key={h} href={h} className={(n === 0 ? 'hidden xl:flex' : 'hidden lg:flex') + ' items-center gap-1.5 px-3 min-h-[40px] rounded-full text-mute hover:text-ink hover:bg-surface-muted no-underline whitespace-nowrap'}><Icon name={i} size={16} />{label}</Link>))}
         </nav>
       </div>
       <div className="md:hidden px-4 pb-3 flex flex-col gap-3"><SearchPill sp={query ?? {}} space={tab === 'stays' ? undefined : tab} /><SpaceTabs active={tab} className="grid grid-cols-3" /></div>
@@ -154,15 +154,15 @@ export function Footer() {
   const col = (title: string, items: [string, string][]) => (
     <div>
       <div className="eyebrow mb-4">{title}</div>
-      <div className="flex flex-col gap-3 text-[15px]">{items.map(([h, t]) => <Link key={h + t} href={h} className="text-ink/80 hover:text-ink no-underline w-fit">{t}</Link>)}</div>
+      <div className="flex flex-col gap-3 text-body">{items.map(([h, t]) => <Link key={h + t} href={h} className="text-ink/80 hover:text-ink no-underline w-fit">{t}</Link>)}</div>
     </div>
   );
   return (
-    <footer className="bg-wash border-t border-line px-5 md:px-10 pt-14 pb-28 md:pb-8 mt-20">
+    <footer className="bg-surface-muted border-t border-line px-5 md:px-10 pt-14 pb-28 md:pb-8 mt-20">
       <div className="max-w-[1280px] mx-auto grid gap-10 lg:grid-cols-[1.3fr_3fr]">
         <div className="flex flex-col gap-4 items-start">
           <Logo size={22} />
-          <p className="text-[15px] text-mute leading-relaxed max-w-[300px]">Stays, homes, land, vehicles and products from people and verified businesses across Rwanda.</p>
+          <p className="text-body text-mute leading-relaxed max-w-[300px]">Stays, homes, land, vehicles and products from people and verified businesses across Rwanda.</p>
           <div className="text-sm text-mute">Kigali, Rwanda · Mon–Sat 08:00–19:00</div>
         </div>
         <div className="lg:justify-self-end">
@@ -199,7 +199,7 @@ function StaffBar() {
     <div className="sticky top-0 z-40 bg-ink text-white">
       <div className="max-w-[1440px] mx-auto px-4 md:px-10 min-h-[56px] flex items-center justify-between gap-3">
         <span className="text-sm"><b>Staff view</b><span className="hidden sm:inline text-white/75"> · read-only. Staff accounts can&apos;t buy, sell, bid or book.</span></span>
-        <Link href="/admin" className="rounded-full bg-white text-ink px-4 min-h-[40px] flex items-center text-sm font-semibold no-underline whitespace-nowrap">Back to admin console</Link>
+        <Link href="/admin" className="rounded-full bg-surface text-ink px-4 min-h-[40px] flex items-center text-sm font-semibold no-underline whitespace-nowrap">Back to admin console</Link>
       </div>
     </div>);
 }

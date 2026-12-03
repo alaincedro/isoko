@@ -30,9 +30,9 @@ export default async function AuctionListing({ params, searchParams }: { params:
     <Shell><main className="max-w-[760px] mx-auto px-4 md:px-5 pt-6 pb-16">
       <Link href="/account?mode=hosting&tab=listings" className="inline-flex items-center gap-1.5 text-sm font-medium min-h-[44px] no-underline"><Icon name="chevL" size={14} sw={2.4} />My listings</Link>
       <h1 className="text-[30px] font-bold tracking-tight mt-1 flex items-center gap-2"><Icon name="gavel" size={26} sw={2} />Auction it</h1>
-      <p className="text-[15px] text-[#484848] mt-1">{l.title} · Ref {l.ref}{l.price ? ` · listed at ${rwf(l.price)}` : ''}</p>
+      <p className="text-body text-ink-soft mt-1">{l.title} · Ref {l.ref}{l.price ? ` · listed at ${rwf(l.price)}` : ''}</p>
       <p className="text-sm text-mute mt-2">{live ? 'The auction starts as soon as you confirm.' : 'The auction starts when your listing goes live after verification.'} Your photos and description stay the same; buyers bid instead of calling about the price.</p>
-      {sp.error && <div role="alert" className="mt-4 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">{sp.error}</div>}
+      {sp.error && <div role="alert" className="mt-4 note note-danger">{sp.error}</div>}
       <form action={auctionListingAction} className="card p-5 md:p-8 mt-6 grid sm:grid-cols-2 gap-4">
         <input type="hidden" name="ref" value={l.ref} />
         <AuctionQuickSetup ids={{ start: 'as', reserve: 'ar', buyNow: 'ab', days: 'ad' }} worth={l.price} />
@@ -43,7 +43,7 @@ export default async function AuctionListing({ params, searchParams }: { params:
         {protect ? <p className="sm:col-span-2 text-sm text-mute">No auction fee for you: the winner pays through IsokoX Protect, which holds the money until handover, and pays its fee on top.</p>
           : <AuctionFeeNote ids={{ start: 'as', reserve: 'ar' }} freeUntil={inAuctionLaunchOffer() ? auctionFreeUntil() : null} />}
         <p className="sm:col-span-2 text-sm text-mute">The winner pays within {AUCTION.payHours} hours; if they don&apos;t, the next bidder gets the chance. Once it starts you can&apos;t end it early, and you can&apos;t bid on your own item.</p>
-        <button className="btn btn-primary sm:col-span-2 sm:justify-self-start"><Icon name="gavel" size={18} stroke="#fff" sw={2} />Start the auction</button>
+        <button className="btn btn-primary sm:col-span-2 sm:justify-self-start"><Icon name="gavel" size={18} sw={2} />Start the auction</button>
       </form>
     </main></Shell>
   );

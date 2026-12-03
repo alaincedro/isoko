@@ -65,11 +65,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     <Shell staffView space="stays"><main className="max-w-[1000px] mx-auto px-4 md:px-10 pt-6 pb-16">
       <Link href={back} className="inline-flex items-center gap-1.5 text-sm font-medium min-h-[44px] no-underline"><Icon name="chevL" size={14} sw={2.4} />{role === 'host' ? 'Reservations' : role === 'guest' ? 'Trips' : 'IsokoX Protect'}</Link>
       <div className="flex flex-wrap items-center justify-between gap-3 mt-1">
-        <h1 className="text-[28px] md:text-[32px] font-bold tracking-tight">{role === 'host' ? `Reservation ${b.ref}` : `Your stay ${b.ref}`}</h1>
+        <h1 className="text-[28px] md:text-title font-bold tracking-tight">{role === 'host' ? `Reservation ${b.ref}` : `Your stay ${b.ref}`}</h1>
         <span className={`chip chip-${st.tone} !text-sm`}>{role === 'guest' ? st.guest : st.label}</span></div>
-      {sp.done && DONE[sp.done] && <div role="status" className="mt-4 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm">{DONE[sp.done]}</div>}
-      {sp.error === 'payout' && <div role="alert" className="mt-4 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Choose MTN MoMo or Airtel Money and enter a valid number to receive the money.</div>}
-      {sp.error === 'reason' && <div role="alert" className="mt-4 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Tell us what is wrong in a sentence or two.</div>}
+      {sp.done && DONE[sp.done] && <div role="status" className="mt-4 note note-success">{DONE[sp.done]}</div>}
+      {sp.error === 'payout' && <div role="alert" className="mt-4 note note-danger">Choose MTN MoMo or Airtel Money and enter a valid number to receive the money.</div>}
+      {sp.error === 'reason' && <div role="alert" className="mt-4 note note-danger">Tell us what is wrong in a sentence or two.</div>}
 
       {chatHref && <div className="mt-4 card p-4 flex flex-wrap items-center gap-3 justify-between">
         <span className="text-sm">{otherPhone ? <><b>{role === 'guest' ? 'Host' : 'Guest'}:</b> contact details are unlocked for this stay.</> : <>Questions? Message the {role === 'guest' ? 'host' : 'guest'} on IsokoX. Phone numbers unlock once the booking is accepted.</>}</span>
@@ -81,19 +81,19 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <Link href={href} className="text-lg font-semibold no-underline hover:underline">{stay?.title ?? 'Stay'}</Link>
             <div className="text-sm text-mute">{stay?.place} · Ref {stay?.ref}</div>
             <div className="grid grid-cols-2 gap-4 mt-5 border-t border-line pt-5">
-              <div><div className="text-xs font-bold tracking-wide">CHECK-IN</div><div className="text-[15px] mt-0.5">{day(b.checkin)}</div><div className="text-sm text-mute">from {STAY_BOOKING.checkinHour}:00</div></div>
-              <div><div className="text-xs font-bold tracking-wide">CHECKOUT</div><div className="text-[15px] mt-0.5">{day(b.checkout)}</div></div>
-              <div><div className="text-xs font-bold tracking-wide">GUESTS</div><div className="text-[15px] mt-0.5">{b.guests}</div></div>
-              <div><div className="text-xs font-bold tracking-wide">{role === 'host' ? 'GUEST' : 'NIGHTS'}</div><div className="text-[15px] mt-0.5">{role === 'host' ? guestName : b.nights}</div>{gr && <div className="text-sm text-mute flex items-center gap-1 mt-0.5">{gr.count ? <><Star size={11} className="text-ink" />{fmtAvg(gr)} · {gr.count} review{gr.count === 1 ? '' : 's'} from hosts</> : 'No reviews from hosts yet'}</div>}</div>
+              <div><div className="text-xs font-bold tracking-wide">CHECK-IN</div><div className="text-body mt-0.5">{day(b.checkin)}</div><div className="text-sm text-mute">from {STAY_BOOKING.checkinHour}:00</div></div>
+              <div><div className="text-xs font-bold tracking-wide">CHECKOUT</div><div className="text-body mt-0.5">{day(b.checkout)}</div></div>
+              <div><div className="text-xs font-bold tracking-wide">GUESTS</div><div className="text-body mt-0.5">{b.guests}</div></div>
+              <div><div className="text-xs font-bold tracking-wide">{role === 'host' ? 'GUEST' : 'NIGHTS'}</div><div className="text-body mt-0.5">{role === 'host' ? guestName : b.nights}</div>{gr && <div className="text-sm text-mute flex items-center gap-1 mt-0.5">{gr.count ? <><Star size={11} className="text-ink" />{fmtAvg(gr)} · {gr.count} review{gr.count === 1 ? '' : 's'} from hosts</> : 'No reviews from hosts yet'}</div>}</div>
             </div>
-            {b.message && <div className="mt-5 rounded-xl bg-wash px-4 py-3 text-[15px]"><b className="font-semibold">{role === 'host' ? 'Message from the guest' : 'Your message'}:</b> {b.message}</div>}
+            {b.message && <div className="mt-5 rounded-xl bg-surface-muted px-4 py-3 text-body"><b className="font-semibold">{role === 'host' ? 'Message from the guest' : 'Your message'}:</b> {b.message}</div>}
           </section>
 
           {/* Host: accept or decline a request */}
           {role === 'host' && b.status === 'REQUESTED' && (
             <section className="card p-6 flex flex-col gap-4">
               <h2 className="text-xl font-semibold">Accept this request?</h2>
-              <p className="text-[15px] text-[#484848]">The guest has paid. Accept before <b>{b.acceptBy ? when(b.acceptBy) : ''}</b> or they are refunded automatically. You receive <b>{rwf(b.payout)}</b> {STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in.</p>
+              <p className="text-body text-ink-soft">The guest has paid. Accept before <b>{b.acceptBy ? when(b.acceptBy) : ''}</b> or they are refunded automatically. You receive <b>{rwf(b.payout)}</b> {STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in.</p>
               <form action={hostAccept} className="flex flex-col gap-3"><input type="hidden" name="id" value={b.id} />
                 <div className="grid sm:grid-cols-2 gap-3">
                   <label><span className="lbl">Receive with</span><select name="payoutMethod" className="field">{PRICING.methods.filter((m) => m.key !== 'CARD').map((m) => <option key={m.key} value={m.key}>{m.label}</option>)}</select></label>
@@ -108,7 +108,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           {canReport && (
             <section className="card p-6 flex flex-col gap-3">
               <h2 className="text-xl font-semibold">Something wrong with the place?</h2>
-              <p className="text-[15px] text-[#484848]">Tell us before {b.releaseAfter ? when(b.releaseAfter) : ''} and we hold the host’s payout while our team helps.</p>
+              <p className="text-body text-ink-soft">Tell us before {b.releaseAfter ? when(b.releaseAfter) : ''} and we hold the host’s payout while our team helps.</p>
               <form action={guestReport} className="flex flex-col gap-3"><input type="hidden" name="id" value={b.id} />
                 <textarea name="reason" rows={3} minLength={10} maxLength={500} required placeholder="e.g. No hot water and the second bedroom in the photos is locked." className="field" />
                 <button className={btn + ' btn-soft self-start'}>Report a problem</button></form>
@@ -117,16 +117,16 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           {/* Reviews: write yours, wait for theirs, then read both */}
           {(canWrite || revs.length > 0) && <section className="card p-6 flex flex-col gap-5">
             <h2 className="text-lg font-semibold">Reviews</h2>
-            {canWrite && <div className="rounded-xl bg-wash p-5 flex flex-wrap items-center justify-between gap-4">
+            {canWrite && <div className="rounded-xl bg-surface-muted p-5 flex flex-wrap items-center justify-between gap-4">
               <div><div className="font-semibold">{role === 'guest' ? 'How was your stay?' : `How was hosting ${guestName}?`}</div>
                 <div className="text-sm text-mute">Open until {windowOf(b).closes.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Africa/Kigali' })}. {theirs ? (role === 'guest' ? 'The host has reviewed you: write yours to read it.' : 'The guest has reviewed the stay: write yours to read it.') : ''}</div></div>
               <Link href={`/bookings/${b.id}/review`} className="btn btn-dark !min-h-[44px]">Write a review</Link></div>}
-            {mine?.status === 'WAITING' && <div className="text-[15px] text-[#484848]">You reviewed this stay. Your review appears when {role === 'guest' ? 'the host' : 'the guest'} reviews too, or on {windowOf(b).closes.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Africa/Kigali' })}.</div>}
+            {mine?.status === 'WAITING' && <div className="text-body text-ink-soft">You reviewed this stay. Your review appears when {role === 'guest' ? 'the host' : 'the guest'} reviews too, or on {windowOf(b).closes.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'Africa/Kigali' })}.</div>}
             {revs.filter((r) => r.status === 'PUBLISHED').map((r) => (
               <div key={r.id} className="border-t border-line pt-5 first:border-0 first:pt-0">
                 <div className="text-xs font-bold tracking-wide text-mute mb-2">{r.by === 'guest' ? 'THE GUEST ABOUT THE STAY' : 'THE HOST ABOUT THE GUEST'}</div>
                 <ReviewCard r={r} author={authorOf(r.authorId)} replyAs={u.id} back={`/bookings/${b.id}`} replyLabel={r.by === 'guest' ? 'Response from the host' : 'Response from the guest'} />
-                {r.privateNote && r.subjectId === u.id && <div className="mt-3 rounded-xl bg-wash px-4 py-3 text-sm"><b>Private note to you:</b> {r.privateNote}</div>}
+                {r.privateNote && r.subjectId === u.id && <div className="mt-3 rounded-xl bg-surface-muted px-4 py-3 text-sm"><b>Private note to you:</b> {r.privateNote}</div>}
               </div>))}
           </section>}
 
@@ -138,7 +138,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </div>
 
         <aside className="flex flex-col gap-4">
-          <section className="card p-6 flex flex-col gap-2.5 text-[15px]">
+          <section className="card p-6 flex flex-col gap-2.5 text-body">
             <h2 className="text-lg font-semibold mb-1">{role === 'host' ? 'Your earnings' : 'Payment'}</h2>
             {row(`${rwf(b.nightly)} × ${b.nights} night${b.nights === 1 ? '' : 's'}`, rwf(b.subtotal))}
             {role === 'host' ? (<>{row(`IsokoX host fee (${b.feeModel === 'host_only' ? STAY_BOOKING.hostOnlyFeePct : STAY_BOOKING.hostFeePct}%)`, '−' + rwf(b.hostFee))}{row('You receive', rwf(b.payout), true)}</>)
@@ -147,14 +147,14 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             {b.refundAmount ? <div className="text-sm text-mute mt-1">Refunded {rwf(b.refundAmount)} ({b.refundStatus === 'PAID' ? 'sent' : 'in progress'})</div> : null}
             {b.payoutAmount ? <div className="text-sm text-mute">Paid to host {rwf(b.payoutAmount)} ({b.payoutStatus === 'PAID' ? 'sent' : 'in progress'})</div> : null}
           </section>
-          <section className="card p-6 text-sm text-[#484848] flex flex-col gap-3">
+          <section className="card p-6 text-sm text-ink-soft flex flex-col gap-3">
             <div><b className="text-ink">{policy.label} cancellation.</b> {policy.summary}</div>
             {role === 'guest' && cq.canCancel && <form action={guestCancel}><input type="hidden" name="id" value={b.id} />
               <ConfirmButton message={`Cancel this stay? You get ${rwf(cq.refund)} back. ${cq.note}`} className="font-semibold underline text-ink min-h-[44px]">Cancel stay · {rwf(cq.refund)} back</ConfirmButton></form>}
             {role === 'host' && b.status === 'CONFIRMED' && !started && <form action={hostCancel}><input type="hidden" name="id" value={b.id} />
-              <ConfirmButton message="Cancel this confirmed stay? The guest gets a full refund. Cancelling confirmed stays may lower your place in search." className="font-semibold underline text-[#8C1D18] min-h-[44px]">Cancel this reservation</ConfirmButton></form>}
+              <ConfirmButton message="Cancel this confirmed stay? The guest gets a full refund. Cancelling confirmed stays may lower your place in search." className="font-semibold underline text-danger min-h-[44px]">Cancel this reservation</ConfirmButton></form>}
           </section>
-          <section className="rounded-2xl bg-wash p-5 flex gap-3 text-sm text-[#484848]"><Icon name="shield" size={20} className="shrink-0" />
+          <section className="rounded-2xl bg-surface-muted p-5 flex gap-3 text-sm text-ink-soft"><Icon name="shield" size={20} className="shrink-0" />
             <span><b className="text-ink">IsokoX Protect.</b> {role === 'host' ? `IsokoX holds the guest’s payment and pays you ${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in unless they report a problem.` : `IsokoX holds your payment and pays the host ${STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in. If something is wrong, report it before then.`}</span></section>
         </aside>
       </div>

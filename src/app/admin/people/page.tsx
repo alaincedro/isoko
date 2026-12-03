@@ -11,17 +11,17 @@ export default async function People({ searchParams }: { searchParams: Promise<{
   await requireStaff(rolesFor('/admin/people'));
   const sp = await searchParams;
   const users = await db.query.users.findMany({ with: { agent: true, listings: true }, orderBy: desc(schema.users.createdAt) });
-  const btn = 'border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px] bg-white';
+  const btn = 'border border-line rounded-lg px-3 py-2 text-small font-semibold min-h-[36px] bg-surface';
   const pendingAgents = users.filter((u) => u.agent?.status === 'PENDING');
   return (<>
     <PageHead title="Users & agents" sub="Approve agents, reset passwords, suspend bad actors" />
-    {sp.error === 'password' && <div role="alert" className="mb-4 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">A temporary password needs at least 8 characters.</div>}
+    {sp.error === 'password' && <div role="alert" className="mb-4 note note-danger">A temporary password needs at least 8 characters.</div>}
     {pendingAgents.length > 0 && <div className="mb-6"><Box title={`${pendingAgents.length} agent application${pendingAgents.length === 1 ? '' : 's'} to review`}><Table heads={['Name', 'Username', 'Phone', 'District', 'Code', 'Action']}>{pendingAgents.map((u) => <tr key={u.id}><td className="td font-semibold">{u.name}</td><td className="td">@{u.username}</td><td className="td">{u.phone ?? '–'}</td><td className="td">{u.agent!.district}</td><td className="td">{u.agent!.code}</td><td className="td"><div className="flex gap-2"><form action={setAgentStatus}><input type="hidden" name="id" value={u.agent!.id} /><input type="hidden" name="status" value="APPROVED" /><button className={btn + ' !bg-ink !text-white !border-ink'}>Approve</button></form><form action={setAgentStatus}><input type="hidden" name="id" value={u.agent!.id} /><input type="hidden" name="status" value="SUSPENDED" /><ConfirmButton message={`Reject ${u.name || u.username}'s agent application?`} className={btn}>Reject</ConfirmButton></form></div></td></tr>)}</Table></Box></div>}
     <Box title="People"><Table min={900} heads={['Name', 'Username', 'Phone', 'Role', 'Listings', 'Joined', 'Actions']}>{users.map((u) => <tr key={u.id}><td className="td font-semibold">{u.name || '–'}</td><td className="td">@{u.username}</td><td className="td">{u.phone ?? '–'}</td>
-      <td className="td"><Chip t={u.role === 'STAFF' ? `Staff · ${u.staffRole}` : u.agent ? `Agent · ${u.agent.status.toLowerCase()}` : 'Owner / buyer'} k={u.role === 'STAFF' ? 'brand' : u.agent ? 'blue' : 'off'} />{u.suspended && <span className="chip chip-info ml-1.5">Suspended</span>}</td><td className="td">{u.listings.length}</td><td className="td">{u.createdAt.toLocaleDateString('en-GB')}</td>
+      <td className="td"><Chip t={u.role === 'STAFF' ? `Staff · ${u.staffRole}` : u.agent ? `Agent · ${u.agent.status.toLowerCase()}` : 'Owner / buyer'} k={u.role === 'STAFF' ? 'primary' : u.agent ? 'info' : 'neutral'} />{u.suspended && <span className="chip chip-danger ml-1.5">Suspended</span>}</td><td className="td">{u.listings.length}</td><td className="td">{u.createdAt.toLocaleDateString('en-GB')}</td>
       <td className="td"><div className="flex gap-2 items-start">
         <details className="relative"><summary className={btn + ' list-none cursor-pointer select-none inline-flex items-center'}>Reset password</summary>
-          <form action={resetPassword} className="absolute right-0 top-[calc(100%+6px)] z-10 w-[260px] bg-white border border-line rounded-xl shadow-card p-3 flex flex-col gap-2"><input type="hidden" name="id" value={u.id} />
+          <form action={resetPassword} className="absolute right-0 top-[calc(100%+6px)] z-10 w-[260px] bg-surface border border-line rounded-xl shadow-card p-3 flex flex-col gap-2"><input type="hidden" name="id" value={u.id} />
             <label className="text-xs text-mute" htmlFor={`pw-${u.id}`}>Temporary password for @{u.username}</label>
             <input id={`pw-${u.id}`} name="password" type="text" minLength={8} required autoComplete="off" placeholder="At least 8 characters" className="field !min-h-[40px] !py-1.5 !text-sm" />
             <button className={btn + ' !bg-ink !text-white !border-ink'}>Set password</button></form></details>

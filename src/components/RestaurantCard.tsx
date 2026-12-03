@@ -33,10 +33,10 @@ export function RestaurantCard({ r }: { r: Restaurant }) {
         {thumb ? <img src={thumb} alt="" loading="lazy" className="w-full h-full object-cover transition duration-300 group-hover:scale-[1.03]" />
           : r.logoUrl ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={r.logoUrl} alt="" loading="lazy" className="w-full h-full object-cover" />
           : <span className="w-full h-full grid place-items-center"><Icon name={catIcon(r.sector)} size={64} sw={1} className="opacity-35" /></span>}
-        <span className={'absolute left-3 top-3 rounded-full px-2.5 py-1.5 text-xs font-semibold shadow-[0_1px_2px_rgba(0,0,0,.12)] ' + (r.open ? 'bg-white text-[#0B5D33]' : 'bg-ink/85 text-white')}>{r.open ? 'Open now' : 'Closed'}</span>
+        <span className={'absolute left-3 top-3 rounded-full px-2.5 py-1.5 text-xs font-semibold shadow-xs ' + (r.open ? 'bg-surface text-success' : 'bg-ink/85 text-white')}>{r.open ? 'Open now' : 'Closed'}</span>
       </Link>
       <div className="flex flex-col gap-px min-w-0">
-        <Link href={`/b/${r.slug}#menu`} className="text-[13px] leading-4 font-semibold no-underline hover:underline flex items-center gap-1 min-w-0"><span className="truncate">{r.name}</span>{r.verified && <Icon name="shield" size={12} sw={2.2} className="text-[#0B5D33] shrink-0" />}</Link>
+        <Link href={`/b/${r.slug}#menu`} className="text-small leading-4 font-semibold no-underline hover:underline flex items-center gap-1 min-w-0"><span className="truncate">{r.name}</span>{r.verified && <Icon name="shield" size={12} sw={2.2} className="text-success shrink-0" />}</Link>
         <span className="text-xs leading-4 text-mute truncate">{r.hours}</span>
         {r.delivery && <span className="text-xs leading-4 text-mute truncate">{r.delivery}</span>}
         <span className="text-xs leading-4 text-mute flex items-center gap-1 min-w-0"><Icon name="pin" size={12} className="shrink-0" /><span className="truncate">{r.district} · {r.dishes} dish{r.dishes === 1 ? '' : 'es'}</span></span>

@@ -43,8 +43,8 @@ export const stayContactQs = (s: Loaded) => (s.q.checkin && s.q.checkout ? `&che
 export function StayAvailability({ s, place }: { s: Loaded; place: string }) {
   return (
     <section className="py-8 border-b border-line" aria-labelledby="avail">
-      <h2 id="avail" className="text-[22px] font-semibold tracking-tight">{s.q.nights ? `${s.q.nights} night${s.q.nights === 1 ? '' : 's'} in ${place}` : 'Choose your dates'}</h2>
-      <p className="text-[15px] text-mute mt-1 mb-5">{s.info.minNights && s.info.minNights > 1 ? `Minimum stay ${s.info.minNights} nights. ` : ''}Crossed-out dates are already taken.</p>
+      <h2 id="avail" className="text-heading font-semibold tracking-tight">{s.q.nights ? `${s.q.nights} night${s.q.nights === 1 ? '' : 's'} in ${place}` : 'Choose your dates'}</h2>
+      <p className="text-body text-mute mt-1 mb-5">{s.info.minNights && s.info.minNights > 1 ? `Minimum stay ${s.info.minNights} nights. ` : ''}Crossed-out dates are already taken.</p>
       <StayCalendar mode="guest" today={s.today} horizon={s.horizon} unavailable={s.nights} checkin={s.q.checkin} checkout={s.q.checkout} minNights={s.info.minNights} />
     </section>
   );
@@ -58,28 +58,28 @@ export function StayQuote({ s, action, offer }: { s: Loaded; action: string; off
   const ctl = 'w-full bg-transparent outline-none text-sm';
   return (
     <div className="flex flex-col gap-4">
-      <div><span className="text-[26px] font-semibold">{info.price == null ? 'Price on request' : rwf(info.price)}</span>{info.price != null && <span className="text-base text-[#484848]"> {info.unit === 'day' ? 'day' : 'night'}</span>}</div>
-      <form action={action} className="border border-[#B0B0B0] rounded-xl overflow-hidden">
-        <div className="grid grid-cols-2 divide-x divide-[#B0B0B0]">
+      <div><span className="text-[26px] font-semibold">{info.price == null ? 'Price on request' : rwf(info.price)}</span>{info.price != null && <span className="text-base text-ink-soft"> {info.unit === 'day' ? 'day' : 'night'}</span>}</div>
+      <form action={action} className="border border-line-strong rounded-xl overflow-hidden">
+        <div className="grid grid-cols-2 divide-x divide-line-strong">
           <label className={cell}><span className="block text-[10px] font-bold tracking-wide">CHECK-IN</span><input type="date" name="checkin" min={s.today} defaultValue={q.checkin} className={ctl} /></label>
           <label className={cell}><span className="block text-[10px] font-bold tracking-wide">CHECKOUT</span><input type="date" name="checkout" min={addDays(s.today, 1)} defaultValue={q.checkout} className={ctl} /></label>
         </div>
-        <label className={cell + ' border-t border-[#B0B0B0]'}><span className="block text-[10px] font-bold tracking-wide">GUESTS</span>
+        <label className={cell + ' border-t border-line-strong'}><span className="block text-[10px] font-bold tracking-wide">GUESTS</span>
           <select name="guests" defaultValue={q.guests ?? ''} className={ctl}><option value="">Add guests</option>{Array.from({ length: Math.min(info.maxGuests ?? MAX_GUESTS, MAX_GUESTS) }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} guest{n === 1 ? '' : 's'}</option>)}</select></label>
-        <button className="w-full border-t border-[#B0B0B0] py-3 text-sm font-semibold hover:bg-wash min-h-[44px]">{q.nights ? 'Update' : 'Check availability'}</button>
+        <button className="w-full border-t border-line-strong py-3 text-sm font-semibold hover:bg-surface-muted min-h-[44px]">{q.nights ? 'Update' : 'Check availability'}</button>
       </form>
-      {problem ? <div role="status" className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm flex gap-2.5"><Icon name="info" size={18} className="shrink-0" />{problem}. Try other dates.</div>
-        : q.nights > 0 && <div role="status" className="rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm flex gap-2.5"><Icon name="check" size={18} sw={2.4} className="shrink-0" />Free for your dates</div>}
+      {problem ? <div role="status" className="note note-danger flex gap-2.5"><Icon name="info" size={18} className="shrink-0" />{problem}. Try other dates.</div>
+        : q.nights > 0 && <div role="status" className="note note-success flex gap-2.5"><Icon name="check" size={18} sw={2.4} className="shrink-0" />Free for your dates</div>}
       {offer?.live && !problem && q.nights > 0 && <Link href={offer.href} className="btn btn-primary w-full !min-h-[52px] !text-base">Reserve</Link>}
-      {offer && !offer.live && <div className="rounded-xl bg-wash px-4 py-3 text-sm text-[#484848]">Online booking with IsokoX Protect is coming soon. Until then, message the host.</div>}
+      {offer && !offer.live && <div className="rounded-xl bg-surface-muted px-4 py-3 text-sm text-ink-soft">Online booking with IsokoX Protect is coming soon. Until then, message the host.</div>}
       {offer?.live && !problem && q.nights > 0 && <p className="text-center text-sm text-mute -mt-1">You won’t be charged until you confirm. The host has {STAY_BOOKING.hostAcceptHours} hours to accept.</p>}
       {total != null && !problem && (
-        <div className="flex flex-col gap-2 text-[15px]">
+        <div className="flex flex-col gap-2 text-body">
           <div className="flex justify-between"><span className="underline">{rwf(info.price)} × {q.nights} {info.unit === 'day' ? 'day' : 'night'}{q.nights === 1 ? '' : 's'}</span><span>{rwf(total)}</span></div>
           {offer?.q && offer.q.guestFee > 0 && <div className="flex justify-between"><span className="underline">IsokoX service fee</span><span>{rwf(offer.q.guestFee)}</span></div>}
           <div className="flex justify-between font-semibold border-t border-line pt-3"><span>Total</span><span>{rwf(offer?.q ? offer.q.total : total)}</span></div>
         </div>)}
-      {offer?.live && <div className="text-sm text-[#484848]"><b className="font-semibold">{offer.policy.label} cancellation.</b> {offer.policy.summary}</div>}
+      {offer?.live && <div className="text-sm text-ink-soft"><b className="font-semibold">{offer.policy.label} cancellation.</b> {offer.policy.summary}</div>}
       <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-mute">
         {info.maxGuests && <span className="flex items-center gap-1.5"><Icon name="users" size={15} />Sleeps up to {info.maxGuests}</span>}
         {info.minNights && info.minNights > 1 && <span className="flex items-center gap-1.5"><Icon name="calendar" size={15} />{info.minNights} nights minimum</span>}
@@ -94,7 +94,7 @@ export function StayMobileBar({ s, href, label, offer }: { s: Loaded; href: stri
   const total = info.price != null && q.nights && !problem ? (offer?.q ? offer.q.total : info.price * q.nights) : null;
   const book = offer?.live && !problem && q.nights > 0;
   return (
-    <div className="md:hidden action-bar fixed inset-x-0 bottom-0 z-30 bg-white border-t border-line px-4 py-3 flex items-center justify-between gap-3 pb-[max(12px,env(safe-area-inset-bottom))]">
+    <div className="md:hidden action-bar fixed inset-x-0 bottom-0 z-30 bg-surface border-t border-line px-4 py-3 flex items-center justify-between gap-3 pb-[max(12px,env(safe-area-inset-bottom))]">
       <a href="#avail" className="min-w-0 no-underline">
         {total != null ? <><div className="font-semibold">{rwf(total)}</div><div className="text-sm underline">{q.nights} night{q.nights === 1 ? '' : 's'}</div></>
           : <><div className="font-semibold">{info.price == null ? 'Price on request' : `${rwf(info.price)} night`}</div><div className="text-sm underline">{problem ?? 'Add dates'}</div></>}
@@ -108,16 +108,16 @@ export function StayMobileBar({ s, href, label, offer }: { s: Loaded; href: stri
 export async function StayReviews({ kind, id, viewerId }: { kind: 'listing' | 'product'; id: string; viewerId?: string }) {
   const { rating, rows } = await stayReviews(kind, id);
   if (!rows.length) return (
-    <section className="py-8 border-b border-line" aria-labelledby="reviews"><h2 id="reviews" className="text-[22px] font-semibold tracking-tight flex items-center gap-2"><Star size={18} />No reviews yet</h2>
-      <p className="text-[15px] text-mute mt-1">Guests who book on IsokoX can review their stay after check-out.</p></section>);
+    <section className="py-8 border-b border-line" aria-labelledby="reviews"><h2 id="reviews" className="text-heading font-semibold tracking-tight flex items-center gap-2"><Star size={18} />No reviews yet</h2>
+      <p className="text-body text-mute mt-1">Guests who book on IsokoX can review their stay after check-out.</p></section>);
   const head = showAvg(rating) ? `${fmtAvg(rating)} · ${rating.count} review${rating.count === 1 ? '' : 's'}` : `${rating.count} review${rating.count === 1 ? '' : 's'}`;
   const card = (r: (typeof rows)[number]) => <ReviewCard key={r.id} r={r} author={r.author} replyAs={viewerId} />;
   return (
     <section className="py-8 border-b border-line" aria-labelledby="reviews">
-      <h2 id="reviews" className="text-[22px] font-semibold tracking-tight flex items-center gap-2"><Star size={18} />{head}</h2>
+      <h2 id="reviews" className="text-heading font-semibold tracking-tight flex items-center gap-2"><Star size={18} />{head}</h2>
       {showAvg(rating) && <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-8 gap-y-3 mt-5">{REVIEW_CATEGORIES.guest.map(([k, label]) => rating.cats[k] != null && (
-        <div key={k} className="flex flex-col gap-1.5"><div className="flex justify-between text-[15px]"><span>{label}</span><span className="font-semibold">{rating.cats[k].toFixed(1)}</span></div>
-          <div className="h-1 rounded-full bg-[#DDDDDD] overflow-hidden"><div className="h-full bg-ink" style={{ width: `${(rating.cats[k] / 5) * 100}%` }} /></div></div>))}</div>}
+        <div key={k} className="flex flex-col gap-1.5"><div className="flex justify-between text-body"><span>{label}</span><span className="font-semibold">{rating.cats[k].toFixed(1)}</span></div>
+          <div className="h-1 rounded-full bg-surface-sunken overflow-hidden"><div className="h-full bg-ink" style={{ width: `${(rating.cats[k] / 5) * 100}%` }} /></div></div>))}</div>}
       <div className="grid md:grid-cols-2 gap-x-12 gap-y-8 mt-8">{rows.slice(0, 6).map(card)}</div>
       {rows.length > 6 && <details className="mt-6 group"><summary className="btn btn-outline list-none cursor-pointer w-fit group-open:hidden">Show all {rows.length} reviews</summary>
         <div className="grid md:grid-cols-2 gap-x-12 gap-y-8 mt-2">{rows.slice(6).map(card)}</div></details>}

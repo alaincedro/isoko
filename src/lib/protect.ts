@@ -17,10 +17,10 @@ import type { Deal } from '@/db/schema';
  */
 const D = schema.deals;
 const SITE = () => process.env.SITE_URL || 'http://localhost:3000';
-export const DEAL_STATUS: Record<string, { label: string; tone: 'live' | 'pending' | 'info' | 'off' | 'blue' }> = {
-  AWAITING_PAYMENT: { label: 'Waiting for payment', tone: 'pending' }, HELD: { label: 'Paid, waiting for owner', tone: 'pending' },
-  ACCEPTED: { label: 'Accepted, money held', tone: 'blue' }, DISPUTED: { label: 'Problem reported', tone: 'info' },
-  RELEASED: { label: 'Completed', tone: 'live' }, REFUNDED: { label: 'Refunded', tone: 'off' }, CANCELLED: { label: 'Cancelled', tone: 'off' },
+export const DEAL_STATUS: Record<string, { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' | 'info' }> = {
+  AWAITING_PAYMENT: { label: 'Waiting for payment', tone: 'warning' }, HELD: { label: 'Paid, waiting for owner', tone: 'warning' },
+  ACCEPTED: { label: 'Accepted, money held', tone: 'info' }, DISPUTED: { label: 'Problem reported', tone: 'danger' },
+  RELEASED: { label: 'Completed', tone: 'success' }, REFUNDED: { label: 'Refunded', tone: 'neutral' }, CANCELLED: { label: 'Cancelled', tone: 'neutral' },
 };
 export const PROTECT_STEPS = [
   ['You pay IsokoX', 'Your money is held safely by IsokoX, not sent to the owner.'],

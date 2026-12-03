@@ -1,44 +1,79 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* IsokoX colour tokens: the only place a colour value is written (RGB channels, so Tailwind's /opacity works).
+   Roles, proportions and the contrast table: BRAND.md. Tailwind names them in tailwind.config.ts. */
+:root {
+  --c-primary: 19 208 170;        /* #13D0AA mint: CTA fills, active states, highlights */
+  --c-primary-hover: 27 233 182;  /* #1BE9B6 lighter mint: hover, top of the CTA gradient */
+  --c-primary-fg: 11 16 18;       /* #0B1012 text and icons on mint (9.7:1) */
+  --c-primary-soft: 214 245 243;  /* #D6F5F3 tinted fills: brand chips, selected rows */
+  --c-primary-mist: 240 255 248;  /* #F0FFF8 faint wash behind brand panels */
+  --c-primary-deep: 6 70 58;      /* #06463A deep green: brand text on light, dark brand panels, shadow tint */
+  --c-ink: 11 16 18;              /* #0B1012 headings, primary text, dark buttons */
+  --c-ink-soft: 58 67 65;         /* #3A4341 body copy and secondary text (10.2:1) */
+  --c-mute: 91 101 99;            /* #5B6563 meta, captions, placeholders (6.0:1 on white, 5.1:1 on sunken) */
+  --c-surface: 255 255 255;       /* #FFFFFF page and cards */
+  --c-surface-muted: 244 246 245; /* #F4F6F5 bands, panels, hover on white */
+  --c-surface-sunken: 233 237 235;/* #E9EDEB hover on muted, pressed, empty tracks */
+  --c-line: 225 230 228;          /* #E1E6E4 hairlines between content (decorative) */
+  --c-line-strong: 134 143 140;   /* #868F8C control borders: fields, checkboxes (3.3:1, WCAG 1.4.11) */
+  --c-success: 11 93 51;          /* #0B5D33 */
+  --c-success-soft: 227 244 234;  /* #E3F4EA */
+  --c-warning: 107 67 0;          /* #6B4300 */
+  --c-warning-soft: 255 241 214;  /* #FFF1D6 */
+  --c-danger: 180 35 24;          /* #B42318 */
+  --c-danger-soft: 253 231 233;   /* #FDE7E9 */
+  --c-info: 19 74 142;            /* #134A8E */
+  --c-info-soft: 231 239 251;     /* #E7EFFB */
+}
 html { -webkit-text-size-adjust: 100%; scroll-padding-top: 96px; }
 body { @apply font-sans text-ink bg-white antialiased; font-feature-settings: 'ss01', 'cv11'; text-rendering: optimizeLegibility; }
 h1, h2, h3 { letter-spacing: -0.022em; text-wrap: balance; }
 p { text-wrap: pretty; }
-::selection { background: #D6F5F3; color: #0B1012; }
+::selection { background: rgb(var(--c-primary-soft)); color: rgb(var(--c-ink)); }
 /* One visible keyboard focus everywhere. Mouse clicks show nothing. */
-:focus-visible { outline: 2px solid #0B1012; outline-offset: 2px; border-radius: 8px; }
+:focus-visible { outline: 2px solid rgb(var(--c-ink)); outline-offset: 2px; border-radius: 8px; }
 /* Respect the device's reduced-motion setting (WCAG 2.3.3). */
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 @layer components {
+  /* Type roles (BRAND.md → Type). Display: home hero only. Page title: one per page. Section title: h2. */
+  .display { @apply text-[40px] sm:text-[52px] md:text-[64px] font-extrabold leading-[.98] tracking-[-0.045em]; }
+  .section-title { @apply text-heading md:text-[26px] font-bold tracking-[-0.02em] leading-tight; }
   .page-title { @apply text-[28px] md:text-[36px] font-bold tracking-[-0.025em] leading-[1.1]; }
   .btn { @apply inline-flex items-center justify-center gap-2 rounded-full px-6 min-h-[48px] text-[15px] font-semibold tracking-[-0.01em] transition-all duration-150 no-underline select-none disabled:opacity-50 disabled:pointer-events-none; }
-  .btn-primary { @apply text-ink bg-brand shadow-[inset_0_1px_0_rgba(255,255,255,.35),0_1px_2px_rgba(6,70,58,.25)] active:scale-[.98]; background-image: linear-gradient(90deg, #1BE9B6 0%, #13D0AA 100%); }
+  .btn-primary { @apply text-primary-fg bg-primary shadow-[inset_0_1px_0_rgb(255_255_255/.35),0_1px_2px_rgb(var(--c-primary-deep)/.25)] active:scale-[.98]; background-image: linear-gradient(90deg, rgb(var(--c-primary-hover)) 0%, rgb(var(--c-primary)) 100%); }
   .btn-primary:hover { background-image: none; }
-  .btn-dark { @apply bg-ink text-white hover:bg-black active:scale-[.98]; }
-  .btn-outline { @apply bg-white text-ink border border-line hover:border-ink active:scale-[.98]; }
-  .btn-soft { @apply bg-wash text-ink hover:bg-[#ECEAE6] active:scale-[.98]; }
-  .field { @apply w-full rounded-xl border border-[#D9D6D1] bg-white px-4 py-3.5 text-base min-h-[52px] transition-shadow placeholder:text-[#9A9AA1] hover:border-[#BDBAB4] focus:outline-none focus:border-ink focus:ring-4 focus:ring-ink/[.06]; }
+  .btn-dark { @apply bg-ink text-white hover:bg-ink-soft active:scale-[.98]; }
+  .btn-outline { @apply bg-surface text-ink border border-line-strong hover:border-ink active:scale-[.98]; }
+  .btn-soft { @apply bg-surface-muted text-ink hover:bg-surface-sunken active:scale-[.98]; }
+  .field { @apply w-full rounded-xl border border-line-strong bg-surface px-4 py-3.5 text-base min-h-[52px] transition-shadow placeholder:text-mute hover:border-ink-soft focus:outline-none focus:border-ink focus:ring-4 focus:ring-primary/25; }
   .lbl { @apply block text-sm font-medium mb-2; }
-  .card { @apply bg-white border border-line rounded-2xl; }
+  .card { @apply bg-surface border border-line rounded-2xl; }
   .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap; }
-  .chip-live { @apply bg-[#E6F4EC] text-[#0B5D33]; }
-  .chip-pending { @apply bg-[#FFF3DB] text-[#7A4B00]; }
-  .chip-info { @apply bg-[#FDECEF] text-[#8C1D18]; }
-  .chip-off { @apply bg-[#EFEDEA] text-[#4A4A50]; }
-  .chip-brand { @apply bg-brand-soft text-brand-dark; }
-  .chip-blue { @apply bg-[#E7EFFB] text-[#134A8E]; }
+  /* One chip per meaning (BRAND.md → Status). Status maps use these tone names. */
+  .chip-success { @apply bg-success-soft text-success; }
+  .chip-warning { @apply bg-warning-soft text-warning; }
+  .chip-danger { @apply bg-danger-soft text-danger; }
+  .chip-info { @apply bg-info-soft text-info; }
+  .chip-neutral { @apply bg-surface-sunken text-ink-soft; }
+  .chip-primary { @apply bg-primary-soft text-primary-deep; }
+  /* Alert boxes: same four meanings, full width. */
+  .note { @apply rounded-xl px-4 py-3 text-sm; }
+  .note-success { @apply bg-success-soft text-success; }
+  .note-warning { @apply bg-warning-soft text-warning; }
+  .note-danger { @apply bg-danger-soft text-danger; }
+  .note-info { @apply bg-info-soft text-info; }
   .th { @apply text-left text-xs font-medium uppercase tracking-wide text-mute px-4 py-3 border-b border-line whitespace-nowrap; }
-  .td { @apply px-4 py-3.5 border-b border-[#EFEDEA] text-sm align-middle; }
+  .td { @apply px-4 py-3.5 border-b border-line text-sm align-middle tabular-nums; }
   .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.12em] text-mute; }
-  .menu-item { @apply flex items-center gap-3 mx-2 px-3 py-2.5 min-h-[44px] rounded-xl no-underline hover:bg-wash; }
+  .menu-item { @apply flex items-center gap-3 mx-2 px-3 py-2.5 min-h-[44px] rounded-xl no-underline hover:bg-surface-muted; }
 }
 
 /* Phone tab bar steps aside when a page has its own action bar (Reserve, Bid, Contact, Order, message composer), like Airbnb. */
 body:has(.action-bar) .bottom-nav { display: none; }
 
-/* Accio mint is light, so icons drawn white for the old red buttons turn ink on it. */
-.btn-primary svg[stroke="#fff"], .bg-brand svg[stroke="#fff"] { stroke: #0B1012; }
 
 /* Stay-only fields (guests, minimum stay, cancellation policy): visible only while the form describes a stay,
    i.e. rented per night or per day. Listing edit form; the product form adds its own category rule inline. */
@@ -50,6 +85,6 @@ form:has(input[name="mode"][value="sale"]:checked) .stay-only.stay-listing { dis
 /* Star rating input (radio buttons; works without JS). Inputs come 5 → 1 in the DOM and the row is reversed. */
 .stars { display: inline-flex; flex-direction: row-reverse; justify-content: flex-end; }
 .stars input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.stars label { cursor: pointer; color: #DDDDDD; padding: 4px; line-height: 0; transition: color .1s; }
-.stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color: #222222; }
-.stars input:focus-visible + label { outline: 2px solid #222; outline-offset: 1px; border-radius: 6px; }
+.stars label { cursor: pointer; color: rgb(var(--c-line-strong)); padding: 4px; line-height: 0; transition: color .1s; }
+.stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { color: rgb(var(--c-ink)); }
+.stars input:focus-visible + label { outline: 2px solid rgb(var(--c-ink)); outline-offset: 1px; border-radius: 6px; }

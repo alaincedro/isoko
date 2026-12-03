@@ -203,3 +203,10 @@ ADMIN (all), VERIFIER (visits, listings, reports), CALLCENTRE (requests), FINANC
 - **Hotels while bookings are paid on IsokoX:** the store page shows "See rooms and book" instead of Call and WhatsApp, and the store-wide contact link leads to the rooms; questions go through "Message the hotel" on a room (Booking.com pattern). Restaurants and other stores keep Call and WhatsApp.
 - **Sell button on phones:** a compact white "Sell" pill ("Host" in Stays) next to the menu.
 - **Contact filter** also hides phone numbers spelled out in words (English, French, Kinyarwanda) or mixed with digits: 7+ in a row.
+
+## Brand identity and colour system (3 Dec 2026)
+- **The rules live in [BRAND.md](BRAND.md)**: what IsokoX stands for, voice, logo use, colour roles and 60/30/10 proportions, type scale, spacing, radius, elevation, imagery and icons. It replaces the design notes above where they differ.
+- **Colours are tokens.** Values are written once as CSS variables in `src/app/globals.css` and named in `tailwind.config.ts` (`primary`, `ink`, `mute`, `surface`, `line`, `success`, `warning`, `danger`, `info`…). No hex colours in components; the old Airbnb greys and warm neutrals were folded into these tokens (neutrals now carry a trace of the brand green, learnt from dignity.rw).
+- **Status chips have one name per meaning**: `success`, `warning`, `danger`, `info`, `neutral`, `primary` (the old `chip-info` was red; now `danger`). Alerts use `.note-*`.
+- **Mint is the 10% accent**: buttons and "you are here" only. The home hero moved from a mint band to a deep-green band with a two-tone headline, so the mint buttons stand out again.
+- All text/background pairs meet WCAG 2.2 AA (table in BRAND.md); axe-core finds no violations on 20 public, account and admin pages.

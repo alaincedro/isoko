@@ -53,32 +53,32 @@ export default async function ConversationPage({ params, searchParams }: { param
       <div className="flex items-start justify-between gap-3 mt-1">
         <div className="min-w-0"><h1 className="text-2xl font-bold tracking-tight truncate">{other.name}</h1>
           <Link href={c.href} className="text-sm text-mute underline truncate block">{c.title}</Link></div>
-        <span className={'chip shrink-0 ' + (seller ? 'chip-blue' : 'chip-off')}>{staff ? 'Staff view' : seller ? 'You are selling' : 'You are buying'}</span>
+        <span className={'chip shrink-0 ' + (seller ? 'chip-info' : 'chip-neutral')}>{staff ? 'Staff view' : seller ? 'You are selling' : 'You are buying'}</span>
       </div>
 
       {!staff && (open && other.phone ? (
-        <div className="mt-4 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm flex flex-wrap items-center gap-3 justify-between">
+        <div className="mt-4 note note-success flex flex-wrap items-center gap-3 justify-between">
           <span><b>Contact unlocked.</b> {guard ? 'Paid on IsokoX, so you can now call or WhatsApp each other.' : 'You can also call or WhatsApp.'}</span>
-          <span className="flex gap-2"><a href={`tel:${other.phone}`} className="btn btn-outline !min-h-[40px] bg-white"><Icon name="phone" size={16} sw={2} />Call</a>
-            <a href={`https://wa.me/${other.phone.replace(/\D/g, '')}`} className="btn btn-outline !min-h-[40px] bg-white"><Icon name="chat" size={16} sw={2} />WhatsApp</a></span></div>
+          <span className="flex gap-2"><a href={`tel:${other.phone}`} className="btn btn-outline !min-h-[40px] bg-surface"><Icon name="phone" size={16} sw={2} />Call</a>
+            <a href={`https://wa.me/${other.phone.replace(/\D/g, '')}`} className="btn btn-outline !min-h-[40px] bg-surface"><Icon name="chat" size={16} sw={2} />WhatsApp</a></span></div>
       ) : guard ? (
-        <div className="mt-4 rounded-xl bg-wash px-4 py-3 text-sm flex gap-3"><Icon name="shield" size={18} sw={2} className="shrink-0 mt-0.5" /><span>{lockedNote} Paying on IsokoX keeps your money protected: refunds, the host&apos;s 24-hour answer and reviews only cover deals made here.</span></div>
+        <div className="mt-4 rounded-xl bg-surface-muted px-4 py-3 text-sm flex gap-3"><Icon name="shield" size={18} sw={2} className="shrink-0 mt-0.5" /><span>{lockedNote} Paying on IsokoX keeps your money protected: refunds, the host&apos;s 24-hour answer and reviews only cover deals made here.</span></div>
       ) : null)}
-      {sp.masked && <div role="status" className="mt-3 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">We hid a phone number, email or link in your message. {lockedNote}</div>}
-      {sp.error && <div role="alert" className="mt-3 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">{sp.error}</div>}
+      {sp.masked && <div role="status" className="mt-3 note note-warning">We hid a phone number, email or link in your message. {lockedNote}</div>}
+      {sp.error && <div role="alert" className="mt-3 note note-danger">{sp.error}</div>}
 
       <ol className="mt-6 flex flex-col gap-3" aria-label="Messages">
         {msgs.length === 0 && <li className="text-center text-sm text-mute py-8">No messages yet. Say hello and ask your question.</li>}
         {msgs.map((m, i) => { const mine = m.senderId === user.id; return (
           <li key={m.id} id={i === msgs.length - 1 ? 'latest' : undefined} className={'flex flex-col max-w-[85%] ' + (mine ? 'self-end items-end' : 'self-start items-start')}>
-            <span className={'rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-line break-words ' + (mine ? 'bg-ink text-white rounded-br-md' : 'bg-wash rounded-bl-md')}>{m.body}</span>
+            <span className={'rounded-2xl px-4 py-2.5 text-body leading-relaxed whitespace-pre-line break-words ' + (mine ? 'bg-ink text-white rounded-br-md' : 'bg-surface-muted rounded-bl-md')}>{m.body}</span>
             <span className="text-xs text-mute mt-1">{mine ? 'You' : names.get(m.senderId) ?? ''} · {when(m.createdAt)}{m.masked ? ' · contact details hidden' : ''}</span>
           </li>); })}
       </ol>
 
       {(live || done) && (() => { const o = (live ?? done)!; const toMe = live && o.toId === user.id && !staff; return (
-        <section aria-label="Offer" className={'mt-6 rounded-2xl border p-5 ' + (done && !live ? 'border-[#0B5D33]/30 bg-[#E6F4EC]' : 'border-line bg-white shadow-card')}>
-          <div className="flex items-center justify-between gap-3"><span className="eyebrow">{live ? (o.fromId === user.id ? 'Your offer' : 'Offer to you') : 'Agreed price'}</span><span className={'chip ' + (live ? 'chip-pending' : 'chip-live')}>{live ? 'Waiting for a reply' : 'Accepted'}</span></div>
+        <section aria-label="Offer" className={'mt-6 rounded-2xl border p-5 ' + (done && !live ? 'border-success/30 bg-success-soft' : 'border-line bg-surface shadow-card')}>
+          <div className="flex items-center justify-between gap-3"><span className="eyebrow">{live ? (o.fromId === user.id ? 'Your offer' : 'Offer to you') : 'Agreed price'}</span><span className={'chip ' + (live ? 'chip-warning' : 'chip-success')}>{live ? 'Waiting for a reply' : 'Accepted'}</span></div>
           <div className="mt-2 text-[28px] font-bold tracking-tight">{rwf(o.amount)}{o.qty && o.qty > 1 ? <span className="text-base font-medium text-mute"> each · {o.qty} units · {rwf(o.amount * o.qty)} total</span> : null}</div>
           {toMe && <div className="mt-4 flex flex-col gap-3">
             <div className="grid grid-cols-2 gap-2">
@@ -88,14 +88,14 @@ export default async function ConversationPage({ params, searchParams }: { param
             <form action={respondOfferAction} className="flex gap-2"><input type="hidden" name="offer" value={o.id} /><input type="hidden" name="choice" value="counter" />
               <label className="sr-only" htmlFor="counter">Counter-offer amount</label><input id="counter" name="amount" required inputMode="numeric" pattern="[0-9 ,]*" placeholder="Counter-offer (RWF)" className="field flex-1" /><button className="btn btn-soft shrink-0">Counter</button></form>
           </div>}
-          {done && !live && <p className="text-sm mt-2 text-[#0B5D33]">Arrange payment and handover with each other here.</p>}
+          {done && !live && <p className="text-sm mt-2 text-success">Arrange payment and handover with each other here.</p>}
         </section>); })()}
 
-      {!staff && <form action={sendMessageAction} className="action-bar sticky bottom-0 bg-white pt-4 pb-[max(12px,env(safe-area-inset-bottom))] mt-6 border-t border-line flex gap-2 items-end">
+      {!staff && <form action={sendMessageAction} className="action-bar sticky bottom-0 bg-surface pt-4 pb-[max(12px,env(safe-area-inset-bottom))] mt-6 border-t border-line flex gap-2 items-end">
         <input type="hidden" name="id" value={c.id} />
         <label htmlFor="msg" className="sr-only">Your message</label>
         <textarea id="msg" name="body" required rows={2} maxLength={2000} defaultValue={sp.draft?.slice(0, 500)} placeholder={seller ? 'Reply…' : 'Ask about dates, condition, delivery…'} className="field !min-h-[52px] resize-y flex-1" />
-        <button className="btn btn-primary !min-h-[52px] shrink-0" aria-label="Send"><Icon name="send" size={18} stroke="#fff" sw={2} /><span className="hidden sm:inline">Send</span></button>
+        <button className="btn btn-primary !min-h-[52px] shrink-0" aria-label="Send"><Icon name="send" size={18} sw={2} /><span className="hidden sm:inline">Send</span></button>
       </form>}
     </main></Shell>
   );

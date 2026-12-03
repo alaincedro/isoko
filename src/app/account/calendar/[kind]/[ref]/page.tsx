@@ -23,10 +23,10 @@ export default async function StayCalendarPage({ params, searchParams }: { param
   return (
     <Shell space="stays"><main className="max-w-[860px] mx-auto px-4 md:px-6 pt-6 pb-16">
       <Link href={back} className="inline-flex items-center gap-1.5 text-sm font-medium min-h-[44px] no-underline"><Icon name="chevL" size={14} sw={2.4} />{kind === 'product' ? 'Products' : 'My listings'}</Link>
-      <h1 className="text-[28px] md:text-[32px] font-bold tracking-tight mt-1">Calendar</h1>
-      <div className="text-[15px] text-[#484848] mt-1">{item.title} · Ref {item.ref} · <Link href={item.publicHref} className="underline">View page</Link></div>
-      {msg && <div role="status" className="mt-4 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm">{msg}</div>}
-      {sp.error && <div role="alert" className="mt-4 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">Choose a first and a last night.</div>}
+      <h1 className="text-[28px] md:text-title font-bold tracking-tight mt-1">Calendar</h1>
+      <div className="text-body text-ink-soft mt-1">{item.title} · Ref {item.ref} · <Link href={item.publicHref} className="underline">View page</Link></div>
+      {msg && <div role="status" className="mt-4 note note-success">{msg}</div>}
+      {sp.error && <div role="alert" className="mt-4 note note-danger">Choose a first and a last night.</div>}
       <div className="flex flex-wrap gap-x-6 gap-y-2 mt-5 text-sm">
         <span><b>{item.maxGuests ?? '–'}</b> <span className="text-mute">guests max</span></span>
         <span><b>{item.minNights ?? 1}</b> <span className="text-mute">night minimum</span></span>

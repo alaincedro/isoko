@@ -30,12 +30,12 @@ export function FeeCalculator() {
         <div className="flex flex-col gap-3">
           <label className="lbl !mb-0" htmlFor="fc-amt">{tab[2]} (RWF)</label>
           <input id="fc-amt" inputMode="numeric" value={v} onChange={(e) => setV(num(e.target.value) ? num(e.target.value).toLocaleString('en-US') : '')} className="field text-lg font-semibold" />
-          {kind === 'auction' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pro} onChange={(e) => setPro(e.target.checked)} className="w-5 h-5 accent-[#222]" />Business Pro store ({AUCTION.proDiscountPct}% off)</label>}
-          {kind === 'stay' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={hostOnly} onChange={(e) => setHostOnly(e.target.checked)} className="w-5 h-5 accent-[#222]" />Hotel chose host-only fees (guests pay no fee)</label>}
-          {kind === 'protect' && n > PROTECT.maxAmount && <p className="text-sm text-[#8C1D18]">Above {rwf(PROTECT.maxAmount)}, IsokoX Protect holds a deposit; the balance is paid at handover.</p>}
+          {kind === 'auction' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={pro} onChange={(e) => setPro(e.target.checked)} className="w-5 h-5 accent-ink" />Business Pro store ({AUCTION.proDiscountPct}% off)</label>}
+          {kind === 'stay' && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={hostOnly} onChange={(e) => setHostOnly(e.target.checked)} className="w-5 h-5 accent-ink" />Hotel chose host-only fees (guests pay no fee)</label>}
+          {kind === 'protect' && n > PROTECT.maxAmount && <p className="text-sm text-danger">Above {rwf(PROTECT.maxAmount)}, IsokoX Protect holds a deposit; the balance is paid at handover.</p>}
           {kind === 'food' && <p className="text-sm text-mute">Only for restaurants that switched on Pay now. WhatsApp orders are free.</p>}
         </div>
-        <dl className="rounded-2xl bg-wash p-5 flex flex-col gap-2 text-[15px]" aria-live="polite">
+        <dl className="rounded-2xl bg-surface-muted p-5 flex flex-col gap-2 text-body" aria-live="polite">
           {rows.length === 0 ? <p className="text-mute">Type an amount.</p> : rows.map(([a, b, strong]) => <div key={a} className={'flex justify-between gap-4 ' + (strong ? 'font-semibold border-t border-line pt-2' : '')}><dt className={strong ? '' : 'text-mute'}>{a}</dt><dd>{b}</dd></div>)}
           {kind === 'food' && n > 0 && <p className="text-xs text-mute">{FOOD.payFeePct}% of the food, at least {rwf(FOOD.payFeeMin)}.</p>}
         </dl>

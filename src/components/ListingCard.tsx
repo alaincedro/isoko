@@ -40,7 +40,7 @@ export function ListingCard({ l, fav, stay, rating, compact, auction }: { l: Lis
     <article className={'flex flex-col group ' + (compact ? 'gap-2' : 'gap-3')}>
       <div className={'relative overflow-hidden ' + (compact ? 'aspect-[20/19] rounded-[20px]' : 'aspect-square rounded-2xl')}>
         <Link href={`/listings/${l.ref}${stay && isStayItem(l.category, l.priceUnit) ? stay.qs : ''}`} aria-label={l.title} className="block w-full h-full"><Photo l={l} className="transition duration-300 group-hover:scale-[1.03]" /></Link>
-        {badge && <span className="absolute left-3 top-3 bg-white rounded-full px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 shadow-[0_1px_2px_rgba(0,0,0,.12)]"><Icon name={auction ? 'gavel' : tag ? 'zap' : 'shield'} size={13} sw={2.4} />{badge}</span>}
+        {badge && <span className="absolute left-3 top-3 bg-surface rounded-full px-2.5 py-1.5 text-xs font-semibold flex items-center gap-1.5 shadow-xs"><Icon name={auction ? 'gavel' : tag ? 'zap' : 'shield'} size={13} sw={2.4} />{badge}</span>}
         <div className="absolute right-1 top-1"><FavoriteButton id={l.id} initial={!!fav} /></div>
       </div>
       {(() => {

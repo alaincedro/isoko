@@ -9,7 +9,7 @@ export function Carousel({ label, children }: { label: string; children: React.R
   const update = () => { const el = ref.current; if (el) setEdge({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth >= el.scrollWidth - 8 }); };
   useEffect(() => { update(); const el = ref.current; el?.addEventListener('scroll', update, { passive: true }); window.addEventListener('resize', update); return () => { el?.removeEventListener('scroll', update); window.removeEventListener('resize', update); }; }, []);
   const go = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * ref.current.clientWidth * 0.9, behavior: 'smooth' });
-  const btn = 'w-8 h-8 rounded-full border border-line bg-white grid place-items-center disabled:opacity-30 disabled:cursor-not-allowed hover:shadow-card transition';
+  const btn = 'w-8 h-8 rounded-full border border-line bg-surface grid place-items-center disabled:opacity-30 disabled:cursor-not-allowed hover:shadow-card transition';
   return (
     <div className="relative">
       <div className="hidden md:flex gap-2 absolute -top-[44px] right-0">

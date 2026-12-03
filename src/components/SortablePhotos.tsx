@@ -77,18 +77,18 @@ export function SortablePhotos({ urls, onChange, tile = 'aspect-[4/3]', cols = '
           return (
             <div key={u} data-photo-idx={i} tabIndex={0} role="group" aria-roledescription="sortable photo" aria-label={`Photo ${i + 1} of ${urls.length}${i === 0 ? ', cover' : ''}. Use arrow keys to move.`}
               onPointerDown={(e) => down(e, i)} onKeyDown={(e) => key(e, i)} onContextMenu={(e) => e.preventDefault()}
-              className={`relative ${tile} rounded-xl overflow-hidden border transition-transform duration-150 ${urls.length > 1 ? 'cursor-grab active:cursor-grabbing' : ''} ${isDragged ? 'border-2 border-dashed border-ink bg-wash' : 'border-line'}`}>
+              className={`relative ${tile} rounded-xl overflow-hidden border transition-transform duration-150 ${urls.length > 1 ? 'cursor-grab active:cursor-grabbing' : ''} ${isDragged ? 'border-2 border-dashed border-ink bg-surface-muted' : 'border-line'}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={u} alt="" draggable={false} className={'w-full h-full object-cover pointer-events-none ' + (isDragged ? 'opacity-0' : '')} />
-              {!isDragged && i === 0 && <span className="absolute left-1.5 top-1.5 chip bg-white/95 text-ink">Cover</span>}
-              {!isDragged && i > 0 && <button type="button" onClick={() => { onChange(moveItem(urls, urls.indexOf(u), 0)); setSaid('Photo is now the cover.'); }} className="absolute left-1.5 bottom-1.5 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold min-h-[28px]">Make cover</button>}
-              {!isDragged && <button type="button" onClick={() => onChange(urls.filter((x) => x !== u))} aria-label={`Remove photo ${i + 1}`} className="absolute right-1.5 top-1.5 w-9 h-9 rounded-full bg-white/95 flex items-center justify-center"><Icon name="x" size={15} sw={2.4} /></button>}
+              {!isDragged && i === 0 && <span className="absolute left-1.5 top-1.5 chip bg-surface/95 text-ink">Cover</span>}
+              {!isDragged && i > 0 && <button type="button" onClick={() => { onChange(moveItem(urls, urls.indexOf(u), 0)); setSaid('Photo is now the cover.'); }} className="absolute left-1.5 bottom-1.5 rounded-full bg-surface/95 px-2.5 py-1 text-xs font-semibold min-h-[28px]">Make cover</button>}
+              {!isDragged && <button type="button" onClick={() => onChange(urls.filter((x) => x !== u))} aria-label={`Remove photo ${i + 1}`} className="absolute right-1.5 top-1.5 w-9 h-9 rounded-full bg-surface/95 flex items-center justify-center"><Icon name="x" size={15} sw={2.4} /></button>}
             </div>);
         })}
         {children}
       </div>
       {drag && (
-        <div aria-hidden className="fixed z-50 pointer-events-none rounded-xl overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,.28)] ring-2 ring-white rotate-2" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.w, height: drag.h }}>
+        <div aria-hidden className="fixed z-50 pointer-events-none rounded-xl overflow-hidden shadow-pop ring-2 ring-white rotate-2" style={{ left: drag.x - drag.dx, top: drag.y - drag.dy, width: drag.w, height: drag.h }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={urls[drag.from]} alt="" className="w-full h-full object-cover" />
         </div>)}

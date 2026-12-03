@@ -40,12 +40,12 @@ export default async function EditListing({ params, searchParams }: { params: Pr
       <div className="text-sm text-mute mt-1">{cat.name} · Ref {l.ref} · <Link href={`/listings/${l.ref}`} className="underline">View listing</Link></div>
 
       <div className="flex flex-col gap-3 mt-6">
-        {open?.status === 'PENDING' && <div role="status" className="rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-3"><span><b>Your changes are waiting for approval.</b> Buyers still see the current version. Saving again replaces the changes you sent.</span>
+        {open?.status === 'PENDING' && <div role="status" className="note note-warning flex flex-wrap items-center justify-between gap-3"><span><b>Your changes are waiting for approval.</b> Buyers still see the current version. Saving again replaces the changes you sent.</span>
           <form action={cancelEdit}><input type="hidden" name="ref" value={l.ref} /><button className="font-semibold underline">Withdraw changes</button></form></div>}
-        {open?.status === 'REJECTED' && <div role="alert" className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm"><b>Our team did not approve your last changes:</b> {open.note} Fix them below and save to send them again.</div>}
-        {l.needsInfoNote && <div className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm"><b>Our team asked:</b> {l.needsInfoNote}</div>}
-        {sp.error && ERR[sp.error] && <div role="alert" className="rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">{ERR[sp.error]}</div>}
-        {review && !open && <div className="rounded-xl bg-wash px-4 py-3 text-sm text-[#484848] flex gap-3"><Icon name="shield" size={18} className="shrink-0 mt-0.5" />This listing is public. To keep listings trustworthy, our team checks changes before buyers see them. Your listing stays online meanwhile.</div>}
+        {open?.status === 'REJECTED' && <div role="alert" className="note note-danger"><b>Our team did not approve your last changes:</b> {open.note} Fix them below and save to send them again.</div>}
+        {l.needsInfoNote && <div className="note note-danger"><b>Our team asked:</b> {l.needsInfoNote}</div>}
+        {sp.error && ERR[sp.error] && <div role="alert" className="note note-danger">{ERR[sp.error]}</div>}
+        {review && !open && <div className="rounded-xl bg-surface-muted px-4 py-3 text-sm text-ink-soft flex gap-3"><Icon name="shield" size={18} className="shrink-0 mt-0.5" />This listing is public. To keep listings trustworthy, our team checks changes before buyers see them. Your listing stays online meanwhile.</div>}
       </div>
 
       <form action={saveListing} className="mt-6 flex flex-col gap-7"><input type="hidden" name="ref" value={l.ref} />
@@ -54,7 +54,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
         <section className="card p-6 md:p-8 flex flex-col gap-5">
           <h2 className="text-lg font-semibold">Details</h2>
           {cat.modes.length > 1 && <fieldset><legend className={lbl}>Listed for</legend><div className="flex gap-3">{cat.modes.map((m) => (
-            <label key={m} className="cursor-pointer rounded-full border border-line px-5 min-h-[44px] inline-flex items-center text-[15px] font-semibold has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:border-ink"><input type="radio" name="mode" value={m} defaultChecked={d.mode === m} className="sr-only" />{m === 'rent' ? 'Rent' : 'Sale'}</label>))}</div></fieldset>}
+            <label key={m} className="cursor-pointer rounded-full border border-line px-5 min-h-[44px] inline-flex items-center text-body font-semibold has-[:checked]:bg-ink has-[:checked]:text-white has-[:checked]:border-ink"><input type="radio" name="mode" value={m} defaultChecked={d.mode === m} className="sr-only" />{m === 'rent' ? 'Rent' : 'Sale'}</label>))}</div></fieldset>}
           {cat.modes.length === 1 && <input type="hidden" name="mode" value={cat.modes[0]} />}
           <div><label className={lbl} htmlFor="t">Title</label><input id="t" name="title" required minLength={5} maxLength={100} defaultValue={d.title} className={fld} /></div>
           <div className="grid sm:grid-cols-2 gap-4">
@@ -84,7 +84,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
             <div><label className={lbl} htmlFor="mg">Sleeps up to</label><select id="mg" name="maxGuests" defaultValue={d.maxGuests ?? ''} className={fld}><option value="">Choose</option>{Array.from({ length: MAX_GUESTS }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} guest{n === 1 ? '' : 's'}</option>)}</select></div>
             <div><label className={lbl} htmlFor="mn">Minimum stay</label><select id="mn" name="minNights" defaultValue={d.minNights ?? 1} className={fld}>{[1, 2, 3, 4, 5, 7, 14, 30].map((n) => <option key={n} value={n}>{n} night{n === 1 ? '' : 's'}</option>)}</select></div></div>
           <PolicyPick value={d.cancelPolicy} /></div></div>}
-          <label className="flex items-center gap-3 text-[15px] cursor-pointer"><input type="checkbox" name="onRequest" defaultChecked={d.price == null} className="w-5 h-5 accent-[#222]" />Price on request</label>
+          <label className="flex items-center gap-3 text-body cursor-pointer"><input type="checkbox" name="onRequest" defaultChecked={d.price == null} className="w-5 h-5 accent-ink" />Price on request</label>
           <div className="grid sm:grid-cols-2 gap-4">
             <div><label className={lbl} htmlFor="cn">Name shown</label><input id="cn" name="contactName" required defaultValue={d.contactName} className={fld} /></div>
             <div><label className={lbl} htmlFor="cp">Phone</label><input id="cp" name="contactPhone" type="tel" required defaultValue={d.contactPhone} className={fld} /><div className="text-xs text-mute mt-1.5">Used by the Call and WhatsApp buttons. Never shown on the page.</div></div>
@@ -92,7 +92,7 @@ export default async function EditListing({ params, searchParams }: { params: Pr
         </section>
         <div className="flex gap-3 items-center"><button className="btn btn-primary !px-8">{review ? 'Send changes for approval' : 'Save changes'}</button><Link href="/account" className="btn btn-soft">Cancel</Link></div>
       </form>
-      <form action={removeListing} className="mt-10 border-t border-line pt-6"><input type="hidden" name="ref" value={l.ref} /><button className="text-sm font-semibold underline text-[#8C1D18]">Delete this listing</button></form>
+      <form action={removeListing} className="mt-10 border-t border-line pt-6"><input type="hidden" name="ref" value={l.ref} /><button className="text-sm font-semibold underline text-danger">Delete this listing</button></form>
     </main></Shell>
   );
 }

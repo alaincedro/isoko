@@ -90,93 +90,93 @@ export default async function Account({ searchParams }: { searchParams: Promise<
       <div className="flex flex-wrap max-w-[1280px] mx-auto">
         <aside className="flex-[1_1_100%] md:flex-[0_0_280px] min-w-0 px-4 md:px-6 pt-6 md:py-8 flex flex-col gap-1">
           {/* Mode switch */}
-          <div role="tablist" aria-label="Account mode" className="grid grid-cols-2 bg-wash rounded-full p-1 mb-3">
+          <div role="tablist" aria-label="Account mode" className="grid grid-cols-2 bg-surface-muted rounded-full p-1 mb-3">
             {(Object.keys(MODES) as Mode[]).map((m) => (
               <Link key={m} role="tab" aria-selected={mode === m} href={`/account?mode=${m}&tab=${tabsOf(m)[0][0]}`}
-                className={'rounded-full min-h-[40px] px-3 flex items-center justify-center text-sm font-semibold no-underline text-center ' + (mode === m ? 'bg-white shadow-[0_1px_4px_rgba(0,0,0,.12)] text-ink' : 'text-mute hover:text-ink')}>{MODES[m].label}</Link>))}
+                className={'rounded-full min-h-[40px] px-3 flex items-center justify-center text-sm font-semibold no-underline text-center ' + (mode === m ? 'bg-surface shadow-xs text-ink' : 'text-mute hover:text-ink')}>{MODES[m].label}</Link>))}
           </div>
           <ScrollToActive key={tab} selector="#account-tabs" />
           <nav id="account-tabs" aria-label={MODES[mode].label} className="flex md:flex-col gap-1 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-2 md:pb-0">
             {[...tabsOf(mode), ...SHARED].map(([k, l, i]) => (<Link key={k} href={`/account?mode=${mode}&tab=${k}`} aria-current={tab === k ? 'page' : undefined}
-              className={'flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-3 text-[15px] min-h-[44px] no-underline whitespace-nowrap ' + (tab === k ? 'bg-wash font-semibold' : 'font-medium hover:bg-wash') + (k === 'settings' ? ' md:mt-3 md:border-t md:border-line md:rounded-t-none md:pt-4' : '')}>
-              <Icon name={i} size={20} sw={1.8} />{l}{k === 'orders' && kitchenOrders.some((o) => o.status === 'PAID') && <span className="ml-auto bg-brand text-ink rounded-full text-xs font-semibold px-2 py-0.5">{kitchenOrders.filter((o) => o.status === 'PAID').length}</span>}{k === 'reservations' && requests > 0 && <span className="ml-auto bg-brand text-ink rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${requests} waiting`}>{requests}</span>}{k === 'edits' && edits.some((l) => l.edits[0].status === 'PENDING') && <span className="ml-auto bg-ink text-white rounded-full text-xs font-semibold px-2 py-0.5">{edits.filter((l) => l.edits[0].status === 'PENDING').length}</span>}</Link>))}
+              className={'flex shrink-0 items-center gap-3 rounded-xl px-3.5 py-3 text-body min-h-[44px] no-underline whitespace-nowrap ' + (tab === k ? 'bg-surface-muted font-semibold' : 'font-medium hover:bg-surface-muted') + (k === 'settings' ? ' md:mt-3 md:border-t md:border-line md:rounded-t-none md:pt-4' : '')}>
+              <Icon name={i} size={20} sw={1.8} />{l}{k === 'orders' && kitchenOrders.some((o) => o.status === 'PAID') && <span className="ml-auto bg-primary text-primary-fg rounded-full text-xs font-semibold px-2 py-0.5">{kitchenOrders.filter((o) => o.status === 'PAID').length}</span>}{k === 'reservations' && requests > 0 && <span className="ml-auto bg-primary text-primary-fg rounded-full text-xs font-semibold px-2 py-0.5" aria-label={`${requests} waiting`}>{requests}</span>}{k === 'edits' && edits.some((l) => l.edits[0].status === 'PENDING') && <span className="ml-auto bg-ink text-white rounded-full text-xs font-semibold px-2 py-0.5">{edits.filter((l) => l.edits[0].status === 'PENDING').length}</span>}</Link>))}
           </nav>
           <form action={logoutAction} className="hidden md:block mt-2"><button className="px-3.5 py-3 text-sm font-semibold underline min-h-[44px]">Log out</button></form>
         </aside>
         <main className="flex-[999_1_640px] min-w-0 px-4 md:px-10 py-6 md:py-8">
           <div className="text-sm text-mute">Welcome back{u.name ? `, ${u.name}` : ''}</div>
-          {sp.error === 'timer' && <div role="alert" className="mt-3 rounded-xl bg-[#FFF1D6] text-[#5C3A00] px-4 py-3 text-sm">This listing&apos;s online period comes from the package you paid for and is set by IsokoX. To extend it, buy another package or contact IsokoX.</div>}
-          {note && <div role="status" className="mt-3 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm">{note}</div>}
+          {sp.error === 'timer' && <div role="alert" className="mt-3 note note-warning">This listing&apos;s online period comes from the package you paid for and is set by IsokoX. To extend it, buy another package or contact IsokoX.</div>}
+          {note && <div role="status" className="mt-3 note note-success">{note}</div>}
 
           {tab === 'listings' && (<>
-            <div className="flex flex-wrap justify-between items-center gap-3 mt-1 mb-6"><h1 className="text-[32px] font-bold tracking-tight">My listings</h1><Link href="/post" className="btn btn-dark"><Icon name="plus" size={18} stroke="#fff" sw={2} />List an item</Link></div>
+            <div className="flex flex-wrap justify-between items-center gap-3 mt-1 mb-6"><h1 className="text-title font-bold tracking-tight">My listings</h1><Link href="/post" className="btn btn-dark"><Icon name="plus" size={18} sw={2} />List an item</Link></div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4 mb-6">{[['Active listings', my.filter((l) => l.status === 'LIVE').length, 'list'], ['Views', sum('views'), 'eye'], ['Calls', sum('calls'), 'phone'], ['WhatsApp chats', sum('whatsapps'), 'chat']].map(([a, b, i]) => (
               <div key={a as string} className="card p-5"><div className="flex justify-between items-center text-sm text-mute font-medium">{a}<Icon name={i as string} size={20} /></div><div className="text-[30px] font-bold tracking-tight mt-2.5">{(b as number).toLocaleString('en-US')}</div></div>))}</div>
             {my.length === 0 ? <div className="card p-12 text-center"><div className="text-lg font-semibold">No listings yet</div><p className="text-mute mt-2 mb-5">List your first item. Posting is free, and so are verification visits.</p><Link href="/post" className="btn btn-primary">List for free</Link></div> : (
               <div className="card overflow-x-auto"><table className="w-full min-w-[720px] border-collapse"><thead><tr>{['Listing', 'Status', 'Views', 'Calls', 'WhatsApp', 'Actions'].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead><tbody>{my.map((l) => { const s = LISTING_STATUS[l.status]; const promoted = l.promotedUntil && l.promotedUntil > new Date(); return (
-                <tr key={l.id}><td className="td"><div className="flex gap-3 items-center"><div className="w-12 h-12 rounded-[10px] shrink-0 flex items-center justify-center overflow-hidden" style={{ background: tintFor(l.category) }}>{l.photos[0] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={l.photos[0].url} alt="" className="w-full h-full object-cover" /> : <Icon name={catIcon(l.category)} size={22} sw={1.2} className="opacity-40" />}</div>
-                  <div><Link href={`/listings/${l.ref}`} className="font-semibold no-underline hover:underline">{l.title}</Link><div className="text-xs text-mute">Ref {l.ref} · {l.district} · {rwf(l.price)} {unitLabel(l.priceUnit)}</div>{l.needsInfoNote && <div className="text-xs text-[#8C1D18] mt-1">{l.needsInfoNote}</div>}</div></div></td>
-                  <td className="td"><span className={`chip chip-${s.tone}`}>{s.label}</span>{promoted && <span className="chip chip-brand ml-1.5">Promoted</span>}{(l.onlineFrom || l.onlineUntil) && <Countdown from={l.onlineFrom?.toISOString()} until={l.onlineUntil?.toISOString()} className="mt-1.5" />}{l.edits[0]?.status === 'PENDING' && <span className="chip chip-pending block w-fit mt-1.5">Changes in review</span>}{l.edits[0]?.status === 'REJECTED' && <Link href={`/account/listings/${l.ref}`} className="chip chip-info block w-fit mt-1.5 no-underline">Changes not approved</Link>}</td><td className="td">{l.views}</td><td className="td">{l.calls}</td><td className="td">{l.whatsapps}</td>
+                <tr key={l.id}><td className="td"><div className="flex gap-3 items-center"><div className="w-12 h-12 rounded-lg shrink-0 flex items-center justify-center overflow-hidden" style={{ background: tintFor(l.category) }}>{l.photos[0] ? /* eslint-disable-next-line @next/next/no-img-element */ <img src={l.photos[0].url} alt="" className="w-full h-full object-cover" /> : <Icon name={catIcon(l.category)} size={22} sw={1.2} className="opacity-40" />}</div>
+                  <div><Link href={`/listings/${l.ref}`} className="font-semibold no-underline hover:underline">{l.title}</Link><div className="text-xs text-mute">Ref {l.ref} · {l.district} · {rwf(l.price)} {unitLabel(l.priceUnit)}</div>{l.needsInfoNote && <div className="text-xs text-danger mt-1">{l.needsInfoNote}</div>}</div></div></td>
+                  <td className="td"><span className={`chip chip-${s.tone}`}>{s.label}</span>{promoted && <span className="chip chip-primary ml-1.5">Promoted</span>}{(l.onlineFrom || l.onlineUntil) && <Countdown from={l.onlineFrom?.toISOString()} until={l.onlineUntil?.toISOString()} className="mt-1.5" />}{l.edits[0]?.status === 'PENDING' && <span className="chip chip-warning block w-fit mt-1.5">Changes in review</span>}{l.edits[0]?.status === 'REJECTED' && <Link href={`/account/listings/${l.ref}`} className="chip chip-danger block w-fit mt-1.5 no-underline">Changes not approved</Link>}</td><td className="td">{l.views}</td><td className="td">{l.calls}</td><td className="td">{l.whatsapps}</td>
                   <td className="td"><div className="flex gap-2 flex-wrap items-center">
-                    <Link href={`/account/listings/${l.ref}`} className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[36px] flex items-center">Edit</Link>
-                    {isNightlyStay(l.category, l.priceUnit) && l.status !== 'REMOVED' && <Link href={`/account/calendar/listing/${l.ref}`} className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[36px] flex items-center gap-1.5"><Icon name="calendar" size={14} />Calendar</Link>}
-                    {canAuction(l) && <Link href={`/account/listings/${l.ref}/auction`} className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[36px] flex items-center gap-1.5"><Icon name="gavel" size={14} sw={2} />Auction it</Link>}
-                    {['LIVE', 'PENDING_VISIT'].includes(l.status) && <Link href={`/promote/${l.ref}`} className="border border-ink rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[36px] flex items-center">Promote</Link>}
-                    {l.status === 'EXPIRED' && !l.onlineUntil && <form action={renewListing}><input type="hidden" name="ref" value={l.ref} /><button className="border border-ink rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px]">Renew</button></form>}
-                    {l.status === 'LIVE' && <form action={closeListing}><input type="hidden" name="ref" value={l.ref} /><button className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold min-h-[36px]">{l.mode === 'rent' ? 'Mark rented' : 'Mark sold'}</button></form>}
+                    <Link href={`/account/listings/${l.ref}`} className="border border-line rounded-lg px-3 py-2 text-small font-semibold no-underline min-h-[36px] flex items-center">Edit</Link>
+                    {isNightlyStay(l.category, l.priceUnit) && l.status !== 'REMOVED' && <Link href={`/account/calendar/listing/${l.ref}`} className="border border-line rounded-lg px-3 py-2 text-small font-semibold no-underline min-h-[36px] flex items-center gap-1.5"><Icon name="calendar" size={14} />Calendar</Link>}
+                    {canAuction(l) && <Link href={`/account/listings/${l.ref}/auction`} className="border border-line rounded-lg px-3 py-2 text-small font-semibold no-underline min-h-[36px] flex items-center gap-1.5"><Icon name="gavel" size={14} sw={2} />Auction it</Link>}
+                    {['LIVE', 'PENDING_VISIT'].includes(l.status) && <Link href={`/promote/${l.ref}`} className="border border-ink rounded-lg px-3 py-2 text-small font-semibold no-underline min-h-[36px] flex items-center">Promote</Link>}
+                    {l.status === 'EXPIRED' && !l.onlineUntil && <form action={renewListing}><input type="hidden" name="ref" value={l.ref} /><button className="border border-ink rounded-lg px-3 py-2 text-small font-semibold min-h-[36px]">Renew</button></form>}
+                    {l.status === 'LIVE' && <form action={closeListing}><input type="hidden" name="ref" value={l.ref} /><button className="border border-line rounded-lg px-3 py-2 text-small font-semibold min-h-[36px]">{l.mode === 'rent' ? 'Mark rented' : 'Mark sold'}</button></form>}
                   </div></td></tr>); })}</tbody></table></div>)}
           </>)}
 
           {tab === 'requests' && (<>
-            <div className="flex flex-wrap justify-between items-center gap-3 mt-1 mb-6"><h1 className="text-[32px] font-bold tracking-tight">My requests</h1><Link href="/request" className="btn btn-dark"><Icon name="plus" size={18} stroke="#fff" sw={2} />New request</Link></div>
+            <div className="flex flex-wrap justify-between items-center gap-3 mt-1 mb-6"><h1 className="text-title font-bold tracking-tight">My requests</h1><Link href="/request" className="btn btn-dark"><Icon name="plus" size={18} sw={2} />New request</Link></div>
             {reqs.length === 0 ? <div className="card p-10 md:p-12 text-center"><p className="text-mute mb-5">Can&apos;t find what you need? Describe it and our team calls you back within 24 hours.</p><Link href="/request" className="btn btn-dark">Make a request</Link></div> : <div className="flex flex-col gap-4">{reqs.map((r) => { const at = REQUEST_STATUS.indexOf(r.status as (typeof REQUEST_STATUS)[number]); return (
-              <div key={r.id} className="card p-6"><div className="flex flex-wrap justify-between gap-3"><div><div className="text-xs text-mute">Request {r.ref} · sent {r.createdAt.toLocaleDateString('en-GB')}</div><div className="text-lg font-semibold mt-1">{r.mode === 'rent' ? 'Rent' : 'Buy'}: {r.description || r.category}</div><div className="text-sm text-mute mt-0.5">{r.district || 'Anywhere'}{r.budgetMax ? ` · up to ${rwf(r.budgetMax)}` : ''}</div></div><span className={'chip h-fit ' + (r.status === 'CLOSED' ? 'chip-off' : r.status === 'NEW' ? 'chip-pending' : 'chip-live')}>{REQUEST_LABEL[r.status]}</span></div>
-                <ol className="mt-5 flex flex-wrap gap-x-6 gap-y-2">{REQUEST_STATUS.map((s, i) => <li key={s} className={'flex items-center gap-2 text-sm ' + (i <= at ? 'font-semibold' : 'text-mute')}><span className={'w-3.5 h-3.5 rounded-full border-2 ' + (i <= at ? 'bg-ink border-ink' : 'border-[#B0B0B0]')} />{REQUEST_LABEL[s]}</li>)}</ol></div>); })}</div>}
+              <div key={r.id} className="card p-6"><div className="flex flex-wrap justify-between gap-3"><div><div className="text-xs text-mute">Request {r.ref} · sent {r.createdAt.toLocaleDateString('en-GB')}</div><div className="text-lg font-semibold mt-1">{r.mode === 'rent' ? 'Rent' : 'Buy'}: {r.description || r.category}</div><div className="text-sm text-mute mt-0.5">{r.district || 'Anywhere'}{r.budgetMax ? ` · up to ${rwf(r.budgetMax)}` : ''}</div></div><span className={'chip h-fit ' + (r.status === 'CLOSED' ? 'chip-neutral' : r.status === 'NEW' ? 'chip-warning' : 'chip-success')}>{REQUEST_LABEL[r.status]}</span></div>
+                <ol className="mt-5 flex flex-wrap gap-x-6 gap-y-2">{REQUEST_STATUS.map((s, i) => <li key={s} className={'flex items-center gap-2 text-sm ' + (i <= at ? 'font-semibold' : 'text-mute')}><span className={'w-3.5 h-3.5 rounded-full border-2 ' + (i <= at ? 'bg-ink border-ink' : 'border-line-strong')} />{REQUEST_LABEL[s]}</li>)}</ol></div>); })}</div>}
           </>)}
 
-          {tab === 'favorites' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">Favourites</h1>
+          {tab === 'favorites' && (<><h1 className="text-title font-bold tracking-tight mt-1 mb-6">Favourites</h1>
             {favs.length + favProducts.length === 0 ? <div className="card p-10 md:p-12 text-center"><Icon name="heart" size={36} sw={1.4} className="mx-auto" /><p className="text-mute mt-3 mb-5">Tap the heart on any home, car, product or stay to save it here.</p><Link href="/" className="btn btn-dark">Start exploring</Link></div> : <div className="grid grid-cols-2 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-x-4 sm:gap-x-5 gap-y-7">{favs.map((f) => <ListingCard key={f.listingId} l={f.listing} fav />)}{favProducts.map(({ p, b }) => <ProductCard key={p.id} p={p} biz={cardBiz(b)} fav />)}</div>}</>)}
 
-          {tab === 'trips' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">Trips</h1>
+          {tab === 'trips' && (<><h1 className="text-title font-bold tracking-tight mt-1 mb-6">Trips</h1>
             {trips.length === 0 ? <div className="card p-8 md:p-12 max-w-[760px]"><Icon name="suitcase" size={40} sw={1.4} />
               <div className="text-xl font-semibold mt-4">No trips booked… yet</div>
-              <p className="text-[15px] text-mute mt-2 mb-6 leading-relaxed">Find a hotel room or a home by the night, pick your dates and book with IsokoX Protect: your money is held until you check in.</p>
+              <p className="text-body text-mute mt-2 mb-6 leading-relaxed">Find a hotel room or a home by the night, pick your dates and book with IsokoX Protect: your money is held until you check in.</p>
               <Link href="/search?space=stays" className="btn btn-dark">Find a stay</Link></div>
               : <BookingList rows={trips} titles={titles} as="guest" toReview={toReview} />}</>)}
 
-          {tab === 'reservations' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-2">Reservations</h1>
-            <p className="text-[15px] text-mute mb-6 max-w-[620px]">Stays booked through IsokoX. Accept requests within {STAY_BOOKING.hostAcceptHours} hours; you are paid {STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in.</p>
+          {tab === 'reservations' && (<><h1 className="text-title font-bold tracking-tight mt-1 mb-2">Reservations</h1>
+            <p className="text-body text-mute mb-6 max-w-[620px]">Stays booked through IsokoX. Accept requests within {STAY_BOOKING.hostAcceptHours} hours; you are paid {STAY_BOOKING.payoutHoursAfterCheckin} hours after check-in.</p>
             {hostBookings.length === 0 ? <div className="card p-12 text-center text-mute">No reservations yet. Set a nightly price on a home, or add rooms to your hotel, and they appear here.</div>
               : <BookingList rows={hostBookings} titles={titles} as="host" toReview={toReview} />}</>)}
 
-          {tab === 'reviews' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-2">Reviews</h1>
-            <p className="text-[15px] text-mute mb-6 max-w-[620px]">What guests wrote about your stays. You can reply once to each review; your reply is public.</p>
-            {hostBookings.some((b) => toReview.has(b.id)) && <div className="card p-5 mb-6 flex flex-wrap items-center justify-between gap-3"><span className="text-[15px]"><b>{hostBookings.filter((b) => toReview.has(b.id)).length}</b> guest{hostBookings.filter((b) => toReview.has(b.id)).length === 1 ? '' : 's'} to review</span>
+          {tab === 'reviews' && (<><h1 className="text-title font-bold tracking-tight mt-1 mb-2">Reviews</h1>
+            <p className="text-body text-mute mb-6 max-w-[620px]">What guests wrote about your stays. You can reply once to each review; your reply is public.</p>
+            {hostBookings.some((b) => toReview.has(b.id)) && <div className="card p-5 mb-6 flex flex-wrap items-center justify-between gap-3"><span className="text-body"><b>{hostBookings.filter((b) => toReview.has(b.id)).length}</b> guest{hostBookings.filter((b) => toReview.has(b.id)).length === 1 ? '' : 's'} to review</span>
               <Link href={`/bookings/${hostBookings.find((b) => toReview.has(b.id))!.id}/review`} className="btn btn-dark !min-h-[44px]">Write a review</Link></div>}
             {aboutMe.length === 0 ? <div className="card p-12 text-center text-mute">No reviews yet. Guests can review after check-out.</div> : (<>
               <div className="flex items-center gap-2 text-xl font-semibold mb-6"><Star size={18} />{myRating != null && (myRating.toFixed(2).endsWith('0') ? myRating.toFixed(1) : myRating.toFixed(2))} · {aboutMe.length} review{aboutMe.length === 1 ? '' : 's'}</div>
               <div className="flex flex-col gap-6">{aboutMe.map((r) => (
                 <div key={r.id} className="card p-6"><div className="text-xs font-bold tracking-wide text-mute mb-3">{(reviewTitles.get(r.itemId) ?? 'Stay').toUpperCase()}</div>
                   <ReviewCard r={r} author={r.author} replyAs={u.id} back="/account?mode=hosting&tab=reviews" />
-                  {r.privateNote && <div className="mt-3 rounded-xl bg-wash px-4 py-3 text-sm"><b>Private note to you:</b> {r.privateNote}</div>}</div>))}</div></>)}</>)}
+                  {r.privateNote && <div className="mt-3 rounded-xl bg-surface-muted px-4 py-3 text-sm"><b>Private note to you:</b> {r.privateNote}</div>}</div>))}</div></>)}</>)}
 
-          {tab === 'edits' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-2">Edits in review</h1>
-            <p className="text-[15px] text-mute mb-6 max-w-[620px]">Changes to public listings wait for our team. Buyers keep seeing the approved version until then.</p>
+          {tab === 'edits' && (<><h1 className="text-title font-bold tracking-tight mt-1 mb-2">Edits in review</h1>
+            <p className="text-body text-mute mb-6 max-w-[620px]">Changes to public listings wait for our team. Buyers keep seeing the approved version until then.</p>
             {edits.length === 0 ? <div className="card p-12 text-center text-mute">No changes waiting. Edit a listing from <Link href="/account?tab=listings" className="underline">My listings</Link>.</div> : (
               <div className="flex flex-col gap-3">{edits.map((l) => { const e = l.edits[0]; return (
                 <div key={l.id} className="card p-5 flex flex-wrap items-center gap-4">
                   <div className="min-w-0 flex-1"><Link href={`/listings/${l.ref}`} className="font-semibold no-underline hover:underline">{l.title}</Link>
                     <div className="text-xs text-mute">Ref {l.ref} · sent {e.createdAt.toLocaleDateString('en-GB')}</div>
-                    {e.status === 'REJECTED' && e.note && <div className="text-sm text-[#8C1D18] mt-1.5"><b>From our team:</b> {e.note}</div>}</div>
-                  <span className={'chip ' + (e.status === 'PENDING' ? 'chip-pending' : 'chip-info')}>{e.status === 'PENDING' ? 'In review' : 'Not approved'}</span>
-                  <Link href={`/account/listings/${l.ref}`} className="border border-line rounded-[10px] px-3 py-2 text-[13px] font-semibold no-underline min-h-[40px] flex items-center">{e.status === 'PENDING' ? 'View' : 'Edit again'}</Link>
+                    {e.status === 'REJECTED' && e.note && <div className="text-sm text-danger mt-1.5"><b>From our team:</b> {e.note}</div>}</div>
+                  <span className={'chip ' + (e.status === 'PENDING' ? 'chip-warning' : 'chip-danger')}>{e.status === 'PENDING' ? 'In review' : 'Not approved'}</span>
+                  <Link href={`/account/listings/${l.ref}`} className="border border-line rounded-lg px-3 py-2 text-small font-semibold no-underline min-h-[40px] flex items-center">{e.status === 'PENDING' ? 'View' : 'Edit again'}</Link>
                 </div>); })}</div>)}</>)}
 
-          {(tab === 'orders' || tab === 'foodorders') && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-2">{tab === 'orders' ? 'Orders' : 'Food orders'}</h1>
-            <p className="text-[15px] text-mute mb-6 max-w-[620px]">{tab === 'orders' ? `Orders paid on IsokoX. Accept each one within ${FOOD.acceptMinutes} minutes: the money reaches your Mobile Money at once, less the ${FOOD.payFeePct}% fee. WhatsApp orders still go to your WhatsApp.` : 'Food you paid for on IsokoX.'}</p>
+          {(tab === 'orders' || tab === 'foodorders') && (<><h1 className="text-title font-bold tracking-tight mt-1 mb-2">{tab === 'orders' ? 'Orders' : 'Food orders'}</h1>
+            <p className="text-body text-mute mb-6 max-w-[620px]">{tab === 'orders' ? `Orders paid on IsokoX. Accept each one within ${FOOD.acceptMinutes} minutes: the money reaches your Mobile Money at once, less the ${FOOD.payFeePct}% fee. WhatsApp orders still go to your WhatsApp.` : 'Food you paid for on IsokoX.'}</p>
             {(tab === 'orders' ? kitchenOrders : myOrders).length === 0 ? <div className="card p-10 text-center text-mute">{tab === 'orders' ? <>No paid orders yet. Switch on <b>Pay now</b> in <Link href="/account/business/edit#food" className="underline">your food order settings</Link>.</> : 'No food orders yet.'}</div> : (
               <div className="flex flex-col gap-3">{(tab === 'orders' ? kitchenOrders : myOrders).map((o) => { const st = FOOD_STATUS[o.status]; return (
-                <Link key={o.id} href={`/orders/${o.id}`} className={'card p-5 flex flex-wrap items-center gap-4 no-underline hover:border-ink transition ' + (o.status === 'PAID' && tab === 'orders' ? 'border-2 border-brand' : '')}>
+                <Link key={o.id} href={`/orders/${o.id}`} className={'card p-5 flex flex-wrap items-center gap-4 no-underline hover:border-ink transition ' + (o.status === 'PAID' && tab === 'orders' ? 'border-2 border-primary' : '')}>
                   <div className="min-w-0 flex-1"><div className="font-semibold">Order {o.ref}{o.name && tab === 'orders' ? ` · ${o.name}` : ''}</div><div className="text-sm text-mute">{o.createdAt.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Kigali' })} · {o.mode === 'delivery' ? `Delivery to ${o.district}` : 'Pickup'}</div></div>
                   <div className="text-right"><div className="font-semibold">{rwf(o.total)}</div><span className={`chip chip-${st?.tone ?? 'off'}`}>{o.status === 'PAID' && tab === 'orders' ? 'Accept now' : st?.label ?? o.status}</span></div>
                 </Link>); })}</div>)}</>)}
@@ -186,12 +186,12 @@ export default async function Account({ searchParams }: { searchParams: Promise<
           {tab === 'bids' && <BidsTab userId={u.id} view={sp.view} />}
           {tab === 'auctions' && <SellerAuctionsTab userId={u.id} error={sp.error} />}
 
-          {tab === 'settings' && (<><h1 className="text-[32px] font-bold tracking-tight mt-1 mb-6">Profile and settings</h1>
-            {sp.saved && <div role="status" className="mb-4 rounded-xl bg-[#E3F4EA] text-[#0B5D33] px-4 py-3 text-sm">Saved.</div>}
-            {sp.error && <div role="alert" className="mb-4 rounded-xl bg-[#FDE7E9] text-[#8C1D18] px-4 py-3 text-sm">{sp.error === 'phone-taken' ? 'That phone number is already on another account.' : 'Enter a valid Rwandan mobile number, e.g. 078 123 4567.'}</div>}
+          {tab === 'settings' && (<><h1 className="text-title font-bold tracking-tight mt-1 mb-6">Profile and settings</h1>
+            {sp.saved && <div role="status" className="mb-4 note note-success">Saved.</div>}
+            {sp.error && <div role="alert" className="mb-4 note note-danger">{sp.error === 'phone-taken' ? 'That phone number is already on another account.' : 'Enter a valid Rwandan mobile number, e.g. 078 123 4567.'}</div>}
             <form action={updateProfile} className="card p-8 flex flex-col gap-5 max-w-[560px]">
               <div><label className="lbl" htmlFor="n">Full name</label><input id="n" name="name" defaultValue={u.name || ''} className="field" /></div>
-              <div><label className="lbl">Username</label><div className="field bg-wash text-mute">@{u.username}</div></div>
+              <div><label className="lbl">Username</label><div className="field bg-surface-muted text-mute">@{u.username}</div></div>
               <div><label className="lbl" htmlFor="ph">Phone</label><input id="ph" name="phone" type="tel" inputMode="tel" autoComplete="tel" defaultValue={u.phone ?? ''} placeholder="078 123 4567" className="field" /><div className="text-xs text-mute mt-1.5">Optional. We fill it in for you when you list an item or pay. Never shown on your listings.</div></div>
               <div><label className="lbl" htmlFor="e">Email</label><input id="e" name="email" type="email" defaultValue={u.email || ''} className="field" /></div>
               <div><label className="lbl" htmlFor="l">Language</label><select id="l" name="lang" defaultValue={u.lang} className="field"><option value="en">English</option><option value="rw">Kinyarwanda</option></select></div>
@@ -225,10 +225,10 @@ function BookingList({ rows, titles, as, toReview }: { rows: BookingRow[]; title
       <section key={title}><h2 className="text-lg font-semibold mb-3">{title}</h2>
         <div className="flex flex-col gap-3">{list.map((b) => { const st = BOOKING_STATUS[b.status]; return (
           <Link key={b.id} href={`/bookings/${b.id}`} className="card p-5 flex flex-wrap items-center gap-4 no-underline hover:border-ink transition">
-            <div className="w-14 h-14 rounded-xl bg-wash grid place-items-center shrink-0"><div className="text-center leading-tight"><div className="text-[11px] font-semibold uppercase text-mute">{shortDay(b.checkin).split(' ')[1]}</div><div className="text-lg font-bold">{shortDay(b.checkin).split(' ')[0]}</div></div></div>
+            <div className="w-14 h-14 rounded-xl bg-surface-muted grid place-items-center shrink-0"><div className="text-center leading-tight"><div className="text-micro font-semibold uppercase text-mute">{shortDay(b.checkin).split(' ')[1]}</div><div className="text-lg font-bold">{shortDay(b.checkin).split(' ')[0]}</div></div></div>
             <div className="min-w-0 flex-1"><div className="font-semibold truncate">{titles.get(b.itemId) ?? 'Stay'}</div>
               <div className="text-sm text-mute">{shortDay(b.checkin)} – {shortDay(b.checkout)} · {b.nights} night{b.nights === 1 ? '' : 's'} · {b.guests} guest{b.guests === 1 ? '' : 's'} · {b.ref}</div></div>
-            <div className="text-right"><div className="font-semibold">{rwf(as === 'host' ? b.payout : b.total)}</div>{toReview.has(b.id) ? <span className="chip chip-brand">Write a review</span> : <span className={`chip chip-${st.tone}`}>{as === 'guest' ? st.guest : st.label}</span>}</div>
+            <div className="text-right"><div className="font-semibold">{rwf(as === 'host' ? b.payout : b.total)}</div>{toReview.has(b.id) ? <span className="chip chip-primary">Write a review</span> : <span className={`chip chip-${st.tone}`}>{as === 'guest' ? st.guest : st.label}</span>}</div>
           </Link>); })}</div></section>))}</div>
   );
 }

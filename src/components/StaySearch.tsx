@@ -15,11 +15,11 @@ export function StaySearch({ districts, today, maxGuests, init, keep }: {
 }) {
   const [inD, setIn] = useState(init.checkin ?? '');
   const [outD, setOut] = useState(init.checkout ?? '');
-  const seg = 'block min-w-0 px-5 sm:px-6 py-2.5 rounded-2xl sm:rounded-full hover:bg-wash focus-within:bg-wash transition-colors cursor-pointer';
+  const seg = 'block min-w-0 px-5 sm:px-6 py-2.5 rounded-2xl sm:rounded-full hover:bg-surface-muted focus-within:bg-surface-muted transition-colors cursor-pointer';
   const lbl = 'block text-xs font-semibold';
   const ctl = 'w-full bg-transparent outline-none text-sm text-mute appearance-none';
   return (
-    <form action="/search" role="search" aria-label="Search stays" className="w-full sm:w-auto grid grid-cols-2 sm:flex sm:items-center gap-1 sm:gap-0 rounded-3xl sm:rounded-full border border-line shadow-pill bg-white p-2 max-w-[860px] [&_input:focus-visible]:outline [&_input:focus-visible]:outline-2 [&_input:focus-visible]:outline-ink [&_select:focus-visible]:outline [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-ink">
+    <form action="/search" role="search" aria-label="Search stays" className="w-full sm:w-auto grid grid-cols-2 sm:flex sm:items-center gap-1 sm:gap-0 rounded-3xl sm:rounded-full border border-line shadow-pill bg-surface p-2 max-w-[860px] [&_input:focus-visible]:outline [&_input:focus-visible]:outline-2 [&_input:focus-visible]:outline-ink [&_select:focus-visible]:outline [&_select:focus-visible]:outline-2 [&_select:focus-visible]:outline-ink">
       {Object.entries(keep).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <label className={seg + ' col-span-2 sm:flex-[1.4] sm:min-w-[200px]'}><span className={lbl}>Where</span>
         <select name="district" defaultValue={init.district ?? ''} className={ctl}><option value="">Anywhere in Rwanda</option>{districts.map((d) => <option key={d}>{d}</option>)}</select></label>
@@ -32,8 +32,8 @@ export function StaySearch({ districts, today, maxGuests, init, keep }: {
       <span aria-hidden className="hidden sm:block w-px h-8 bg-line" />
       <label className={seg + ' col-span-2 sm:flex-1 sm:min-w-[130px]'}><span className={lbl}>Who</span>
         <select name="guests" defaultValue={init.guests ?? ''} className={ctl}><option value="">Add guests</option>{Array.from({ length: maxGuests }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} guest{n === 1 ? '' : 's'}</option>)}</select></label>
-      <button aria-label="Search stays" className="col-span-2 sm:col-auto h-12 sm:h-12 sm:w-12 lg:w-auto lg:px-5 rounded-full bg-brand text-ink font-semibold flex items-center justify-center gap-2 shrink-0 sm:ml-1">
-        <Icon name="search" size={18} stroke="#fff" sw={2.4} /><span className="sm:hidden lg:inline">Search</span></button>
+      <button aria-label="Search stays" className="col-span-2 sm:col-auto h-12 sm:h-12 sm:w-12 lg:w-auto lg:px-5 rounded-full bg-primary text-primary-fg font-semibold flex items-center justify-center gap-2 shrink-0 sm:ml-1">
+        <Icon name="search" size={18} sw={2.4} /><span className="sm:hidden lg:inline">Search</span></button>
     </form>
   );
 }

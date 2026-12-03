@@ -39,7 +39,7 @@ export default async function Search({ searchParams }: { searchParams: Promise<S
             ? <Link href="/searches" className="btn btn-soft !min-h-[40px] !px-4 text-sm"><Icon name="check" size={16} sw={2.4} />Search saved</Link>
             : <form action={saveSearch}><input type="hidden" name="query" value={query} /><input type="hidden" name="label" value={title} /><button className="btn btn-outline !min-h-[40px] !px-4 text-sm"><Icon name="bell" size={16} sw={2} />Save this search</button></form>)}
         </div>
-        {stay ? <p className="text-[15px] text-mute mt-1 mb-4">{stay} · Showing places free for these dates</p> : <div className="mb-4" />}
+        {stay ? <p className="text-body text-mute mt-1 mb-4">{stay} · Showing places free for these dates</p> : <div className="mb-4" />}
         <SubBar sp={sp} base="/search" />
         <Results sp={sp} base="/search" sortBar />
       </div></main>
