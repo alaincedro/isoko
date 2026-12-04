@@ -135,6 +135,31 @@ export const PRICING = {
   methods: [ { key: 'MTN_MOMO', label: 'MTN MoMo' }, { key: 'AIRTEL_MONEY', label: 'Airtel Money' }, { key: 'CARD', label: 'Card' } ],
 };
 
+/**
+ * Listing plans for estate agents, car dealers and landlords with many properties (3 Dec 2026, DECISIONS → "Listing plans").
+ * Priced by live listings, like PropertyPro (Manager 120 / Executive 300 listings a month) and Jiji's Diamond and Enterprise
+ * packages; paid for 1, 3 or 12 months (Jiji's periods) with a discount for longer. `visits`: verification visits included
+ * each calendar month (homes, land and vehicles); free accounts keep unlimited free visits within their 5 live listings.
+ * `businessProTier`: Business Pro stores get this tier's listing allowance while their Pro plan runs.
+ */
+export const LISTING_PLANS = {
+  tiers: [
+    { key: 'starter', label: 'Starter', live: 15, visits: 4, monthly: 15000, who: 'Landlords and part-time agents' },
+    { key: 'pro', label: 'Professional', live: 40, visits: 10, monthly: 35000, who: 'Full-time agents and small car dealers' },
+    { key: 'agency', label: 'Agency', live: 100, visits: 25, monthly: 75000, who: 'Agencies and car yards' },
+  ],
+  periods: [{ months: 1, offPct: 0 }, { months: 3, offPct: 10 }, { months: 12, offPct: 20 }],
+  monthDays: 30,
+  businessProTier: 'starter',
+} as const;
+export type PlanTier = (typeof LISTING_PLANS.tiers)[number];
+export const planTier = (k?: string | null) => LISTING_PLANS.tiers.find((t) => t.key === k);
+/** What a plan costs for a period, rounded to RWF 100. */
+export const planAmount = (tier: PlanTier, months: number) => {
+  const p = LISTING_PLANS.periods.find((x) => x.months === months);
+  return p ? Math.round((tier.monthly * months * (1 - p.offPct / 100)) / 100) * 100 : null;
+};
+
 // Packages an admin can attach an online timer to (Admin → Online timers). Days drive the default end time;
 // `for` limits each package to what it is sold for (Premium Express: listings; Business plan: products).
 export const ONLINE_PACKAGES = [
@@ -262,7 +287,7 @@ export const protectFee = (amount: number) => Math.max(PROTECT.feeMin, Math.roun
 
 export const POLICY = {
   listingLiveDays: 60,          // standard listing stays live this long, free renew from the dashboard
-  maxLivePerUser: 5,            // standard users; business plan = unlimited
+  maxLivePerUser: 5,            // free accounts; listing plans (LISTING_PLANS) raise it
   maxPhotos: 12,
   businessFreeProducts: 25,     // live products on the free business plan; Pro = unlimited
   productMaxPhotos: 8,

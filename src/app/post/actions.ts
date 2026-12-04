@@ -1,6 +1,6 @@
 'use server';
 import { redirect } from 'next/navigation';
-import { and, count, eq, inArray } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db, schema } from '@/lib/db';
 import { requireCustomer } from '@/lib/session';
@@ -9,6 +9,7 @@ import { isStayItem } from '@/lib/stays';
 import { catBySlug, loadCatalog, newRef } from '@/lib/catalog';
 import { normPhone } from '@/lib/util';
 import { createAuction, termsProblem } from '@/lib/auctions';
+import { limitMessage, listingAllowance } from '@/lib/listingPlans';
 
 const num = z.coerce.number().int().min(0).max(1e12).nullable().optional();
 const Input = z.object({
@@ -45,9 +46,9 @@ export async function createListing(raw: PostInput): Promise<{ error?: string }>
   const stay = d.mode === 'rent' && isStayItem(d.category, unit);
   if (stay && !d.maxGuests) return { error: 'Say how many guests the place sleeps.' };
   const L = schema.listings;
-  const [{ n }] = await db.select({ n: count() }).from(L).where(and(eq(L.ownerId, u.id), inArray(L.status, ['LIVE', 'PENDING_VISIT', 'NEEDS_INFO'])));
-  const [biz] = await db.select().from(schema.businesses).where(and(eq(schema.businesses.ownerId, u.id), eq(schema.businesses.plan, 'pro'))).limit(1);
-  if (!biz && n >= POLICY.maxLivePerUser) return { error: `You have ${POLICY.maxLivePerUser} active listings. Close one, or get the Business plan for unlimited listings.` };
+  const allow = await listingAllowance(u.id);
+  if (!allow.canAdd) return { error: limitMessage(allow.limit, !!allow.plan) };
+  if (cat.needsVisit && allow.plan && allow.visitsLeft <= 0) return { error: `You have used this month's ${allow.plan.tier.visits} verification visits on your plan. Visits reset on the 1st; a bigger plan includes more.` };
   let ref = newRef(d.category);
   for (let i = 0; i < 5; i++) { const [t] = await db.select().from(L).where(eq(L.ref, ref)).limit(1); if (!t) break; ref = newRef(d.category); }
   const [l] = await db.insert(L).values({

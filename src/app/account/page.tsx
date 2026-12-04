@@ -23,6 +23,7 @@ import { ReviewCard } from '@/components/ReviewCard';
 import { Star } from '@/components/Stars';
 import { STAY_BOOKING } from '@/lib/config';
 import { PaymentsTab } from './PaymentsTab';
+import { listingAllowance } from '@/lib/listingPlans';
 import { BidsTab, SellerAuctionsTab } from './AuctionsTab';
 import { closeListing, removeListing, renewListing, updateProfile } from './actions';
 
@@ -36,12 +37,12 @@ type Mode = keyof typeof MODES;
 const SHARED = [['settings', 'Profile & settings', 'user']] as const;
 const modeOf = (tab: string): Mode | undefined => (Object.keys(MODES) as Mode[]).find((m) => MODES[m].tabs.some((t) => t[0] === tab));
 
-export default async function Account({ searchParams }: { searchParams: Promise<{ tab?: string; view?: string; mode?: string; posted?: string; paid?: string; payment?: string; saved?: string; error?: string; applied?: string; edit?: string }> }) {
+export default async function Account({ searchParams }: { searchParams: Promise<{ tab?: string; view?: string; mode?: string; posted?: string; paid?: string; payment?: string; saved?: string; error?: string; applied?: string; edit?: string; plan?: string }> }) {
   await loadCatalog();
   const sp = await searchParams;
   // After logging in, land on the tab that was asked for (e.g. Saved from the phone tab bar), not the account's first tab.
   const u = await requireUser(`/account${sp.tab || sp.mode ? '?' + new URLSearchParams({ ...(sp.mode ? { mode: sp.mode } : {}), ...(sp.tab ? { tab: sp.tab } : {}) }).toString() : ''}`);
-  const note = sp.edit ? `Changes to ${sp.edit} sent. Our team will check them; buyers see the current version until then.` : sp.applied ? 'Application received. We will check your documents and let you know, usually within 48 hours.' : sp.posted ? `Listing ${sp.posted} submitted. Our team will verify it${''} and publish it.` : sp.paid ? `Payment received. ${sp.paid} is now promoted.` : sp.payment === 'pending' ? 'Payment started. We will activate your promotion once it is confirmed.' : sp.saved && sp.tab !== 'settings' ? 'Changes saved.' : '';
+  const note = sp.edit ? `Changes to ${sp.edit} sent. Our team will check them; buyers see the current version until then.` : sp.applied ? 'Application received. We will check your documents and let you know, usually within 48 hours.' : sp.posted ? `Listing ${sp.posted} submitted. Our team will verify it${''} and publish it.` : sp.paid ? `Payment received. ${sp.paid} is now promoted.` : sp.plan === 'paid' ? 'Payment received. Your listing plan is active.' : sp.plan === 'pending' ? 'Payment started. Your listing plan starts once it is confirmed.' : sp.payment === 'pending' ? 'Payment started. We will activate your promotion once it is confirmed.' : sp.saved && sp.tab !== 'settings' ? 'Changes saved.' : '';
   const my = await db.query.listings.findMany({ where: eq(schema.listings.ownerId, u.id), with: { photos: { limit: 1 }, edits: { orderBy: (e, { desc }) => [desc(e.createdAt)], limit: 1 } }, orderBy: desc(schema.listings.createdAt) });
   // Hosting tabs that don't apply stay out of the way: Reservations and Reviews only for hosts with stays, Products
   // only for a business, Auctions only once you have run one, Edits only while a change is waiting or was refused.
@@ -66,6 +67,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
   const known = modeOf(sp.tab ?? '') || sp.tab === 'settings';
   const hintMode: Mode | undefined = sp.mode === 'hosting' || sp.mode === 'using' ? sp.mode : sp.posted || sp.paid || sp.payment || sp.edit ? 'hosting' : undefined;
   const tab: string = known ? sp.tab! : sp.applied ? 'business' : sp.posted || sp.paid || sp.payment || sp.edit ? 'listings' : tabsOf(hintMode ?? (my.length || biz ? 'hosting' : 'using'))[0][0];
+  const allow = tab === 'listings' ? await listingAllowance(u.id) : null;
   const mode: Mode = modeOf(tab) ?? (sp.mode === 'hosting' ? 'hosting' : 'using');
   const edits = my.filter((l) => l.edits[0] && l.edits[0].status !== 'APPROVED');
   await sweepBookings();
@@ -105,11 +107,13 @@ export default async function Account({ searchParams }: { searchParams: Promise<
         </aside>
         <main className="flex-[999_1_640px] min-w-0 px-4 md:px-10 py-6 md:py-8">
           <div className="text-sm text-mute">Welcome back{u.name ? `, ${u.name}` : ''}</div>
+          {sp.error === 'limit' && <div role="alert" className="mt-3 note note-danger">You are at your limit of active listings, so this one can&apos;t be renewed. Close a listing, or <Link href="/account/plan" className="underline">choose a bigger listing plan</Link>.</div>}
           {sp.error === 'timer' && <div role="alert" className="mt-3 note note-warning">This listing&apos;s online period comes from the package you paid for and is set by IsokoX. To extend it, buy another package or contact IsokoX.</div>}
           {note && <div role="status" className="mt-3 note note-success">{note}</div>}
 
           {tab === 'listings' && (<>
             <div className="flex flex-wrap justify-between items-center gap-3 mt-1 mb-6"><h1 className="text-title font-bold tracking-tight">My listings</h1><Link href="/post" className="btn btn-dark"><Icon name="plus" size={18} sw={2} />List an item</Link></div>
+            {allow && <p className="text-body text-mute -mt-3 mb-5"><b className="text-ink">{allow.live} of {allow.limit}</b> active listings · {allow.plan ? <>{allow.plan.tier.label} plan{allow.plan.until ? ` until ${allow.plan.until.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Africa/Kigali' })}` : ' with Business Pro'}, {allow.visitsLeft} verification visits left this month · <Link href="/account/plan" className="underline font-semibold text-ink">{allow.plan.via === 'plan' ? 'Extend or change plan' : 'Get more listings'}</Link></> : <>Free account · <Link href="/account/plan" className="underline font-semibold text-ink">Listing plans for agents and dealers</Link></>}</p>}
             <div className="grid grid-cols-[repeat(auto-fit,minmax(190px,1fr))] gap-4 mb-6">{[['Active listings', my.filter((l) => l.status === 'LIVE').length, 'list'], ['Views', sum('views'), 'eye'], ['Calls', sum('calls'), 'phone'], ['WhatsApp chats', sum('whatsapps'), 'chat']].map(([a, b, i]) => (
               <div key={a as string} className="card p-5"><div className="flex justify-between items-center text-sm text-mute font-medium">{a}<Icon name={i as string} size={20} /></div><div className="text-[30px] font-bold tracking-tight mt-2.5">{(b as number).toLocaleString('en-US')}</div></div>))}</div>
             {my.length === 0 ? <div className="card p-12 text-center"><div className="text-lg font-semibold">No listings yet</div><p className="text-mute mt-2 mb-5">List your first item. Posting is free, and so are verification visits.</p><Link href="/post" className="btn btn-primary">List for free</Link></div> : (

@@ -389,6 +389,7 @@ export async function refundPayment(fd: FormData) {
   if (p && p.status === 'PAID' && p.kind !== 'PROTECT') { // Protect money is refunded from the Protect console
     await db.update(schema.payments).set({ status: 'REFUNDED', updatedAt: new Date() }).where(eq(schema.payments.id, p.id));
     if (p.listingId) await db.update(schema.listings).set({ promotedUntil: null, plan: 'standard', tag: null }).where(eq(schema.listings.id, p.listingId));
+    if (p.kind === 'PLAN') { const { onPlanRefunded } = await import('@/lib/listingPlans'); await onPlanRefunded(p); }
   }
   done('/admin/revenue'); redirect('/admin/revenue?done=refunded');
 }

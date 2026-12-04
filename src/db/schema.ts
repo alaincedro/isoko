@@ -13,6 +13,7 @@ export const users = sqliteTable('users', {
   role: text('role').notNull().default('USER'), // USER | AGENT | STAFF
   staffRole: text('staff_role'), // ADMIN | VERIFIER | CALLCENTRE | FINANCE
   suspended: integer('suspended', { mode: 'boolean' }).notNull().default(false), createdAt: created(),
+  listPlan: text('list_plan'), listPlanUntil: ts('list_plan_until'), // listing plan for agents, dealers, landlords (LISTING_PLANS key) and when it ends
 });
 
 // Site-wide category tree, managed by admins (Admin → Categories). Top level: parentId null. Sub-categories: parentId set.
@@ -116,7 +117,7 @@ export const visits = sqliteTable('verification_visits', {
 });
 export const payments = sqliteTable('payments', {
   id: pk(), userId: text('user_id').notNull().references(() => users.id), listingId: text('listing_id').references(() => listings.id),
-  kind: text('kind').notNull(), // PREMIUM | BUSINESS | PROTECT (money held for a deal; only the fee is revenue)
+  kind: text('kind').notNull(), // PREMIUM | BUSINESS | PLAN (listing plan: tag = tier, days = period) | PROTECT (money held for a deal; only the fee is revenue)
   dealId: text('deal_id'), bookingId: text('booking_id'), auctionId: text('auction_id'), // AUCTION: a winner paying directly through IsokoX
   foodOrderId: text('food_order_id'), // FOOD: a restaurant order paid on IsokoX (only the fee is revenue)
   days: integer('days'), tag: text('tag'), amount: integer('amount').notNull(), currency: text('currency').notNull().default('RWF'),

@@ -72,6 +72,7 @@ export async function markPaid(paymentId: string) {
     const base = l?.promotedUntil && l.promotedUntil > new Date() ? l.promotedUntil : new Date();
     await db.update(schema.listings).set({ plan: 'premium', tag: pay.tag, promotedUntil: new Date(base.getTime() + pay.days * 86400000), updatedAt: new Date() }).where(eq(schema.listings.id, pay.listingId));
   }
+  if (pay.kind === 'PLAN') { const { onPlanPaid } = await import('./listingPlans'); await onPlanPaid({ ...pay, status: 'PAID' }); }
   if (pay.kind === 'BUSINESS') await db.update(schema.businesses).set({ plan: 'pro' }).where(eq(schema.businesses.ownerId, pay.userId));
   if (pay.kind === 'PROTECT' && pay.dealId) { const { onDealPaid } = await import('./protect'); await onDealPaid(pay.dealId); const { onAuctionDealPaid } = await import('./auctions'); await onAuctionDealPaid(pay.dealId); }
   if (pay.kind === 'AUCTION' && pay.auctionId) { const { onAuctionPaid } = await import('./auctions'); await onAuctionPaid(pay.auctionId); }

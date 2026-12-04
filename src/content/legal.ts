@@ -3,7 +3,7 @@
  * Text in [[double brackets]] is a placeholder to fill in (shown highlighted on the site).
  * Numbers (fees, time limits, product limits) come from src/lib/config.ts so the documents always match how the product works.
  */
-import { AUCTION, BID_INCREMENTS, FOOD, auctionFeeText, CANCEL_POLICIES, POLICY, PRICING, PROTECT, STAY_BOOKING, PRO_DISCOUNT_PCT } from '@/lib/config';
+import { LISTING_PLANS, AUCTION, BID_INCREMENTS, FOOD, auctionFeeText, CANCEL_POLICIES, POLICY, PRICING, PROTECT, STAY_BOOKING, PRO_DISCOUNT_PCT } from '@/lib/config';
 
 export type Block = string | { list: string[] };
 export type Section = { id: string; h: string; body: Block[] };
@@ -46,7 +46,7 @@ const terms: LegalDoc = {
         'the description, price, photos and location are true, current and your own (or you have the right to use them);',
         'the item is legal to sell or rent in Rwanda, and is not on the list of prohibited items in the Seller and Business Terms.',
       ] },
-      `A standard listing stays live for ${POLICY.listingLiveDays} days and can be renewed for free. Personal accounts can have up to ${POLICY.maxLivePerUser} active listings at a time.`,
+      `A standard listing stays live for ${POLICY.listingLiveDays} days and can be renewed for free. Personal accounts can have up to ${POLICY.maxLivePerUser} active listings at a time, or more with a paid listing plan.`,
       'Changes to a public listing are checked by our team before buyers see them. We may edit formatting, ask for more information, refuse, pause or remove any listing that breaks these Terms, looks misleading or fraudulent, or duplicates another listing.',
     ] },
     { id: 'verification', h: '5. What "Verified" means', body: [
@@ -62,6 +62,7 @@ const terms: LegalDoc = {
       'Prices are shown before you pay, in Rwandan francs, and are paid by MTN MoMo, Airtel Money or card through our payment partner.',
       { list: [
         `Premium Express (promotion of a listing): ${PRICING.premium.map((p) => `${p.days} days ${rwf(p.amount)}`).join(', ')}. Refunded in full if you ask within ${POLICY.refundWindowHours} hours of paying, or if our team rejects or removes the listing for a reason other than a breach of these Terms.`,
+        `Listing plans for agents, dealers and landlords: ${LISTING_PLANS.tiers.map((t) => `${t.label} ${rwf(t.monthly)} per month (${t.live} active listings, ${t.visits} verification visits a month)`).join(', ')}; ${LISTING_PLANS.periods.filter((p) => p.offPct).map((p) => `${p.offPct}% off for ${p.months} months`).join(', ')}. When a plan ends, listings stay up until they expire. [[REFUND RULE FOR LISTING PLANS]].`,
         `Business Pro plan: ${rwf(PRICING.businessYear)} per year. [[REFUND RULE FOR THE BUSINESS PLAN, e.g. pro-rata refund within 14 days]].`,
         `IsokoX Protect: a fee of ${PROTECT.feePct}% of the amount (minimum ${rwf(PROTECT.feeMin)}), paid by the owner from the payout, under the IsokoX Protect Terms. Buyers pay no fee.`,
       ] },

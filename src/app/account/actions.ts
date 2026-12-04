@@ -6,6 +6,7 @@ import { db, schema } from '@/lib/db';
 import { requireCustomer } from '@/lib/session';
 import { POLICY } from '@/lib/config';
 import { normPhone } from '@/lib/util';
+import { listingAllowance } from '@/lib/listingPlans';
 import { applyEdit, currentData, diffEdit, needsReview, parseEditForm } from '@/lib/listingEdits';
 
 async function own(ref: string) {
@@ -27,6 +28,7 @@ export async function removeListing(fd: FormData) { const { l } = await own(Stri
 export async function renewListing(fd: FormData) {
   const { l } = await own(String(fd.get('ref')));
   if (l.onlineUntil) redirect('/account?tab=listings&error=timer'); // a paid package's period is set by IsokoX, not renewable here
+  if (l.status === 'EXPIRED' && !(await listingAllowance(l.ownerId)).canAdd) redirect('/account?tab=listings&error=limit');
   if (l.status === 'EXPIRED' || (l.status === 'LIVE' && l.expiresAt && l.expiresAt.getTime() - Date.now() < 7 * 86400000)) {
     await db.update(schema.listings).set({ status: l.verified ? 'LIVE' : 'PENDING_VISIT', expiresAt: new Date(Date.now() + POLICY.listingLiveDays * 86400000), updatedAt: new Date() }).where(eq(schema.listings.id, l.id));
   }

@@ -13,6 +13,7 @@ export async function GET(req: Request) {
     : pay.auctionId ? `/auctions/${pay.auctionId}`
     : pay.foodOrderId ? `/orders/${pay.foodOrderId}`
     : pay.kind === 'BUSINESS' ? '/account?tab=business'
+    : pay.kind === 'PLAN' ? '/account?tab=listings&plan=' + (pay.status === 'PAID' ? 'paid' : 'pending')
     : '/account?payment=pending';
   return new Response(null, { status: 303, headers: { Location: to } });
 }
