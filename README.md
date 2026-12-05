@@ -1,11 +1,11 @@
 # IsokoX
 
-Buy, sell and rent marketplace for Rwanda: verified listings, request-an-item, agents, a business directory and a staff console.
+Buy, sell, rent and stay marketplace for Rwanda, behind two doors: **Market** (`/market`: homes, land, vehicles and products to buy or rent by the month) and **Stays** (`/stays`: hotels and homes by the night). Verified listings, request-an-item, agents, a business directory and a staff console. See DECISIONS.md → Site structure v2.
 
 ## Run it
 ```
 npm install
-npm run setup     # creates dev.db and seeds demo data
+npm run setup     # creates dev.db and seeds demo data (market scale: ~150 live listings, 55 stores, 25 live auctions)
 npm run dev       # http://localhost:3000
 ```
 Production check: `npm run build && npm start`.
@@ -21,10 +21,12 @@ Every seeded account uses the dev password `isoko-dev-2026`. Five wrong password
 | Restaurant (menu and WhatsApp orders) | `ubuto` |
 | Hotel | `lakeview` |
 | Agent | `jeanclaude` |
+| More demo stores, hotels and restaurants | the store name in lower case without spaces, e.g. `kigalihillshotel`, `smartphonesrwanda`, `inzozigrill` |
+| More private sellers and guests | `jeanpaul`, `solange`, `emmanuel`, `vestine`, `olivier`… (30 in `prisma/seed-market.ts`) |
 
 ## Try these flows
-1. Log in as `aline`, **Sell or rent out**; log in as `verifier`, open **Verification**, tick the checklist and approve. It appears in search.
-2. As `eric`, bid on an auction from **Auctions ending soon**, or book a stay from the **Stays** tab.
+1. Log in as `aline`, tap **Sell or host** and answer "What are you listing?"; log in as `verifier`, open **Verification**, tick the checklist and approve. It appears in search.
+2. As `eric`, bid on an auction from **Live auctions** on the **Market** page, or book a stay from **Stays** (pick dates first).
 3. As the owner, **Promote** a listing and pay with the mock provider.
 4. Submit a **Request an item**; manage it on the admin **Requests** board.
 5. Open Ubuto Kitchen, fill a basket and send the order to WhatsApp.
